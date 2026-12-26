@@ -1,6 +1,6 @@
 {
-  "updated_at_kyiv": "26.12.2026 12:24",
-  "updated_iso_kyiv": "2026-12-26T12:24:53+02:00",
+  "updated_at_kyiv": "26.12.2026 12:33",
+  "updated_iso_kyiv": "2026-12-26T12:33:49+02:00",
   "current_hour_kyiv": 12,
   "current": {
     "date": "2026-12-26",
@@ -22,13 +22,13 @@
       "level": "concrete",
       "label": "Бетон / високий лід",
       "reasons": [
-        "За 72 год був дощ (1.3 мм на 1350 м), потім мороз без свіжого снігу (3.4 см) → високий ризик бетону/льоду",
-        "Цикл відлига → мороз (до +1.0°C на 1350 м, потім мінус; свіжого снігу 3.4 см)",
+        "За 72 год був дощ (1.0 мм на 1350 м), потім мороз без свіжого снігу (3.4 см) → високий ризик бетону/льоду",
+        "Цикл відлига → мороз (до +0.9°C на 1350 м, потім мінус; свіжого снігу 3.4 см)",
         "Вітер на верху до 52 км/год — на відкритих схилах місцями вітрова кірка"
       ],
       "fresh_after_thaw_cm": 3.4,
-      "rain_72h_base_mm": 1.3,
-      "rain_72h_top_mm": 1.3
+      "rain_72h_base_mm": 1.0,
+      "rain_72h_top_mm": 1.0
     },
     "fog": {
       "base_1350": {
@@ -60,7 +60,7 @@
     },
     "metrics": {
       "temp_now_base": -1.4,
-      "temp_now_top": -3.7,
+      "temp_now_top": -3.6,
       "temp_day_base": [
         -2.1,
         -1.4
@@ -79,12 +79,12 @@
       "day_snow_top_cm": 0.0,
       "day_rain_base_mm": 0.0,
       "avg_snow_temp_top": -3.9,
-      "wind_now_top_kmh": 8.2,
-      "gust_now_top_kmh": 44.6,
+      "wind_now_top_kmh": 7.9,
+      "gust_now_top_kmh": 44.3,
       "day_max_wind_top_kmh": 9.2,
       "day_max_gust_top_kmh": 46.4,
       "max_gust_48h_top_kmh": 52.2,
-      "freezing_level_m": 1210
+      "freezing_level_m": 1220
     },
     "sectors": [
       {
@@ -450,13 +450,13 @@
         "level": "concrete",
         "label": "Бетон / високий лід",
         "reasons": [
-          "За 72 год був дощ (1.3 мм на 1350 м), потім мороз без свіжого снігу (3.4 см) → високий ризик бетону/льоду",
-          "Цикл відлига → мороз (до +1.0°C на 1350 м, потім мінус; свіжого снігу 3.4 см)",
+          "За 72 год був дощ (1.0 мм на 1350 м), потім мороз без свіжого снігу (3.4 см) → високий ризик бетону/льоду",
+          "Цикл відлига → мороз (до +0.9°C на 1350 м, потім мінус; свіжого снігу 3.4 см)",
           "Вітер на верху до 52 км/год — на відкритих схилах місцями вітрова кірка"
         ],
         "fresh_after_thaw_cm": 3.4,
-        "rain_72h_base_mm": 1.3,
-        "rain_72h_top_mm": 1.3
+        "rain_72h_base_mm": 1.0,
+        "rain_72h_top_mm": 1.0
       },
       "fog": {
         "base_1350": {
@@ -488,7 +488,7 @@
       },
       "metrics": {
         "temp_now_base": -1.4,
-        "temp_now_top": -3.7,
+        "temp_now_top": -3.6,
         "temp_day_base": [
           -2.1,
           -1.4
@@ -507,12 +507,12 @@
         "day_snow_top_cm": 0.0,
         "day_rain_base_mm": 0.0,
         "avg_snow_temp_top": -3.9,
-        "wind_now_top_kmh": 8.2,
-        "gust_now_top_kmh": 44.6,
+        "wind_now_top_kmh": 7.9,
+        "gust_now_top_kmh": 44.3,
         "day_max_wind_top_kmh": 9.2,
         "day_max_gust_top_kmh": 46.4,
         "max_gust_48h_top_kmh": 52.2,
-        "freezing_level_m": 1210
+        "freezing_level_m": 1220
       },
       "sectors": [
         {
@@ -1819,7 +1819,7 @@
       "severity": "warn",
       "emoji": "🧊",
       "title": "Обережно — високий ризик льоду!",
-      "text": "За 72 год був дощ (1.3 мм на 1350 м), потім мороз без свіжого снігу (3.4 см) → високий ризик бетону/льоду",
+      "text": "За 72 год був дощ (1.0 мм на 1350 м), потім мороз без свіжого снігу (3.4 см) → високий ризик бетону/льоду",
       "fingerprint": "ice-2026-12-26-concrete"
     }
   ],
@@ -3182,7 +3182,7 @@
       "ok": true,
       "local_path": "cams/zhandarm.jpg",
       "size_bytes": 52475,
-      "fetched_at": "2026-12-26T12:24:53+02:00",
+      "fetched_at": "2026-12-26T12:33:49+02:00",
       "width": 720,
       "height": 405,
       "mean_luma": 141.4,
@@ -3203,7 +3203,7 @@
       "ok": true,
       "local_path": "cams/chaika_top.jpg",
       "size_bytes": 48726,
-      "fetched_at": "2026-12-26T12:24:53+02:00",
+      "fetched_at": "2026-12-26T12:33:49+02:00",
       "width": 720,
       "height": 405,
       "mean_luma": 125.4,
@@ -3224,7 +3224,7 @@
       "ok": true,
       "local_path": "cams/vershyna.jpg",
       "size_bytes": 67896,
-      "fetched_at": "2026-12-26T12:24:53+02:00",
+      "fetched_at": "2026-12-26T12:33:49+02:00",
       "width": 720,
       "height": 405,
       "mean_luma": 114.7,
@@ -3245,7 +3245,7 @@
       "ok": true,
       "local_path": "cams/chaika_base.jpg",
       "size_bytes": 49973,
-      "fetched_at": "2026-12-26T12:24:53+02:00",
+      "fetched_at": "2026-12-26T12:33:49+02:00",
       "width": 720,
       "height": 405,
       "mean_luma": 166.0,
@@ -3266,7 +3266,7 @@
       "ok": true,
       "local_path": "cams/oaza.jpg",
       "size_bytes": 38594,
-      "fetched_at": "2026-12-26T12:24:53+02:00",
+      "fetched_at": "2026-12-26T12:33:49+02:00",
       "width": 720,
       "height": 405,
       "mean_luma": 151.3,
@@ -3287,7 +3287,7 @@
       "ok": true,
       "local_path": "cams/zhuravel.jpg",
       "size_bytes": 50771,
-      "fetched_at": "2026-12-26T12:24:53+02:00",
+      "fetched_at": "2026-12-26T12:33:49+02:00",
       "width": 720,
       "height": 405,
       "mean_luma": 144.0,
