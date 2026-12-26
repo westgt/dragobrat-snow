@@ -1,11 +1,11 @@
 {
   "name": "Драгобрат — Сніг, Лід і Туман",
   "short_name": "Драгобрат",
-  "description": "Інтерактивна карта схилів, сніг, лід, туман («молоко») та живі камери Драгобрата",
+  "description": "Жива панорама, 3D-карта схилів, сніг, лід і туман на Драгобраті",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#060b14",
-  "theme_color": "#060b14",
+  "background_color": "#0D0E0D",
+  "theme_color": "#0D0E0D",
   "icons": [
     {
       "src": "icon.svg",

@@ -104,10 +104,11 @@ def fetch_open_meteo(elevation_m: int) -> tuple[dict[str, Any], datetime | None]
 
 
 def analyze_webcam_frame(img_bytes: bytes, is_daylight: bool) -> dict[str, Any]:
-    """Estimate visual fog / whiteout from webcam frame contrast during daylight."""
+    """Estimate visual fog / whiteout and daylight snow cover from webcam frame."""
     try:
-        im = Image.open(io.BytesIO(img_bytes)).convert("L")
-        w, h = im.size
+        rgb = Image.open(io.BytesIO(img_bytes)).convert("RGB")
+        w, h = rgb.size
+        im = rgb.convert("L")
         crop = im.crop((int(w * 0.05), int(h * 0.12), int(w * 0.95), int(h * 0.85)))
         crop = crop.resize((320, 180))
 
@@ -118,21 +119,29 @@ def analyze_webcam_frame(img_bytes: bytes, is_daylight: bool) -> dict[str, Any]:
         edges = crop.filter(ImageFilter.FIND_EDGES)
         edge_mean = ImageStat.Stat(edges).mean[0]
 
+        # Estimate snow pixel ratio on the lower slope portion (y 40%..90%) during daylight
+        snow_cover_pct: float | None = None
+        if is_daylight and mean_luma >= 45:
+            slope_hsv = rgb.crop((int(w * 0.05), int(h * 0.40), int(w * 0.95), int(h * 0.90))).resize((160, 90)).convert("HSV")
+            px = list(slope_hsv.getdata())
+            snow_px = sum(1 for (_h, s, v) in px if v >= 125 and s <= 55)
+            snow_cover_pct = round((snow_px / max(1, len(px))) * 100.0, 1)
+
         if not is_daylight or mean_luma < 45:
             status = "night"
-            label = "Ніч / темно"
+            label = "Ніч"
             whiteout_likely = False
         elif mean_luma >= 120 and std_luma < 26 and edge_mean < 10:
             status = "milk"
-            label = "Молоко (туман)"
+            label = "Молоко"
             whiteout_likely = True
         elif mean_luma >= 105 and std_luma < 38 and edge_mean < 16:
             status = "haze"
-            label = "Туман / димка"
+            label = "Димка"
             whiteout_likely = False
         else:
             status = "clear"
-            label = "Є видимість"
+            label = "Видно"
             whiteout_likely = False
 
         return {
@@ -141,6 +150,7 @@ def analyze_webcam_frame(img_bytes: bytes, is_daylight: bool) -> dict[str, Any]:
             "mean_luma": round(mean_luma, 1),
             "std_luma": round(std_luma, 1),
             "edge_mean": round(edge_mean, 1),
+            "snow_cover_pct": snow_cover_pct,
             "visual_status": status,
             "visual_label": label,
             "whiteout_likely": whiteout_likely,

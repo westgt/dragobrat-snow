@@ -1,10 +1,12 @@
-"""Alpine Editorial v3.0 mobile-first PWA dashboard with interactive Dragobrat slope map."""
+"""Alpine Editorial v4.0 — Warm Stone Graphite + Live Panorama Hero + Real 3D MapLibre Dragobrat."""
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
 from typing import Any
+
+GEO_FILE = Path(__file__).resolve().parent / "dragobrat_geo.json"
 
 
 def update_history(history_path: Path, report: dict[str, Any], max_days: int = 180) -> list[dict[str, Any]]:
@@ -24,7 +26,6 @@ def update_history(history_path: Path, report: dict[str, Any], max_days: int = 1
         "display_date": cur["display_date"],
         "updated_at_kyiv": report["updated_at_kyiv"],
         "snow_type": cur["snow_type"]["label"],
-        "snow_emoji": cur["snow_type"]["emoji"],
         "overall": cur["scores"]["overall"],
         "snowboard": cur["scores"]["snowboard_piste"],
         "ski": cur["scores"]["ski_piste"],
@@ -49,34 +50,21 @@ def update_history(history_path: Path, report: dict[str, Any], max_days: int = 1
 
 
 APP_ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0f1f3d"/>
-      <stop offset="100%" stop-color="#060b14"/>
-    </linearGradient>
-    <linearGradient id="pk" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#e0f2fe"/>
-      <stop offset="55%" stop-color="#38bdf8"/>
-      <stop offset="100%" stop-color="#1d4ed8"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <circle cx="378" cy="126" r="34" fill="#38bdf8" opacity="0.25"/>
-  <path d="M56 392 L188 184 L268 292 L338 150 L456 392 Z" fill="url(#pk)"/>
-  <path d="M188 184 L152 241 L182 228 L208 248 L224 233 Z" fill="#ffffff" opacity="0.92"/>
-  <path d="M338 150 L298 232 L332 216 L356 238 L378 228 Z" fill="#ffffff" opacity="0.95"/>
-  <rect x="70" y="388" width="372" height="14" rx="7" fill="#7dd3fc" opacity="0.35"/>
+  <rect width="512" height="512" rx="112" fill="#0D0E0D"/>
+  <path d="M64 388 L194 186 L272 292 L344 148 L448 388 Z" fill="#1D201D" stroke="#EDEBE5" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M194 186 L160 242 L192 228 L216 248 L230 232 Z" fill="#EDEBE5"/>
+  <path d="M344 148 L308 222 L340 208 L366 228 L384 218 Z" fill="#EDEBE5"/>
 </svg>
 """
 
 PWA_MANIFEST = {
     "name": "Драгобрат — Сніг, Лід і Туман",
     "short_name": "Драгобрат",
-    "description": "Інтерактивна карта схилів, сніг, лід, туман («молоко») та живі камери Драгобрата",
+    "description": "Жива панорама, 3D-карта схилів, сніг, лід і туман на Драгобраті",
     "start_url": "./",
     "display": "standalone",
-    "background_color": "#060b14",
-    "theme_color": "#060b14",
+    "background_color": "#0D0E0D",
+    "theme_color": "#0D0E0D",
     "icons": [
         {
             "src": "icon.svg",
@@ -93,591 +81,738 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#060b14" />
+  <meta name="theme-color" content="#0D0E0D" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Драгобрат" />
-  <title>Драгобрат — Сніг, Лід, Туман і Карта Схилів</title>
+  <title>Драгобрат — Сніг, Лід і 3D-карта</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --bg: #060b14;
-      --surface: #0e1626;
-      --surface-2: #142036;
-      --surface-3: #1b2a46;
-      --hairline: rgba(255, 255, 255, 0.08);
-      --hairline-hi: rgba(125, 211, 252, 0.28);
-      --text: #f3f7fc;
-      --text-2: #c6d4e6;
-      --muted: #8296b0;
-      --accent: #38bdf8;
-      --good: #34d399;
-      --ok: #60a5fa;
-      --warn: #fbbf24;
-      --bad: #fb7185;
-      --radius: 22px;
-      --radius-sm: 14px;
-      --font-ui: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+      --bg: #0D0E0D;
+      --surface: #151715;
+      --surface-hi: #1D201D;
+      --line: #2A2E2A;
+      --line-soft: rgba(237, 235, 229, 0.10);
+      --glass: rgba(13, 14, 13, 0.58);
+      --glass-strong: rgba(21, 23, 21, 0.84);
+      --text: #EDEBE5;
+      --text-2: #A4A79F;
+      --text-3: #6C706A;
+      --good: #8DCB8F;
+      --warn: #E3B15A;
+      --bad: #E2624B;
+      --fog: #BDB7A9;
+      --snow: #CFE1E6;
+      --mood-tint: transparent;
+      --font-display: "Inter Tight", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
 
+    body[data-mood="fog"]      { --mood-tint: rgba(189, 183, 169, 0.08); }
+    body[data-mood="ice"]      { --mood-tint: rgba(226, 98, 75, 0.07); }
+    body[data-mood="powder"]   { --mood-tint: rgba(207, 225, 230, 0.09); }
+    body[data-mood="bluebird"] { --mood-tint: rgba(141, 203, 143, 0.06); }
+
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html { scroll-behavior: smooth; width: 100%; max-width: 100%; overflow-x: clip; }
+    html { scroll-behavior: smooth; width: 100%; max-width: 100%; overflow-x: clip; background: var(--bg); }
     body {
-      font-family: var(--font-ui);
-      background:
-        radial-gradient(920px 460px at 88% -6%, rgba(56, 189, 248, 0.13), transparent 62%),
-        radial-gradient(720px 380px at 8% 4%, rgba(52, 211, 153, 0.07), transparent 60%),
-        var(--bg);
+      font-family: var(--font-body);
+      background: radial-gradient(1200px 600px at 80% 0%, var(--mood-tint), transparent 65%), var(--bg);
       color: var(--text);
-      line-height: 1.52;
-      width: 100%;
-      max-width: 100%;
-      min-height: 100vh;
-      overflow-x: clip;
-      padding-bottom: calc(88px + var(--safe-bottom));
+      font-size: 16px;
+      line-height: 1.5;
+      width: 100%; max-width: 100%; overflow-x: clip;
       -webkit-font-smoothing: antialiased;
+      padding-bottom: calc(74px + var(--safe-bottom));
     }
 
-    a { color: var(--accent); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    .mono { font-family: var(--font-mono); }
+    .num { font-variant-numeric: tabular-nums; }
+    a { color: var(--text); text-decoration: none; }
+    button { font-family: inherit; color: inherit; }
+    .ic { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.7; fill: none; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    .ic-sm { width: 14px; height: 14px; }
+    .ic-lg { width: 18px; height: 18px; }
 
-    /* Sticky Topbar */
-    .topbar {
-      position: sticky; top: 0; z-index: 60;
-      background: rgba(6, 11, 20, 0.82);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border-bottom: 1px solid var(--hairline);
-      padding: 10px 14px;
+    /* Status color accents (used ONLY on status dot + single status word!) */
+    .st-good { color: var(--good); }
+    .st-warn { color: var(--warn); }
+    .st-bad  { color: var(--bad); }
+    .st-fog  { color: var(--fog); }
+    .st-snow { color: var(--snow); }
+    .st-mute { color: var(--text-2); }
+
+    .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .dot-good { background: var(--good); }
+    .dot-warn { background: var(--warn); }
+    .dot-bad  { background: var(--bad); }
+    .dot-fog  { background: var(--fog); }
+    .dot-mute { background: var(--text-3); }
+    .dot-live {
+      background: var(--good);
+      box-shadow: 0 0 0 0 rgba(141, 203, 143, 0.7);
+      animation: livePulse 2.4s infinite;
     }
-    .topbar-in {
-      max-width: 1080px; margin: 0 auto;
+    @keyframes livePulse {
+      0% { box-shadow: 0 0 0 0 rgba(141, 203, 143, 0.65); }
+      70% { box-shadow: 0 0 0 7px rgba(141, 203, 143, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(141, 203, 143, 0); }
+    }
+
+    /* ============================================================
+       SCREEN 1 — FULL-BLEED CINEMATIC LIVE CAMERA HERO (100svh)
+       ============================================================ */
+    .hero {
+      position: relative;
+      min-height: 100svh;
+      width: 100%;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(14px + var(--safe-top)) 16px calc(86px + var(--safe-bottom));
+      border-bottom: 1px solid var(--line);
+    }
+    .hero-bg {
+      position: absolute; inset: 0; z-index: 0; overflow: hidden;
+      background: #0D0E0D;
+    }
+    .hero-bg img {
+      width: 100%; height: 100%; object-fit: cover; object-position: center 42%;
+      display: block;
+      transform-origin: center center;
+      animation: kenBurns 22s ease-in-out infinite alternate;
+      filter: brightness(0.84) contrast(1.04) saturate(0.82) blur(1px);
+    }
+    @keyframes kenBurns {
+      from { transform: scale(1.02); }
+      to   { transform: scale(1.09); }
+    }
+    body[data-mood="fog"] .hero-bg img { filter: brightness(0.78) contrast(0.96) saturate(0.72) blur(1.4px); }
+    @media (prefers-reduced-motion: reduce) {
+      .hero-bg img { animation: none; }
+      .dot-live { animation: none; }
+    }
+
+    /* Top + bottom warm graphite scrim (strong lower contrast for AAA legibility) */
+    .hero-scrim {
+      position: absolute; inset: 0; z-index: 1; pointer-events: none;
+      background:
+        linear-gradient(180deg, rgba(13,14,13,0.78) 0%, rgba(13,14,13,0.18) 26%, rgba(13,14,13,0.38) 44%, rgba(13,14,13,0.95) 72%, #0D0E0D 100%);
+    }
+    .hero-grain {
+      position: absolute; inset: 0; z-index: 2; pointer-events: none;
+      opacity: 0.055;
+      background-image: radial-gradient(rgba(237,235,229,0.7) 0.5px, transparent 0.5px);
+      background-size: 3px 3px;
+    }
+
+    .hero-top, .hero-bottom {
+      position: relative; z-index: 4;
+      width: 100%; max-width: 1200px; margin: 0 auto;
+    }
+
+    /* Hero Header Bar */
+    .hero-nav {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
-    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .brand-ico {
-      width: 34px; height: 34px; border-radius: 11px; flex-shrink: 0;
-      background: linear-gradient(145deg, #0ea5e9, #1e3a8a);
-      display: grid; place-items: center; font-size: 1.1rem;
-      box-shadow: 0 4px 16px rgba(14, 165, 233, 0.25);
+    .loc-title {
+      font-family: var(--font-display); font-weight: 700; font-size: 16px;
+      letter-spacing: -0.01em; color: var(--text);
+      display: flex; align-items: baseline; gap: 8px; white-space: nowrap;
     }
-    .brand-name { font-size: 0.98rem; font-weight: 800; letter-spacing: -0.02em; }
-    .brand-meta {
-      font-size: 0.72rem; color: var(--muted);
-      display: flex; align-items: center; gap: 6px; white-space: nowrap;
-    }
-    .pulse-dot {
-      width: 7px; height: 7px; border-radius: 50%; background: var(--good);
-      box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7);
-      animation: pulse 2.2s infinite; flex-shrink: 0;
-    }
-    @keyframes pulse {
-      0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.65); }
-      70% { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
-    }
-
-    .top-btns { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
-    .pill-btn {
+    .loc-sub { color: var(--text-2); font-weight: 500; font-size: 12px; white-space: nowrap; }
+    .nav-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .glass-chip {
       display: inline-flex; align-items: center; gap: 6px;
-      background: rgba(255, 255, 255, 0.055);
-      border: 1px solid var(--hairline);
-      color: var(--text);
-      padding: 7px 12px; border-radius: 999px;
-      font-family: var(--font-ui); font-size: 0.78rem; font-weight: 700;
-      cursor: pointer; transition: 0.16s ease;
+      height: 32px; padding: 0 11px; border-radius: 999px;
+      background: var(--glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(237,235,229,0.12);
+      font-size: 12px; font-weight: 500; color: var(--text);
+      white-space: nowrap; flex-shrink: 0;
+      cursor: pointer; transition: background 0.16s ease;
     }
-    .pill-btn:hover { background: rgba(56, 189, 248, 0.14); border-color: var(--hairline-hi); }
-    .pill-btn:active { transform: scale(0.96); }
+    .glass-chip:hover { background: rgba(29,32,29,0.78); }
 
-    /* Layout Container */
-    .wrap {
-      width: 100%; max-width: 1080px; margin: 0 auto;
-      padding: 16px 14px 20px;
-      display: flex; flex-direction: column; gap: 18px;
-      min-width: 0;
-    }
-    .wrap > * { min-width: 0; max-width: 100%; }
-
-    /* Refined Surface Card */
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--hairline);
-      border-top-color: rgba(255, 255, 255, 0.11);
-      border-radius: var(--radius);
-      padding: 18px;
-      box-shadow: 0 12px 32px rgba(2, 6, 18, 0.36);
-      min-width: 0; max-width: 100%;
-    }
-    .sec-head {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 10px; flex-wrap: wrap; margin-bottom: 14px;
-    }
-    .sec-title {
-      font-size: 1.05rem; font-weight: 800; letter-spacing: -0.02em;
-      display: flex; align-items: center; gap: 8px;
-    }
-    .sec-sub { font-size: 0.8rem; color: var(--muted); }
-
-    /* Color System */
-    .c-good { color: var(--good); }
-    .c-ok   { color: var(--ok); }
-    .c-warn { color: var(--warn); }
-    .c-bad  { color: var(--bad); }
-    .bg-good { background: linear-gradient(90deg, #10b981, #34d399); }
-    .bg-ok   { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
-    .bg-warn { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
-    .bg-bad  { background: linear-gradient(90deg, #e11d48, #fb7185); }
-
-    .badge {
-      display: inline-flex; align-items: center; gap: 5px;
-      font-size: 0.74rem; font-weight: 700;
-      padding: 4px 10px; border-radius: 999px; white-space: nowrap;
-    }
-    .b-good { background: rgba(52, 211, 153, 0.14); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.3); }
-    .b-ok   { background: rgba(96, 165, 250, 0.14); color: #93c5fd; border: 1px solid rgba(96, 165, 250, 0.3); }
-    .b-warn { background: rgba(251, 191, 36, 0.14); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.3); }
-    .b-bad  { background: rgba(251, 113, 133, 0.14); color: #fda4af; border: 1px solid rgba(251, 113, 133, 0.3); }
-    .b-mute { background: rgba(255, 255, 255, 0.06); color: var(--text-2); border: 1px solid var(--hairline); }
-
-    /* Segmented Controls */
-    .seg {
-      display: inline-flex; gap: 3px;
-      background: rgba(255, 255, 255, 0.045);
-      border: 1px solid var(--hairline);
-      border-radius: 999px; padding: 3px;
-    }
-    .seg-btn {
-      border: none; background: transparent; color: var(--muted);
-      font-family: var(--font-ui); font-size: 0.77rem; font-weight: 700;
-      padding: 6px 12px; border-radius: 999px; cursor: pointer; transition: 0.16s ease;
-    }
-    .seg-btn.active { background: var(--text); color: #060b14; }
-
-    /* Role Switcher */
-    .role-strip {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
-      background: var(--surface);
-      border: 1px solid var(--hairline);
-      border-radius: 16px; padding: 4px;
+    /* Mobile Role Switcher (32px height, glass) */
+    .role-switch {
+      margin-top: 12px;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px;
+      height: 34px; padding: 3px; border-radius: 999px;
+      background: var(--glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(237,235,229,0.12);
+      max-width: 360px;
     }
     .role-btn {
-      border: none; background: transparent; color: var(--muted);
-      font-family: var(--font-ui); font-size: 0.82rem; font-weight: 700;
-      padding: 9px 6px; border-radius: 12px; cursor: pointer; transition: 0.18s ease;
-      display: flex; align-items: center; justify-content: center; gap: 6px;
+      border: none; background: transparent; border-radius: 999px;
+      font-size: 13px; font-weight: 500; color: var(--text-2);
+      cursor: pointer; transition: all 0.18s ease;
     }
     .role-btn.active {
-      background: var(--surface-3); color: #ffffff;
-      box-shadow: inset 0 0 0 1px rgba(125, 211, 252, 0.32);
+      background: var(--text); color: #0D0E0D; font-weight: 600;
     }
 
-    /* 1. HERO VERDICT CARD (Human-First!) */
-    .hero {
-      background:
-        radial-gradient(620px 280px at 95% 0%, rgba(56, 189, 248, 0.14), transparent 65%),
-        linear-gradient(160deg, #121e33 0%, #0b1322 100%);
-      border: 1px solid var(--hairline);
-      border-top-color: rgba(255, 255, 255, 0.14);
-      border-radius: 26px;
-      padding: 20px;
-      display: flex; flex-direction: column; gap: 15px;
+    /* Elevation Altimeter Scale (Claude's WOW detail #1 — right edge of Hero!) */
+    .alt-scale {
+      position: absolute; right: 16px; top: 50%; transform: translateY(-54%);
+      z-index: 4; height: 220px; width: 112px;
+      pointer-events: none;
+      display: flex; align-items: stretch; justify-content: flex-end;
     }
-    .hero-top-meta {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    .alt-track {
+      position: relative; width: 2px; height: 100%;
+      background: linear-gradient(180deg, rgba(237,235,229,0.55), rgba(237,235,229,0.16));
+      border-radius: 2px;
+    }
+    .alt-end-top, .alt-end-bot {
+      position: absolute; right: 8px;
+      font-size: 11px; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    .alt-end-top { top: -5px; }
+    .alt-end-bot { bottom: -5px; }
+    .alt-mark {
+      position: absolute; right: 0; transform: translateY(-50%);
+      display: flex; align-items: center; gap: 6px; white-space: nowrap;
+    }
+    .alt-mark-pill {
+      padding: 2px 7px; border-radius: 6px;
+      background: rgba(13,14,13,0.72); backdrop-filter: blur(12px);
+      border: 1px solid rgba(237,235,229,0.14);
+      font-size: 11px; font-weight: 500; color: var(--text);
+    }
+    .alt-tick { width: 10px; height: 1.5px; background: var(--text); }
+    .alt-tick.fog { background: var(--fog); }
+    .alt-tick.zero { background: var(--snow); }
+
+    /* Hero Bottom Grid (Mobile stacked, Desktop 560px left + 400px right glass HUD) */
+    .hero-bottom {
+      display: flex; flex-direction: column; gap: 16px;
+      padding-top: 24px;
+    }
+    .hero-main-col { display: flex; flex-direction: column; gap: 10px; max-width: 580px; }
+    .hero-eyebrow {
+      font-size: 12px; font-weight: 500; color: var(--text-2);
+      display: flex; align-items: center; gap: 8px; letter-spacing: 0.02em; text-transform: uppercase;
     }
     .hero-verdict {
-      font-size: 1.56rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.18;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 38px;
+      line-height: 1.04;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      transition: opacity 0.2s ease;
     }
-    .hero-explain {
-      font-size: 0.94rem; color: var(--text-2); line-height: 1.55; max-width: 68ch;
-    }
-    .hero-rider-callout {
-      background: rgba(56, 189, 248, 0.08);
-      border-left: 3px solid var(--accent);
-      border-radius: 0 12px 12px 0;
-      padding: 10px 13px;
-      font-size: 0.86rem; color: #dbeafe;
-    }
-
-    /* 3 Human Rider Pills */
-    .rider-pills {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px;
-    }
-    .rp-card {
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid var(--hairline);
-      border-radius: 16px;
-      padding: 12px 10px;
-      display: flex; flex-direction: column; gap: 4px;
-      cursor: pointer; transition: 0.16s ease;
-    }
-    .rp-card.active {
-      border-color: var(--hairline-hi);
-      background: rgba(56, 189, 248, 0.1);
-    }
-    .rp-who { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
-    .rp-word { font-size: 1.06rem; font-weight: 800; letter-spacing: -0.015em; }
-    .rp-num { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); }
-
-    /* Trip Status Strip (respects min threshold!) */
-    .trip-bar {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-      padding: 11px 14px; border-radius: 14px; font-size: 0.85rem; font-weight: 600;
-    }
-    .trip-good { background: rgba(52, 211, 153, 0.12); border: 1px solid rgba(52, 211, 153, 0.32); color: #a7f3d0; }
-    .trip-meh  { background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.28); color: #fde68a; }
-    .trip-none { background: rgba(255, 255, 255, 0.045); border: 1px solid var(--hairline); color: var(--text-2); }
-
-    /* 2. INTERACTIVE DRAGOBRAT SLOPE MAP */
-    .map-shell {
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 16px;
-      align-items: stretch;
-    }
-    .map-canvas-wrap {
-      background: #081120;
-      border: 1px solid var(--hairline);
-      border-radius: 18px;
-      padding: 10px;
-      display: flex; flex-direction: column; gap: 10px;
-      min-width: 0;
-    }
-    .drago-map-svg {
-      width: 100%; height: auto; display: block;
-      border-radius: 13px; overflow: hidden;
-      user-select: none;
-    }
-    .slope-zone { cursor: pointer; transition: opacity 0.18s ease, filter 0.18s ease; }
-    .slope-zone:hover { filter: brightness(1.18); }
-    .slope-pin { cursor: pointer; transition: transform 0.16s ease; }
-    .fog-veil { animation: driftSlow 11s ease-in-out infinite alternate; pointer-events: none; }
-    @keyframes driftSlow {
-      from { transform: translateX(-10px); }
-      to { transform: translateX(10px); }
+    .hero-reason {
+      font-size: 15px; color: var(--text-2); line-height: 1.45; max-width: 48ch;
+      transition: opacity 0.2s ease;
     }
 
-    .map-legend {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 8px; flex-wrap: wrap; font-size: 0.73rem; color: var(--muted);
-      padding: 0 4px;
+    /* Mobile inline rider score strip (hidden on desktop which has the 2-col panel) */
+    .mobile-riders-inline {
+      display: inline-flex; align-items: center; gap: 14px;
+      font-size: 13px; color: var(--text-2); padding-top: 2px;
     }
-    .leg-dots { display: flex; gap: 10px; flex-wrap: wrap; }
-    .leg-dots span { display: inline-flex; align-items: center; gap: 4px; }
-    .ld { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .mobile-riders-inline strong { color: var(--text); font-weight: 600; }
 
-    /* Thumb-friendly slope tabs under map */
-    .slope-chips {
-      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px;
-      -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    /* Desktop dual-rider panel (hidden on mobile; mobile uses role switcher) */
+    .desktop-riders { display: none; }
+
+    /* 4-cell HUD */
+    .hud-4 {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
     }
-    .slope-chips::-webkit-scrollbar { display: none; }
-    .s-chip {
-      flex-shrink: 0;
+    .hud-cell {
+      background: var(--glass);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(237,235,229,0.10);
+      border-radius: 14px;
+      padding: 12px 13px;
+      display: flex; flex-direction: column; gap: 3px;
+    }
+    .hud-k {
+      font-size: 12px; color: var(--text-2);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .hud-v {
+      font-family: var(--font-display); font-weight: 600; font-size: 20px;
+      line-height: 1.15; color: var(--text); letter-spacing: -0.02em;
+    }
+    .hud-s { font-size: 12px; color: var(--text-3); }
+
+    .hero-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding-top: 2px;
+    }
+    .cam-source {
+      font-size: 12px; color: var(--text-2);
       display: inline-flex; align-items: center; gap: 6px;
-      background: rgba(255, 255, 255, 0.045);
-      border: 1px solid var(--hairline);
-      color: var(--text-2);
-      padding: 7px 11px; border-radius: 999px;
-      font-family: var(--font-ui); font-size: 0.78rem; font-weight: 700;
-      cursor: pointer; transition: 0.16s ease;
     }
-    .s-chip.active {
-      background: var(--surface-3); color: #fff;
-      border-color: var(--accent);
-      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25);
+    .scroll-cue {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 12px; color: var(--text-2); cursor: pointer;
     }
 
-    /* Slope Inspector Panel */
-    .inspector {
-      background: var(--surface-2);
-      border: 1px solid var(--hairline);
-      border-radius: 18px;
-      padding: 16px;
-      display: flex; flex-direction: column; gap: 12px;
-      min-width: 0;
+    /* ============================================================
+       SCREEN 2 — FULL-BLEED 3D MAPLIBRE DRAGOBRAT MAP
+       ============================================================ */
+    .map-section {
+      position: relative;
+      width: 100%;
+      height: 100svh;
+      min-height: 580px;
+      background: #0B0C0B;
+      border-bottom: 1px solid var(--line);
+      overflow: hidden;
     }
-    .insp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-    .insp-name { font-size: 1.08rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
-    .insp-meta { font-size: 0.76rem; color: var(--muted); margin-top: 3px; }
-    .insp-plain {
-      font-size: 0.89rem; color: var(--text); line-height: 1.5;
-      background: rgba(255, 255, 255, 0.035);
-      border-radius: 12px; padding: 11px 12px;
+    .map-section.fullscreen {
+      position: fixed; inset: 0; z-index: 180;
+      height: 100svh; width: 100vw;
     }
-    .insp-grid {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    #map3d { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+
+    /* MapLibre attribution subtle dark styling */
+    .maplibregl-ctrl-attrib {
+      background: rgba(13,14,13,0.68) !important;
+      color: var(--text-3) !important;
+      font-size: 10px !important;
+      border-radius: 6px 0 0 0 !important;
     }
-    .insp-kv {
-      background: rgba(6, 11, 20, 0.45);
-      border: 1px solid var(--hairline);
-      border-radius: 12px; padding: 9px 10px;
-      display: flex; flex-direction: column; gap: 2px;
-    }
-    .insp-k { font-size: 0.7rem; color: var(--muted); font-weight: 600; }
-    .insp-v { font-size: 0.83rem; font-weight: 700; color: var(--text); }
-    .insp-cam {
-      position: relative; border-radius: 13px; overflow: hidden;
-      aspect-ratio: 16 / 9; background: #050912; cursor: pointer;
-      border: 1px solid var(--hairline);
-    }
-    .insp-cam img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .insp-cam-cap {
-      position: absolute; left: 8px; right: 8px; bottom: 8px;
-      display: flex; justify-content: space-between; align-items: center; gap: 6px;
-      background: rgba(6, 11, 20, 0.82); backdrop-filter: blur(8px);
-      padding: 5px 9px; border-radius: 10px; font-size: 0.72rem; font-weight: 700;
+    .maplibregl-ctrl-attrib a { color: var(--text-2) !important; }
+    .maplibregl-cooperative-gesture-screen {
+      background: rgba(13,14,13,0.62) !important;
+      font-family: var(--font-body) !important;
     }
 
-    /* 3. PLAIN-LANGUAGE CONDITION CARDS (2x2) */
-    .cond-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-    .cond-card {
-      background: var(--surface);
-      border: 1px solid var(--hairline);
-      border-radius: 18px;
-      padding: 15px;
+    /* Top-left Horizontal Zone Chips with right-edge swipe fade */
+    .map-hud-tl {
+      position: absolute; top: 14px; left: 14px; z-index: 12;
+      max-width: calc(100% - 74px);
+    }
+    .map-zone-chips {
+      display: flex; gap: 6px; overflow-x: auto; padding-right: 28px;
+      scrollbar-width: none; -webkit-overflow-scrolling: touch;
+      -webkit-mask-image: linear-gradient(90deg, #000 84%, transparent 100%);
+      mask-image: linear-gradient(90deg, #000 84%, transparent 100%);
+    }
+    .map-zone-chips::-webkit-scrollbar { display: none; }
+    .mz-chip {
+      flex-shrink: 0;
+      height: 32px; padding: 0 12px; border-radius: 999px;
+      background: var(--glass-strong); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(237,235,229,0.14);
+      font-size: 12px; font-weight: 500; color: var(--text-2);
+      display: inline-flex; align-items: center; gap: 6px;
+      cursor: pointer; transition: 0.15s ease;
+    }
+    .mz-chip.active { background: var(--text); color: #0D0E0D; font-weight: 600; border-color: var(--text); }
+
+    /* Top-right Vertical Stack of 40px Glass Map Controls */
+    .map-hud-tr {
+      position: absolute; top: 14px; right: 14px; z-index: 12;
       display: flex; flex-direction: column; gap: 8px;
     }
-    .cond-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .cond-label { font-size: 0.8rem; font-weight: 700; color: var(--muted); }
-    .cond-num { font-family: var(--font-mono); font-size: 0.88rem; font-weight: 700; }
-    .cond-plain { font-size: 0.94rem; font-weight: 700; line-height: 1.38; color: var(--text); }
-    .cond-foot { font-size: 0.78rem; color: var(--muted); line-height: 1.42; }
-    .bar { height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
-    .bar-fill { height: 100%; border-radius: 99px; }
+    .map-ctrl-btn {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: var(--glass-strong); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--line);
+      color: var(--text);
+      display: grid; place-items: center;
+      font-size: 11px; font-weight: 700; letter-spacing: -0.02em;
+      cursor: pointer; transition: 0.15s ease;
+    }
+    .map-ctrl-btn:hover { background: var(--surface-hi); border-color: rgba(237,235,229,0.28); }
+    .map-ctrl-btn.active { background: var(--text); color: #0D0E0D; }
 
-    /* 4. HOURLY STRIP */
-    .hourly-strip {
-      display: flex; gap: 9px; overflow-x: auto; padding-bottom: 6px;
+    /* Custom HTML Markers on 3D Map */
+    .slope-marker {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 999px;
+      background: rgba(13, 14, 13, 0.86); backdrop-filter: blur(10px);
+      border: 1px solid rgba(237,235,229,0.22);
+      color: var(--text); font-family: var(--font-body);
+      font-size: 12px; font-weight: 600; white-space: nowrap;
+      cursor: pointer; transition: transform 0.16s ease, border-color 0.16s ease;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+    }
+    .slope-marker:hover, .slope-marker.active {
+      transform: scale(1.06);
+      background: #EDEBE5; color: #0D0E0D; border-color: #EDEBE5;
+    }
+
+    /* Bottom Sheet (Mobile: clean collapsed state above dock, expands smoothly) */
+    .sheet {
+      position: absolute; left: 12px; right: 12px; bottom: calc(82px + var(--safe-bottom)); z-index: 15;
+      background: rgba(21, 23, 21, 0.92);
+      backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 8px 16px 14px;
+      max-height: 68%;
+      overflow-y: auto;
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+    }
+    .sheet-extra { display: none; margin-top: 12px; flex-direction: column; gap: 10px; }
+    .sheet.expanded .sheet-extra { display: flex; }
+    .sheet-more-btn {
+      margin-top: 8px; display: inline-flex; align-items: center; gap: 5px;
+      font-size: 12px; font-weight: 500; color: var(--text-2);
+      background: none; border: none; cursor: pointer; padding: 0;
+    }
+    .sheet.expanded .sheet-more-btn { display: none; }
+    .sheet-handle-wrap {
+      display: flex; justify-content: center; padding: 2px 0 10px; cursor: pointer;
+    }
+    .sheet-handle { width: 38px; height: 4px; border-radius: 99px; background: rgba(237,235,229,0.25); }
+    .sheet-head {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+      cursor: pointer;
+    }
+    .sheet-title { font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+    .sheet-meta { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+    .sheet-status {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 13px; font-weight: 600; white-space: nowrap;
+      padding-top: 2px;
+    }
+    .sheet-body { margin-top: 12px; display: flex; flex-direction: column; gap: 12px; }
+    .sheet-plain { font-size: 14px; color: var(--text-2); line-height: 1.48; }
+    .sheet-metrics {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    }
+    .sm-item {
+      background: var(--surface-hi); border: 1px solid var(--line);
+      border-radius: 12px; padding: 9px 11px;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .sm-k { font-size: 11px; color: var(--text-3); }
+    .sm-v { font-size: 14px; font-weight: 600; color: var(--text); }
+    .sheet-cam {
+      position: relative; border-radius: 12px; overflow: hidden;
+      aspect-ratio: 16 / 9; background: #0B0C0B; cursor: pointer;
+      border: 1px solid var(--line);
+    }
+    .sheet-cam img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .sheet-cam-cap {
+      position: absolute; left: 8px; right: 8px; bottom: 8px;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 4px 9px; border-radius: 8px;
+      background: rgba(13,14,13,0.80); backdrop-filter: blur(10px);
+      font-size: 11px; color: var(--text);
+    }
+
+    /* ============================================================
+       CONTENT WRAPPER FOR SCREENS 3 & 4
+       ============================================================ */
+    .container {
+      width: 100%; max-width: 1200px; margin: 0 auto;
+      padding: 36px 16px 24px;
+      display: flex; flex-direction: column; gap: 44px;
+    }
+    .sec-head {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap; margin-bottom: 16px;
+    }
+    .sec-h {
+      font-family: var(--font-display); font-weight: 700; font-size: 24px;
+      letter-spacing: -0.025em; line-height: 1.15;
+    }
+    .sec-sub { font-size: 13px; color: var(--text-2); margin-top: 3px; }
+
+    .seg {
+      display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--line);
+    }
+    .seg-b {
+      border: none; background: transparent; color: var(--text-2);
+      font-size: 12px; font-weight: 500; padding: 5px 12px; border-radius: 999px;
+      cursor: pointer; transition: 0.15s ease;
+    }
+    .seg-b.active { background: var(--text); color: #0D0E0D; font-weight: 600; }
+
+    /* ============================================================
+       SCREEN 3 — FORECAST (Apple Weather Calm)
+       ============================================================ */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    /* Hourly Strip */
+    .hourly-row {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px;
       scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
-      scrollbar-width: thin; scrollbar-color: rgba(148,163,184,0.25) transparent;
+      scrollbar-width: thin; scrollbar-color: var(--line) transparent;
     }
-    .h-col {
-      scroll-snap-align: start; min-width: 80px; flex-shrink: 0;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid var(--hairline);
-      border-radius: 15px; padding: 10px 8px;
-      display: flex; flex-direction: column; align-items: center; gap: 5px;
+    .h-cell {
+      scroll-snap-align: start; min-width: 74px; flex-shrink: 0;
+      padding: 11px 8px; border-radius: 14px;
+      background: transparent; border: 1px solid transparent;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
     }
-    .h-col.now { border-color: var(--accent); background: rgba(56, 189, 248, 0.11); }
-    .h-time { font-family: var(--font-mono); font-size: 0.73rem; color: var(--muted); font-weight: 700; }
-    .h-ico { font-size: 1.3rem; line-height: 1.1; }
-    .h-t { font-family: var(--font-mono); font-size: 0.88rem; font-weight: 700; }
-    .h-sub { font-size: 0.7rem; color: var(--muted); text-align: center; }
-    .h-vbar { width: 100%; height: 4px; border-radius: 99px; background: rgba(255,255,255,0.08); overflow: hidden; }
+    .h-cell.now { background: var(--surface-hi); border-color: var(--line); }
+    .h-time { font-size: 12px; color: var(--text-2); font-weight: 500; }
+    .h-temp { font-family: var(--font-display); font-size: 18px; font-weight: 600; color: var(--text); }
+    .h-sub { font-size: 11px; color: var(--text-3); }
+    .vis-bar { width: 42px; height: 3px; border-radius: 99px; background: var(--line); overflow: hidden; }
+    .vis-fill { height: 100%; border-radius: 99px; background: var(--text-2); }
+    .vis-fill.milk { background: var(--fog); }
 
-    /* 5. 5-DAY PLANNER */
-    .days-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 9px; }
-    .day-tile {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid var(--hairline);
-      border-radius: 16px; padding: 12px 10px;
-      display: flex; flex-direction: column; gap: 6px;
-      cursor: pointer; transition: 0.16s ease;
+    /* 5-Day Cards */
+    .best-line {
+      font-size: 14px; color: var(--text-2);
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 14px;
     }
-    .day-tile:hover { border-color: rgba(255, 255, 255, 0.22); }
-    .day-tile.selected {
-      border-color: var(--accent); background: rgba(56, 189, 248, 0.11);
+    .days-grid {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px;
     }
-    .day-tile.topday {
-      border-color: rgba(52, 211, 153, 0.55);
-      box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.2);
-    }
-    .day-top { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 0.86rem; }
-    .day-word { font-size: 0.82rem; font-weight: 700; }
-    .day-detail {
-      margin-top: 12px;
-      background: var(--surface-2); border: 1px solid var(--hairline);
+    .day-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
       border-radius: 16px; padding: 14px;
-      display: flex; flex-direction: column; gap: 9px;
+      display: flex; flex-direction: column; gap: 8px;
+      cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease;
     }
-    .reason-ul { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 0.84rem; color: var(--text-2); }
+    .day-card:hover { border-color: rgba(237,235,229,0.25); }
+    .day-card.active { background: var(--surface-hi); border-color: rgba(237,235,229,0.38); }
+    .day-top { display: flex; justify-content: space-between; align-items: baseline; }
+    .day-name { font-size: 14px; font-weight: 600; }
+    .day-score { font-family: var(--font-display); font-size: 28px; font-weight: 700; line-height: 1; color: var(--text); }
+    .day-badge {
+      display: inline-flex; align-items: center; gap: 5px; width: fit-content;
+      font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+      background: rgba(141, 203, 143, 0.14); color: var(--good);
+    }
+    .day-word { font-size: 13px; color: var(--text-2); }
+    .day-meta { font-size: 12px; color: var(--text-3); margin-top: auto; }
 
-    /* 6. CHARTS */
-    .chart-wrap { position: relative; height: 270px; width: 100%; }
+    .day-expand {
+      margin-top: 12px;
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 16px; padding: 16px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .day-expand-h { font-family: var(--font-display); font-size: 18px; font-weight: 700; }
+    .day-expand-p { font-size: 14px; color: var(--text-2); }
+    .day-facts { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--text-2); padding-top: 4px; }
 
-    /* 7. LIVE WEBCAMS */
-    .cams-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(265px, 1fr)); gap: 12px;
+    /* Chart */
+    .chart-box { position: relative; height: 240px; width: 100%; margin-top: 12px; }
+
+    /* ============================================================
+       SCREEN 4 — EDITORIAL CAMERAS & MOUNTAIN DISPATCHES (8 / 4)
+       ============================================================ */
+    .media-grid {
+      display: grid; grid-template-columns: 8fr 4fr; gap: 24px; align-items: start;
     }
-    .cam-card {
-      background: var(--surface-2); border: 1px solid var(--hairline);
-      border-radius: 16px; overflow: hidden; display: flex; flex-direction: column;
+    .cams-editorial {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
     }
-    .cam-img { position: relative; aspect-ratio: 16 / 9; background: #050912; cursor: pointer; overflow: hidden; }
-    .cam-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s ease; }
-    .cam-img:hover img { transform: scale(1.02); }
-    .cam-tl {
-      position: absolute; top: 8px; left: 8px;
-      display: inline-flex; align-items: center; gap: 5px;
+    .cam-tile {
+      position: relative; border-radius: 16px; overflow: hidden;
+      aspect-ratio: 16 / 10; background: var(--surface); cursor: pointer;
+    }
+    .cam-tile.lead { grid-column: 1 / -1; aspect-ratio: 16 / 9; }
+    .cam-tile img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.4s ease; }
+    .cam-tile:hover img { transform: scale(1.025); }
+    .cam-scrim {
+      position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(180deg, transparent 50%, rgba(13,14,13,0.82) 100%);
+    }
+    .cam-cap {
+      position: absolute; left: 12px; right: 12px; bottom: 10px;
+      display: flex; justify-content: space-between; align-items: flex-end; gap: 8px;
+    }
+    .cam-name { font-size: 14px; font-weight: 600; color: var(--text); }
+    .cam-elev { font-size: 11px; color: var(--text-2); }
+    .cam-age {
+      font-size: 11px; font-weight: 500; color: var(--text);
       padding: 3px 8px; border-radius: 999px;
-      background: rgba(6, 11, 20, 0.82); backdrop-filter: blur(6px);
-      font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700; color: #e2e8f0;
+      background: rgba(13,14,13,0.68); backdrop-filter: blur(12px);
+      display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
     }
-    .cam-tr {
-      position: absolute; top: 8px; right: 8px;
-      padding: 3px 9px; border-radius: 999px;
-      background: rgba(6, 11, 20, 0.82); backdrop-filter: blur(6px);
-      font-size: 0.72rem; font-weight: 700;
-    }
-    .cam-tr.milk { background: rgba(251, 191, 36, 0.92); color: #060b14; }
-    .cam-foot {
-      padding: 10px 12px;
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-    }
-    .cam-title { font-size: 0.86rem; font-weight: 700; }
 
-    /* Collapsible details (Progressive Disclosure!) */
-    details.clean-det {
-      background: rgba(255, 255, 255, 0.025);
-      border: 1px solid var(--hairline);
-      border-radius: 14px;
-      padding: 11px 14px;
+    /* Editorial News List (hairlines, zero boxy borders!) */
+    .news-col { display: flex; flex-direction: column; }
+    .news-row {
+      padding: 14px 0;
+      border-top: 1px solid var(--line);
+      display: flex; flex-direction: column; gap: 5px;
     }
-    details.clean-det summary {
-      cursor: pointer; font-size: 0.83rem; font-weight: 700; color: var(--text-2);
-      list-style: none; display: flex; justify-content: space-between; align-items: center;
+    .news-row:first-child { border-top: none; padding-top: 0; }
+    .news-meta { font-size: 12px; color: var(--text-3); display: flex; justify-content: space-between; gap: 8px; }
+    .news-text { font-size: 14px; color: var(--text-2); line-height: 1.48; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .news-link { font-size: 12px; color: var(--text); opacity: 0.78; margin-top: 2px; }
+    .news-link:hover { opacity: 1; text-decoration: underline; }
+
+    details.stale-det {
+      margin-top: 14px;
+      font-size: 13px; color: var(--text-3);
     }
-    details.clean-det summary::-webkit-details-marker { display: none; }
-    .det-body { margin-top: 12px; }
+    details.stale-det summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 6px; }
+    details.stale-det summary::-webkit-details-marker { display: none; }
+    .stale-list { margin-top: 8px; padding-left: 14px; display: flex; flex-direction: column; gap: 4px; color: var(--text-2); font-size: 12px; }
 
-    .kv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; }
-    .kv { background: rgba(6,11,20,0.45); border: 1px solid var(--hairline); border-radius: 11px; padding: 9px 10px; }
-    .kv-k { font-size: 0.71rem; color: var(--muted); display: block; }
-    .kv-v { font-family: var(--font-mono); font-size: 0.86rem; font-weight: 700; }
-
-    /* News */
-    .news-list { display: flex; flex-direction: column; gap: 9px; }
-    .news-card {
-      background: rgba(255, 255, 255, 0.03); border: 1px solid var(--hairline);
-      border-radius: 14px; padding: 12px 14px;
-      display: flex; flex-direction: column; gap: 6px;
-    }
-    .news-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 0.75rem; color: var(--muted); flex-wrap: wrap; }
-    .ntag { font-size: 0.69rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(56,189,248,0.14); color: #7dd3fc; margin-right: 4px; }
-    .news-txt { font-size: 0.86rem; color: var(--text-2); white-space: pre-line; }
-
-    /* Lightbox */
-    .lightbox {
-      display: none; position: fixed; inset: 0; z-index: 200;
-      background: rgba(3, 7, 16, 0.94); backdrop-filter: blur(10px);
-      align-items: center; justify-content: center; padding: 14px;
-    }
-    .lightbox.open { display: flex; }
-    .lb-box { max-width: 960px; width: 100%; display: flex; flex-direction: column; gap: 10px; }
-    .lb-img { border-radius: 16px; overflow: hidden; background: #000; }
-    .lb-img img { width: 100%; max-height: 74vh; object-fit: contain; display: block; }
-    .lb-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-
-    /* Mobile Bottom Dock */
+    /* Mobile Bottom Navigation (4 clean items) */
     .dock {
-      position: fixed; left: 10px; right: 10px; bottom: calc(10px + var(--safe-bottom));
-      z-index: 80; max-width: 520px; margin: 0 auto;
-      background: rgba(11, 18, 32, 0.9);
+      position: fixed; left: 12px; right: 12px; bottom: calc(10px + var(--safe-bottom));
+      z-index: 90; max-width: 440px; margin: 0 auto;
+      background: rgba(21, 23, 21, 0.88);
       backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 20px; padding: 6px;
-      display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+      border: 1px solid var(--line);
+      border-radius: 999px; padding: 5px;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
     }
     .dock-a {
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-      padding: 6px 2px; border-radius: 14px;
-      color: var(--muted); font-size: 0.67rem; font-weight: 700; text-decoration: none !important;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      padding: 6px 4px; border-radius: 999px;
+      color: var(--text-2); font-size: 11px; font-weight: 500;
+      transition: 0.15s ease;
     }
-    .dock-a span.di { font-size: 1.06rem; line-height: 1.1; }
-    .dock-a.active { background: rgba(56, 189, 248, 0.16); color: #e0f2fe; }
+    .dock-a.active { background: var(--surface-hi); color: var(--text); font-weight: 600; }
 
-    /* Toast */
+    /* Lightbox */
+    .lightbox {
+      display: none; position: fixed; inset: 0; z-index: 220;
+      background: rgba(8, 9, 8, 0.96); backdrop-filter: blur(12px);
+      align-items: center; justify-content: center; padding: 16px;
+    }
+    .lightbox.open { display: flex; }
+    .lb-in { max-width: 980px; width: 100%; display: flex; flex-direction: column; gap: 12px; }
+    .lb-in img { width: 100%; max-height: 76vh; object-fit: contain; border-radius: 14px; background: #000; }
+    .lb-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+
     .toast {
-      position: fixed; top: 64px; left: 50%; transform: translateX(-50%) translateY(-14px);
+      position: fixed; top: 18px; left: 50%; transform: translateX(-50%) translateY(-16px);
       z-index: 300; opacity: 0; pointer-events: none;
-      background: #101b30; border: 1px solid var(--hairline-hi);
+      background: var(--surface-hi); border: 1px solid var(--line);
       color: var(--text); padding: 9px 16px; border-radius: 999px;
-      font-size: 0.82rem; font-weight: 700; transition: 0.2s ease;
+      font-size: 13px; font-weight: 500; transition: 0.2s ease;
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    .footer { text-align: center; font-size: 0.74rem; color: var(--muted); padding: 4px 8px 12px; }
-
-    @media (min-width: 900px) {
-      body { padding-bottom: 32px; }
-      .dock { display: none; }
-      .slope-chips { flex-wrap: wrap; overflow-x: visible; }
+    .footer {
+      max-width: 1200px; margin: 0 auto;
+      padding: 18px 16px 28px;
+      border-top: 1px solid var(--line);
+      display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 12px; color: var(--text-3);
     }
-    @media (max-width: 860px) {
-      .map-shell { grid-template-columns: 1fr; }
-      .cond-4 { grid-template-columns: 1fr; }
+
+    /* ============================================================
+       DESKTOP 960px+ (Claude Spec: 560px Hero Left + 400px Right HUD,
+       380px Left Map Panel, 5-col Forecast, 8/4 Media Grid)
+       ============================================================ */
+    @media (min-width: 960px) {
+      body { padding-bottom: 0; }
+      .dock { display: none; }
+      .role-switch { display: none; }
+      .mobile-riders-inline { display: none; }
+      .hero { padding: 24px 36px 32px; }
+      .hero-bottom {
+        display: grid; grid-template-columns: minmax(0, 580px) 410px;
+        justify-content: space-between; align-items: end; gap: 32px;
+      }
+      .hero-verdict { font-size: 60px; line-height: 1.02; }
+      .hero-reason { font-size: 16px; }
+      .hud-v { font-size: 26px; }
+      .desktop-riders {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+        margin-bottom: 8px;
+      }
+      .dr-card {
+        background: var(--glass); backdrop-filter: blur(20px);
+        border: 1px solid rgba(237,235,229,0.12);
+        border-radius: 14px; padding: 13px 14px;
+        display: flex; flex-direction: column; gap: 3px;
+      }
+      .dr-who { font-size: 12px; color: var(--text-2); }
+      .dr-val { font-family: var(--font-display); font-size: 26px; font-weight: 700; color: var(--text); display: flex; align-items: baseline; gap: 8px; }
+      .dr-word { font-size: 13px; font-weight: 600; }
+
+      .alt-scale { right: 36px; top: 88px; transform: none; height: 190px; }
+
+      .map-section { height: 84vh; }
+      .map-hud-tl { left: 416px; max-width: calc(100% - 490px); }
+      .map-zone-chips { -webkit-mask-image: none; mask-image: none; flex-wrap: wrap; padding-right: 0; }
+      .sheet {
+        left: 18px; top: 18px; bottom: auto; right: auto;
+        width: 380px; max-height: calc(100% - 36px);
+        border-radius: 20px; padding: 18px;
+      }
+      .sheet-extra { display: flex !important; }
+      .sheet-more-btn { display: none !important; }
+      .sheet-handle-wrap { display: none; }
+      .container { padding: 52px 36px 32px; gap: 56px; }
+    }
+
+    @media (max-width: 959px) {
+      .media-grid { grid-template-columns: 1fr; gap: 28px; }
       .days-grid {
         display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
         padding-bottom: 6px; -webkit-overflow-scrolling: touch;
       }
-      .day-tile { min-width: 148px; scroll-snap-align: start; flex-shrink: 0; }
+      .day-card { min-width: 158px; scroll-snap-align: start; flex-shrink: 0; }
+      .alt-scale { height: 135px; top: 122px; transform: none; right: 14px; }
     }
     @media (max-width: 520px) {
-      .wrap { padding: 12px 10px 18px; gap: 14px; }
-      .card, .hero { padding: 15px 13px; border-radius: 20px; }
-      .hero-verdict { font-size: 1.3rem; }
-      .hero-explain { font-size: 0.88rem; }
-      .rp-card { padding: 10px 8px; }
-      .rp-word { font-size: 0.92rem; }
-      .role-btn { font-size: 0.76rem; padding: 8px 4px; }
-      .pill-btn span.lbl { display: none; }
-      .cams-grid { grid-template-columns: 1fr; }
-      .chart-wrap { height: 235px; }
+      .loc-title { flex-direction: column; gap: 0; align-items: flex-start; line-height: 1.15; }
+      .loc-sub { font-size: 11px; }
+      .hero-verdict { font-size: 34px; }
+      .cams-editorial { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-in">
-      <div class="brand">
-        <div class="brand-ico">🏔️</div>
-        <div>
-          <div class="brand-name">Драгобрат</div>
-          <div class="brand-meta"><span class="pulse-dot"></span><span id="topUpdated">Завантаження…</span></div>
-        </div>
-      </div>
-      <div class="top-btns">
-        <button class="pill-btn" onclick="refreshLiveCams(true)" title="Оновити камери">↻ <span class="lbl">Камери</span></button>
-        <button class="pill-btn" onclick="shareStatus()" title="Скинути другу">📤 <span class="lbl">Другу</span></button>
-      </div>
-    </div>
-  </header>
-
-  <main class="wrap" id="app"></main>
+  <div id="app"></div>
 
   <nav class="dock" aria-label="Навігація">
-    <a class="dock-a active" href="#sec-home" data-sec="sec-home"><span class="di">🏔️</span><span>Стан</span></a>
-    <a class="dock-a" href="#sec-map" data-sec="sec-map"><span class="di">🗺️</span><span>Карта</span></a>
-    <a class="dock-a" href="#sec-days" data-sec="sec-days"><span class="di">📅</span><span>5 днів</span></a>
-    <a class="dock-a" href="#sec-cams" data-sec="sec-cams"><span class="di">📷</span><span>Камери</span></a>
-    <a class="dock-a" href="#sec-news" data-sec="sec-news"><span class="di">💬</span><span>Новини</span></a>
+    <a class="dock-a active" href="#sec-hero" data-sec="sec-hero">
+      <svg class="ic" viewBox="0 0 24 24"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>
+      <span>Стан</span>
+    </a>
+    <a class="dock-a" href="#sec-map" data-sec="sec-map">
+      <svg class="ic" viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>
+      <span>3D Карта</span>
+    </a>
+    <a class="dock-a" href="#sec-forecast" data-sec="sec-forecast">
+      <svg class="ic" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+      <span>Прогноз</span>
+    </a>
+    <a class="dock-a" href="#sec-cams" data-sec="sec-cams">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+      <span>Камери</span>
+    </a>
   </nav>
 
   <div class="lightbox" id="lightbox" onclick="closeLightbox()">
-    <div class="lb-box" onclick="event.stopPropagation()">
-      <div class="lb-img"><img id="lbImg" src="" alt="Жива камера Драгобрата" /></div>
-      <div class="lb-bar">
+    <div class="lb-in" onclick="event.stopPropagation()">
+      <img id="lbImg" src="" alt="Камера Драгобрата" />
+      <div class="lb-foot">
         <div>
-          <div id="lbTitle" style="font-weight:800;font-size:0.95rem;"></div>
-          <div id="lbSub" style="font-size:0.76rem;color:var(--muted);"></div>
+          <div id="lbTitle" style="font-weight:600;font-size:15px;"></div>
+          <div id="lbSub" style="font-size:12px;color:var(--text-2);"></div>
         </div>
-        <div style="display:flex;gap:7px;">
-          <button class="pill-btn" onclick="stepLightbox(-1)">←</button>
-          <button class="pill-btn" onclick="reloadLightboxLive()">↻ Наживо</button>
-          <button class="pill-btn" onclick="stepLightbox(1)">→</button>
-          <button class="pill-btn" onclick="closeLightbox()">✕</button>
+        <div style="display:flex;gap:8px;">
+          <button class="glass-chip" onclick="stepLightbox(-1)">Назад</button>
+          <button class="glass-chip" onclick="reloadLightboxLive()">Оновити</button>
+          <button class="glass-chip" onclick="stepLightbox(1)">Далі</button>
+          <button class="glass-chip" onclick="closeLightbox()">Закрити</button>
         </div>
       </div>
     </div>
@@ -688,15 +823,40 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <script>
     window.__REPORT__ = __REPORT_JSON__;
     window.__HISTORY__ = __HISTORY_JSON__;
+    window.__GEO__ = __GEO_JSON__;
+
+    const ICONS = {
+      share: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" x2="12" y1="2" y2="15"/></svg>',
+      snow: '<svg class="ic ic-sm" viewBox="0 0 24 24"><line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>',
+      fog: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 17H7"/><path d="M17 21H9"/></svg>',
+      wind: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>',
+      sun: '<svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>',
+      cloud: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>',
+      rain: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/></svg>',
+      chevronDown: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>',
+      expand: '<svg class="ic" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/></svg>',
+      compass: '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
+      layers: '<svg class="ic" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+      cam: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>',
+      refresh: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>',
+    };
 
     const STATE = {
       role: localStorage.getItem('drago_role') || 'both',
       selectedSlope: 'stih',
+      sheetExpanded: false,
+      mapIs3D: true,
+      mapLayer: 'sat', // 'sat' | 'topo'
+      mapFullscreen: false,
       hourlyDay: 'today',
       selectedDayIdx: 0,
-      chartMode: 'weather',
+      chartMode: 'score', // 'score' | 'weather' | 'fog'
       lightboxIdx: 0,
     };
+
+    let mapInstance = null;
+    let mapMarkers = {};
+    let currentChart = null;
 
     function esc(s) {
       return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -706,356 +866,439 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.add('show');
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+      clearTimeout(window.__toastT);
+      window.__toastT = setTimeout(() => t.classList.remove('show'), 2300);
     }
 
-    function scoreCls(val, invert = false) {
-      if (!invert) return val >= 6.8 ? 'good' : val >= 5.2 ? 'ok' : val >= 3.4 ? 'warn' : 'bad';
-      return val >= 65 ? 'bad' : val >= 35 ? 'warn' : 'good';
+    function statusColorClass(status) {
+      if (status === 'good') return 'st-good';
+      if (status === 'warn' || status === 'ok') return 'st-warn';
+      return 'st-bad';
+    }
+    function statusDotClass(status) {
+      if (status === 'good') return 'dot-good';
+      if (status === 'warn' || status === 'ok') return 'dot-warn';
+      return 'dot-bad';
+    }
+    function scoreStatus(sc) {
+      if (sc >= 6.5) return 'good';
+      if (sc >= 4.2) return 'warn';
+      return 'bad';
     }
 
-    function statusHex(status) {
-      if (status === 'good') return { fill: 'rgba(52, 211, 153, 0.28)', stroke: '#34d399', dot: '#34d399' };
-      if (status === 'ok')   return { fill: 'rgba(96, 165, 250, 0.26)', stroke: '#60a5fa', dot: '#60a5fa' };
-      if (status === 'warn') return { fill: 'rgba(251, 191, 36, 0.25)', stroke: '#fbbf24', dot: '#fbbf24' };
-      return { fill: 'rgba(251, 113, 133, 0.25)', stroke: '#fb7185', dot: '#fb7185' };
+    function weatherSvgIcon(h) {
+      if (h.rain_mm >= 0.2) return ICONS.rain;
+      if (h.snow_cm >= 0.3) return ICONS.snow;
+      if (h.fog_top_score >= 65) return ICONS.fog;
+      if (h.gust_top_kmh >= 48) return ICONS.wind;
+      if (h.vis_top_km < 5) return ICONS.cloud;
+      return ICONS.sun;
+    }
+
+    function pickHeroCam() {
+      const cams = window.__REPORT__.webcams || [];
+      // Prefer wide alpine panorama (Хата Магната -> ГК Драгобрат -> Оаза -> any fresh)
+      return cams.find(c => c.slug === 'hata_magnata')
+          || cams.find(c => c.slug === 'dragobrat_gk')
+          || cams.find(c => c.slug === 'oaza')
+          || cams[0] || null;
     }
 
     function setRole(role) {
       STATE.role = role;
       localStorage.setItem('drago_role', role);
-      renderApp();
+      document.querySelectorAll('.role-btn').forEach(b => b.classList.toggle('active', b.dataset.role === role));
+      updateHeroRoleText();
+      renderDaysSection();
     }
 
-    function selectSlope(id) {
+    function updateHeroRoleText() {
+      const c = window.__REPORT__.current;
+      const vEl = document.getElementById('heroVerdict');
+      const rEl = document.getElementById('heroReason');
+      if (!vEl || !rEl) return;
+
+      let title = c.plain.verdict_title;
+      let reason = c.plain.verdict_summary;
+      if (STATE.role === 'snowboard') {
+        title = `${c.plain.sb_word} для сноуборда (${c.scores.snowboard_piste}/10)`;
+        reason = c.rider_tips.snowboard;
+      } else if (STATE.role === 'ski') {
+        title = `${c.plain.ski_word} для лиж (${c.scores.ski_piste}/10)`;
+        reason = c.rider_tips.ski;
+      }
+      vEl.style.opacity = '0.2';
+      rEl.style.opacity = '0.2';
+      setTimeout(() => {
+        vEl.textContent = title;
+        rEl.textContent = reason;
+        vEl.style.opacity = '1';
+        rEl.style.opacity = '1';
+      }, 110);
+    }
+
+    function buildAltitudeScaleHtml(cur) {
+      const minE = 1200, maxE = 1750;
+      const pct = (el) => {
+        const clamped = Math.max(minE, Math.min(maxE, el));
+        return Math.round(((maxE - clamped) / (maxE - minE)) * 100);
+      };
+      const freezeM = cur.metrics.freezing_level_m;
+      const cloudM = cur.fog.cloud_base_m;
+      const marks = [];
+      let fPct = (freezeM >= 1150 && freezeM <= 1800) ? pct(freezeM) : null;
+      let cPct = (cloudM && cloudM >= 1200 && cloudM <= 1760) ? pct(cloudM) : null;
+      // Avoid vertical collision between the two pills
+      if (fPct !== null && cPct !== null && Math.abs(fPct - cPct) < 18) {
+        fPct = Math.min(92, cPct + 20);
+      }
+      if (cPct !== null) {
+        marks.push(`
+          <div class="alt-mark" style="top:${cPct}%">
+            <span class="alt-mark-pill">Туман ${cloudM} м</span>
+            <span class="alt-tick fog"></span>
+          </div>
+        `);
+      }
+      if (fPct !== null) {
+        marks.push(`
+          <div class="alt-mark" style="top:${fPct}%">
+            <span class="alt-mark-pill">0°C · ${freezeM} м</span>
+            <span class="alt-tick zero"></span>
+          </div>
+        `);
+      }
+      const hideBot = (fPct !== null && fPct > 84) || (cPct !== null && cPct > 84);
+      return `
+        <div class="alt-scale" aria-hidden="true">
+          <div class="alt-track">
+            <span class="alt-end-top">1750 м</span>
+            ${hideBot ? '' : '<span class="alt-end-bot">1200 м</span>'}
+            ${marks.join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    /* ============================================================
+       REAL 3D MAPLIBRE GL JS MAP (AWS Terrarium + Esri Sat + OSM)
+       ============================================================ */
+    function init3DMap() {
+      const host = document.getElementById('map3d');
+      if (!host || mapInstance || typeof maplibregl === 'undefined') return;
+
+      const r = window.__REPORT__;
+      const c = r.current;
+      const slopes = c.slopes || [];
+      const geo = window.__GEO__ || { lifts: { type: 'FeatureCollection', features: [] }, pistes: { type: 'FeatureCollection', features: [] }, peaks: { type: 'FeatureCollection', features: [] } };
+
+      // Color pistes by resort condition (subtle alpine status palette)
+      const pisteColor = c.ice.score >= 68 ? '#E2624B' : c.scores.overall >= 6.5 ? '#8DCB8F' : '#E3B15A';
+
+      const style = {
+        version: 8,
+        sources: {
+          'esri-sat': {
+            type: 'raster',
+            tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+            tileSize: 256,
+            maxzoom: 18,
+            attribution: '© Esri, Maxar, Earthstar Geographics'
+          },
+          'osm-topo': {
+            type: 'raster',
+            tiles: ['https://a.tile.opentopomap.org/{z}/{x}/{y}.png'],
+            tileSize: 256,
+            maxzoom: 17,
+            attribution: '© OpenTopoMap, © OpenStreetMap contributors'
+          },
+          'terrarium-dem': {
+            type: 'raster-dem',
+            tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+            tileSize: 256,
+            encoding: 'terrarium',
+            maxzoom: 15
+          },
+          'drago-pistes': { type: 'geojson', data: geo.pistes },
+          'drago-lifts':  { type: 'geojson', data: geo.lifts },
+          'drago-peaks':  { type: 'geojson', data: geo.peaks }
+        },
+        layers: [
+          {
+            id: 'sat-layer',
+            type: 'raster',
+            source: 'esri-sat',
+            paint: {
+              'raster-saturation': -0.78,
+              'raster-brightness-max': 0.62,
+              'raster-contrast': 0.18
+            }
+          },
+          {
+            id: 'topo-layer',
+            type: 'raster',
+            source: 'osm-topo',
+            layout: { visibility: 'none' },
+            paint: { 'raster-brightness-max': 0.85, 'raster-saturation': -0.2 }
+          },
+          {
+            id: 'pistes-glow',
+            type: 'line',
+            source: 'drago-pistes',
+            paint: {
+              'line-color': pisteColor,
+              'line-width': ['interpolate', ['linear'], ['zoom'], 12, 3, 15, 7],
+              'line-opacity': 0.25,
+              'line-blur': 3
+            }
+          },
+          {
+            id: 'pistes-line',
+            type: 'line',
+            source: 'drago-pistes',
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: {
+              'line-color': [
+                'match', ['get', 'difficulty'],
+                'freeride', '#CFE1E6',
+                'advanced', '#E2624B',
+                pisteColor
+              ],
+              'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1.6, 15, 3.2],
+              'line-opacity': 0.92
+            }
+          },
+          {
+            id: 'lifts-line',
+            type: 'line',
+            source: 'drago-lifts',
+            paint: {
+              'line-color': '#EDEBE5',
+              'line-width': 1.8,
+              'line-dasharray': [2.5, 2.5],
+              'line-opacity': 0.85
+            }
+          }
+        ],
+        terrain: { source: 'terrarium-dem', exaggeration: 1.35 },
+        sky: {
+          'sky-color': c.fog.top_1700.score >= 60 ? '#4B4E4A' : '#18212B',
+          'horizon-color': c.fog.top_1700.score >= 60 ? '#9E9B92' : '#2E3430',
+          'fog-color': c.fog.top_1700.score >= 60 ? '#B7B3A8' : '#151715',
+          'fog-ground-blend': c.fog.top_1700.score >= 60 ? 0.55 : 0.2
+        }
+      };
+
+      const initZoom = window.innerWidth < 700 ? 12.55 : 13.25;
+      mapInstance = new maplibregl.Map({
+        container: 'map3d',
+        style,
+        center: [24.2360, 48.2428],
+        zoom: initZoom,
+        pitch: 56,
+        bearing: -68,
+        maxPitch: 75,
+        cooperativeGestures: true,
+        attributionControl: true
+      });
+
+      mapInstance.on('load', () => {
+        // Add real Dragobrat slope interactive pins
+        slopes.forEach(s => {
+          const el = document.createElement('button');
+          el.className = `slope-marker ${s.id === STATE.selectedSlope ? 'active' : ''}`;
+          el.innerHTML = `<span class="dot ${statusDotClass(s.status)}"></span><span>${esc(s.short_name)}</span>`;
+          el.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            selectSlope(s.id, true);
+          });
+          const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
+            .setLngLat([s.lon, s.lat])
+            .addTo(mapInstance);
+          mapMarkers[s.id] = { marker, el };
+        });
+
+        // Subtle mountain peak labels (skip Zhandarm peaks since interactive Zhandarm pin sits there)
+        (geo.peaks.features || []).forEach(pk => {
+          const pname = pk.properties.name || '';
+          if (pname.includes('Жандарм')) return;
+          const el = document.createElement('div');
+          el.style.cssText = 'font-size:11px;font-weight:600;color:#EDEBE5;text-shadow:0 1px 6px #000;pointer-events:none;white-space:nowrap;opacity:0.82;';
+          el.textContent = `${pname} ${pk.properties.ele ? pk.properties.ele + 'м' : ''}`;
+          new maplibregl.Marker({ element: el, anchor: 'bottom' })
+            .setLngLat(pk.geometry.coordinates)
+            .addTo(mapInstance);
+        });
+      });
+    }
+
+    function selectSlope(id, fly = true) {
       STATE.selectedSlope = id;
-      renderMapSection();
+      const slopes = window.__REPORT__.current.slopes || [];
+      const s = slopes.find(x => x.id === id) || slopes[0];
+      if (!s) return;
+
+      document.querySelectorAll('.mz-chip').forEach(ch => ch.classList.toggle('active', ch.dataset.sid === id));
+      Object.entries(mapMarkers).forEach(([k, obj]) => obj.el.classList.toggle('active', k === id));
+
+      const pill = document.getElementById('mapZoneName');
+      if (pill) pill.textContent = `${s.short_name} · ${s.elevation}`;
+
+      renderSlopeSheet(s);
+
+      if (fly && mapInstance) {
+        mapInstance.flyTo({
+          center: [s.lon, s.lat],
+          zoom: s.zoom || 14.5,
+          pitch: STATE.mapIs3D ? (s.pitch || 60) : 0,
+          bearing: STATE.mapIs3D ? (s.bearing || -78) : 0,
+          duration: 1100,
+          essential: true
+        });
+      }
+    }
+
+    function toggleSheet() {
+      STATE.sheetExpanded = !STATE.sheetExpanded;
+      const sh = document.getElementById('slopeSheet');
+      if (sh) sh.classList.toggle('expanded', STATE.sheetExpanded);
+    }
+
+    function toggleMap3D() {
+      STATE.mapIs3D = !STATE.mapIs3D;
+      document.getElementById('btn3D')?.classList.toggle('active', STATE.mapIs3D);
+      if (!mapInstance) return;
+      if (STATE.mapIs3D) {
+        mapInstance.setTerrain({ source: 'terrarium-dem', exaggeration: 1.35 });
+        mapInstance.easeTo({ pitch: 60, bearing: -78, duration: 700 });
+      } else {
+        mapInstance.setTerrain(null);
+        mapInstance.easeTo({ pitch: 0, bearing: 0, duration: 700 });
+      }
+    }
+
+    function toggleMapLayer() {
+      STATE.mapLayer = STATE.mapLayer === 'sat' ? 'topo' : 'sat';
+      document.getElementById('btnLayer')?.classList.toggle('active', STATE.mapLayer === 'topo');
+      if (!mapInstance) return;
+      mapInstance.setLayoutProperty('sat-layer', 'visibility', STATE.mapLayer === 'sat' ? 'visible' : 'none');
+      mapInstance.setLayoutProperty('topo-layer', 'visibility', STATE.mapLayer === 'topo' ? 'visible' : 'none');
+      showToast(STATE.mapLayer === 'sat' ? 'Супутник 3D' : 'Топографічна карта');
+    }
+
+    function resetMapNorth() {
+      if (!mapInstance) return;
+      mapInstance.flyTo({
+        center: [24.2360, 48.2428],
+        zoom: window.innerWidth < 700 ? 12.55 : 13.25,
+        pitch: STATE.mapIs3D ? 56 : 0,
+        bearing: STATE.mapIs3D ? -68 : 0,
+        duration: 900
+      });
+    }
+
+    function toggleMapFullscreen() {
+      STATE.mapFullscreen = !STATE.mapFullscreen;
+      document.getElementById('sec-map')?.classList.toggle('fullscreen', STATE.mapFullscreen);
+      document.getElementById('btnFS')?.classList.toggle('active', STATE.mapFullscreen);
+      setTimeout(() => { if (mapInstance) mapInstance.resize(); }, 80);
+    }
+
+    function fmtTemp(v) {
+      const n = Math.round(Number(v));
+      return n < 0 ? `−${Math.abs(n)}°` : `${n}°`;
+    }
+    function fmtRange(lo, hi) {
+      const a = Math.round(Number(lo));
+      const b = Math.round(Number(hi));
+      return a === b ? fmtTemp(a) : `${fmtTemp(a)}…${fmtTemp(b)}`;
+    }
+
+    function renderSlopeSheet(s) {
+      const sh = document.getElementById('slopeSheet');
+      if (!sh || !s) return;
+      const cams = window.__REPORT__.webcams || [];
+      const cam = s.cam_slug ? cams.find(x => x.slug === s.cam_slug) : cams[0];
+      sh.innerHTML = `
+        <div class="sheet-handle-wrap" onclick="toggleSheet()"><div class="sheet-handle"></div></div>
+        <div class="sheet-head" onclick="toggleSheet()">
+          <div>
+            <div class="sheet-title">${esc(s.name)}</div>
+            <div class="sheet-meta">${esc(s.elevation)} · ${esc(s.lifts)}</div>
+          </div>
+          <div class="sheet-status ${statusColorClass(s.status)}">
+            <span class="dot ${statusDotClass(s.status)}"></span>
+            <span>${esc(s.status_label)}</span>
+          </div>
+        </div>
+        <div class="sheet-body">
+          <div class="sheet-plain">${esc(s.plain_summary)}</div>
+          <button class="sheet-more-btn" onclick="toggleSheet()">Детальніше: оцінки й жива камера ⌃</button>
+          <div class="sheet-extra">
+            <div class="sheet-metrics">
+              <div class="sm-item">
+                <span class="sm-k">Сноуборд · Лижі</span>
+                <span class="sm-v num">Борд ${s.sb_score} · Лижі ${s.ski_score}</span>
+              </div>
+              <div class="sm-item">
+                <span class="sm-k">Покриття й лід</span>
+                <span class="sm-v num">${esc(s.ice_word)} (${s.ice_score}%)</span>
+              </div>
+              <div class="sm-item">
+                <span class="sm-k">Видимість тут</span>
+                <span class="sm-v">${esc(s.fog_word)}</span>
+              </div>
+              <div class="sm-item">
+                <span class="sm-k">Температура й вітер</span>
+                <span class="sm-v num">${fmtTemp(s.temp_c)} · ${s.wind_kmh} км/г</span>
+              </div>
+            </div>
+            ${cam ? `
+              <div class="sheet-cam" onclick="openLightboxBySlug('${esc(cam.slug)}')">
+                <img src="${esc(cam.local_path || cam.url)}" data-live-url="${esc(cam.url)}" alt="${esc(cam.name)}" />
+                <div class="sheet-cam-cap">
+                  <span>${esc(cam.name)}</span>
+                  <span class="num">${esc(cam.captured_time)} · ${esc(cam.age_label)}</span>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
     }
 
     function setHourlyDay(which) {
       STATE.hourlyDay = which;
+      document.querySelectorAll('[data-hday]').forEach(b => b.classList.toggle('active', b.dataset.hday === which));
       renderHourlyStrip();
-    }
-
-    function selectDay(idx) {
-      STATE.selectedDayIdx = idx;
-      renderDaysSection();
-    }
-
-    function openLightboxBySlug(slug) {
-      const cams = window.__REPORT__.webcams || [];
-      const idx = cams.findIndex(c => c.slug === slug);
-      STATE.lightboxIdx = idx >= 0 ? idx : 0;
-      updateLightbox(true);
-      document.getElementById('lightbox').classList.add('open');
-    }
-
-    function updateLightbox(forceLive = true) {
-      const cams = window.__REPORT__.webcams || [];
-      const cam = cams[STATE.lightboxIdx];
-      if (!cam) return;
-      document.getElementById('lbImg').src = forceLive ? `${cam.url}?t=${Date.now()}` : (cam.local_path || cam.url);
-      document.getElementById('lbTitle').textContent = `${cam.name} (~${cam.elevation_m} м)`;
-      document.getElementById('lbSub').textContent = `Кадр: ${cam.captured_at} (${cam.age_label}) · ${cam.visual_label}`;
-    }
-
-    function stepLightbox(dir) {
-      const cams = window.__REPORT__.webcams || [];
-      if (!cams.length) return;
-      STATE.lightboxIdx = (STATE.lightboxIdx + dir + cams.length) % cams.length;
-      updateLightbox(true);
-    }
-
-    function reloadLightboxLive() {
-      updateLightbox(true);
-      showToast('Кадр оновлено наживо 📷');
-    }
-
-    function closeLightbox() {
-      document.getElementById('lightbox').classList.remove('open');
-    }
-
-    function refreshLiveCams(toast = false) {
-      const ts = Date.now();
-      document.querySelectorAll('img[data-live-url]').forEach(img => {
-        img.src = img.dataset.liveUrl + '?t=' + ts;
-      });
-      if (toast) showToast('Живі камери оновлено 📷');
-    }
-
-    async function shareStatus() {
-      const r = window.__REPORT__;
-      const c = r.current;
-      const text =
-        `🏔️ Драгобрат (${r.updated_at_kyiv})\n` +
-        `${c.plain.verdict_title}\n` +
-        `🏂 Борд: ${c.plain.sb_word} (${c.scores.snowboard_piste}/10) · 🎿 Лижі: ${c.plain.ski_word} (${c.scores.ski_piste}/10)\n` +
-        `🧊 Лід: ${c.ice.label} (${c.ice.score}%) · 🌫️ Туман: ${c.fog.top_1700.label} (${c.fog.cloud_base_text})\n` +
-        `📅 ${r.best_day.headline}`;
-      const url = window.location.href.split('#')[0];
-      if (navigator.share) {
-        try { await navigator.share({ title: 'Драгобрат — Стан схилів', text, url }); return; } catch (e) {}
-      }
-      try {
-        await navigator.clipboard.writeText(`${text}\n${url}`);
-        showToast('Скопійовано — можна скинути другу! 📋');
-      } catch (e) {
-        showToast('Скопіюй посилання з адресного рядка');
-      }
-    }
-
-    /* Interactive 6-Zone Topographic Ski Map of Dragobrat */
-    function buildDragobratMapSvg(slopes, fogTopScore, cloudBaseM) {
-      const byId = Object.fromEntries(slopes.map(s => [s.id, s]));
-
-      const zones = [
-        {
-          id: 'zhandarm',
-          poly: '28,150 92,62 182,58 214,132 146,192 52,196',
-          pinX: 118, pinY: 114,
-          lift: 'M 142,192 L 122,74'
-        },
-        {
-          id: 'stih',
-          poly: '186,58 312,48 354,138 302,216 198,214 218,132',
-          pinX: 274, pinY: 120,
-          lift: 'M 254,214 L 274,64'
-        },
-        {
-          id: 'chaika',
-          poly: '318,74 446,90 472,186 382,232 308,214 358,138',
-          pinX: 396, pinY: 152,
-          lift: 'M 382,228 L 398,96'
-        },
-        {
-          id: 'vershyna',
-          poly: '452,96 592,126 606,216 498,242 474,186',
-          pinX: 528, pinY: 168,
-          lift: 'M 512,238 L 530,116'
-        },
-        {
-          id: 'oaza',
-          poly: '38,204 202,220 264,232 248,334 52,334',
-          pinX: 146, pinY: 276,
-          lift: 'M 116,324 L 166,226'
-        },
-        {
-          id: 'zhuravel',
-          poly: '274,232 496,248 592,228 596,334 260,334',
-          pinX: 422, pinY: 286,
-          lift: 'M 388,324 L 444,244'
-        },
-      ];
-
-      const showFogVeil = fogTopScore >= 50 || (cloudBaseM !== null && cloudBaseM <= 1650);
-      const veilHeight = cloudBaseM !== null && cloudBaseM <= 1450 ? 205 : 145;
-      const veilOpacity = fogTopScore >= 75 ? 0.44 : 0.28;
-
-      const zonesSvg = zones.map(z => {
-        const s = byId[z.id];
-        if (!s) return '';
-        const col = statusHex(s.status);
-        const isSel = STATE.selectedSlope === z.id;
-        return `
-          <g class="slope-zone" onclick="selectSlope('${z.id}')">
-            <polygon points="${z.poly}"
-              fill="${col.fill}"
-              stroke="${isSel ? '#ffffff' : col.stroke}"
-              stroke-width="${isSel ? 2.6 : 1.3}"
-              stroke-linejoin="round"
-              opacity="${isSel ? 1 : 0.85}" />
-            <path d="${z.lift}" stroke="rgba(226,232,240,0.42)" stroke-width="1.4" stroke-dasharray="4 3" fill="none"/>
-          </g>
-        `;
-      }).join('');
-
-      const pinsSvg = zones.map(z => {
-        const s = byId[z.id];
-        if (!s) return '';
-        const col = statusHex(s.status);
-        const isSel = STATE.selectedSlope === z.id;
-        const w = Math.max(92, s.short_name.length * 7.5 + 34);
-        return `
-          <g class="slope-pin" onclick="selectSlope('${z.id}')" transform="translate(${z.pinX}, ${z.pinY})">
-            ${isSel ? `<rect x="${-w/2 - 3}" y="-18" width="${w + 6}" height="36" rx="18" fill="none" stroke="#38bdf8" stroke-width="1.6" opacity="0.75"/>` : ''}
-            <rect x="${-w/2}" y="-15" width="${w}" height="30" rx="15"
-              fill="${isSel ? '#0f1f3a' : 'rgba(6,11,20,0.88)'}"
-              stroke="${isSel ? '#ffffff' : col.stroke}" stroke-width="${isSel ? 1.8 : 1.2}"/>
-            <circle cx="${-w/2 + 13}" cy="0" r="4.5" fill="${col.dot}"/>
-            <text x="${-w/2 + 23}" y="4" fill="#f8fafc" font-size="11.5" font-family="Plus Jakarta Sans, sans-serif" font-weight="800">
-              ${esc(s.short_name)}
-            </text>
-          </g>
-        `;
-      }).join('');
-
-      return `
-        <svg class="drago-map-svg" viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Інтерактивна карта схилів Драгобрата">
-          <defs>
-            <linearGradient id="mapSky" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#0b172b"/>
-              <stop offset="55%" stop-color="#0a1324"/>
-              <stop offset="100%" stop-color="#08121f"/>
-            </linearGradient>
-            <linearGradient id="mistGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#f8fafc" stop-opacity="${veilOpacity}"/>
-              <stop offset="75%" stop-color="#cbd5e1" stop-opacity="${(veilOpacity * 0.6).toFixed(2)}"/>
-              <stop offset="100%" stop-color="#cbd5e1" stop-opacity="0"/>
-            </linearGradient>
-          </defs>
-
-          <rect width="640" height="360" fill="url(#mapSky)"/>
-
-          <!-- Subtle topographic contour rings -->
-          <g fill="none" stroke="rgba(148,163,184,0.11)" stroke-width="1">
-            <path d="M 10,165 Q 160,30 330,40 T 630,145"/>
-            <path d="M 10,215 Q 200,115 360,125 T 630,205"/>
-            <path d="M 10,268 Q 220,198 400,210 T 630,260"/>
-            <path d="M 10,322 Q 250,275 450,285 T 630,318"/>
-          </g>
-
-          <!-- Ridge crest silhouette -->
-          <path d="M 12,162 L 104,54 L 188,52 L 296,42 L 420,76 L 598,120"
-                fill="none" stroke="rgba(186,230,253,0.3)" stroke-width="1.6"/>
-
-          <!-- Pine trees representing the lower forest treeline (Oaza & Zhuravel) -->
-          <g fill="#123a3c" opacity="0.85">
-            <polygon points="62,326 70,304 78,326"/>
-            <polygon points="84,328 93,302 102,328"/>
-            <polygon points="196,326 204,304 212,326"/>
-            <polygon points="222,328 231,303 240,328"/>
-            <polygon points="300,326 308,305 316,326"/>
-            <polygon points="512,326 520,304 528,326"/>
-            <polygon points="540,328 549,302 558,328"/>
-            <polygon points="566,326 574,305 582,326"/>
-          </g>
-
-          <!-- Interactive clickable slope polygons -->
-          ${zonesSvg}
-
-          <!-- Dynamic Fog / Milk blanket across upper slopes -->
-          ${showFogVeil ? `
-            <g class="fog-veil">
-              <rect x="-20" y="0" width="680" height="${veilHeight}" fill="url(#mistGrad)"/>
-              <line x1="0" y1="${veilHeight}" x2="640" y2="${veilHeight}" stroke="rgba(241,245,249,0.35)" stroke-dasharray="5 5"/>
-            </g>
-          ` : ''}
-
-          <!-- Elevation hints -->
-          <text x="16" y="24" fill="#94a3b8" font-size="10.5" font-family="JetBrains Mono, monospace" font-weight="700">⛰️ ВЕРХ · 1600–1763 м (хребет, без лісу)</text>
-          <text x="16" y="349" fill="#6ee7b7" font-size="10.5" font-family="JetBrains Mono, monospace" font-weight="700">🌲 НИЗ · 1350–1490 м (лісова зона, захист від вітру й туману)</text>
-
-          <!-- Clickable Pins -->
-          ${pinsSvg}
-        </svg>
-      `;
-    }
-
-    function renderMapSection() {
-      const r = window.__REPORT__;
-      const c = r.current;
-      const slopes = c.slopes || [];
-      const sel = slopes.find(s => s.id === STATE.selectedSlope) || slopes[0];
-      const cams = r.webcams || [];
-      const cam = sel && sel.cam_slug ? cams.find(x => x.slug === sel.cam_slug) : null;
-
-      const svgBox = document.getElementById('mapSvgHost');
-      if (svgBox) svgBox.innerHTML = buildDragobratMapSvg(slopes, c.fog.top_1700.score, c.fog.cloud_base_m);
-
-      const chipsBox = document.getElementById('slopeChips');
-      if (chipsBox) {
-        chipsBox.innerHTML = slopes.map(s => {
-          const col = statusHex(s.status);
-          return `
-            <button class="s-chip ${s.id === STATE.selectedSlope ? 'active' : ''}" onclick="selectSlope('${s.id}')">
-              <span class="ld" style="background:${col.dot}"></span>
-              ${esc(s.short_name)}
-            </button>
-          `;
-        }).join('');
-      }
-
-      const insp = document.getElementById('slopeInspector');
-      if (insp && sel) {
-        insp.innerHTML = `
-          <div class="insp-head">
-            <div>
-              <div class="insp-name">${esc(sel.name)}</div>
-              <div class="insp-meta">${esc(sel.elevation)} · ${esc(sel.lifts)}</div>
-            </div>
-            <span class="badge b-${esc(sel.status)}">${esc(sel.status_label)} · ${sel.score}/10</span>
-          </div>
-
-          <div class="insp-plain">${esc(sel.plain_summary)}</div>
-
-          <div class="insp-grid">
-            <div class="insp-kv">
-              <span class="insp-k">🏂 Сноуборд тут</span>
-              <span class="insp-v c-${scoreCls(sel.sb_score)}">${esc(sel.sb_word)} <span class="mono" style="color:var(--muted);font-size:0.74rem;">(${sel.sb_score})</span></span>
-            </div>
-            <div class="insp-kv">
-              <span class="insp-k">🎿 Лижі тут</span>
-              <span class="insp-v c-${scoreCls(sel.ski_score)}">${esc(sel.ski_word)} <span class="mono" style="color:var(--muted);font-size:0.74rem;">(${sel.ski_score})</span></span>
-            </div>
-            <div class="insp-kv">
-              <span class="insp-k">🧊 Покриття / лід</span>
-              <span class="insp-v">${esc(sel.ice_word)} <span class="mono" style="color:var(--muted);font-size:0.74rem;">(${sel.ice_score}%)</span></span>
-            </div>
-            <div class="insp-kv">
-              <span class="insp-k">🌫️ Видимість тут</span>
-              <span class="insp-v">${esc(sel.fog_word)}</span>
-            </div>
-            <div class="insp-kv">
-              <span class="insp-k">💨 Вітер</span>
-              <span class="insp-v">${esc(sel.wind_word)}</span>
-            </div>
-            <div class="insp-kv">
-              <span class="insp-k">🌡️ Температура</span>
-              <span class="insp-v mono">${sel.temp_c > 0 ? '+' : ''}${sel.temp_c}°C</span>
-            </div>
-          </div>
-
-          ${cam ? `
-            <div class="insp-cam" onclick="openLightboxBySlug('${esc(cam.slug)}')">
-              <img src="${esc(cam.local_path || cam.url)}" data-live-url="${esc(cam.url)}" alt="${esc(cam.name)}" />
-              <div class="insp-cam-cap">
-                <span>🟢 ${esc(cam.name)}</span>
-                <span class="mono" style="color:#6ee7b7;">${esc(cam.captured_time)} (${esc(cam.age_label)})</span>
-              </div>
-            </div>
-          ` : ''}
-        `;
-      }
     }
 
     function renderHourlyStrip() {
       const r = window.__REPORT__;
       const items = STATE.hourlyDay === 'today' ? (r.hourly_today || []) : (r.hourly_tomorrow || []);
-      const curH = r.current_hour_kyiv;
-
-      document.querySelectorAll('[data-hday]').forEach(b =>
-        b.classList.toggle('active', b.dataset.hday === STATE.hourlyDay)
-      );
-
-      const el = document.getElementById('hourlyStrip');
+      const el = document.getElementById('hourlyRow');
       if (!el) return;
       el.innerHTML = items.map(h => {
-        const isNow = STATE.hourlyDay === 'today' && h.hour_num === curH;
-        const vCls = scoreCls(h.fog_top_score, true);
-        const vPct = Math.max(8, Math.min(100, Math.round((h.vis_top_km / 10) * 100)));
+        const isNow = STATE.hourlyDay === 'today' && !!h.is_now;
+        const visPct = Math.max(10, Math.min(100, Math.round((h.vis_top_km / 10) * 100)));
         return `
-          <div class="h-col ${isNow ? 'now' : ''}">
-            <div class="h-time">${isNow ? 'ЗАРАЗ' : esc(h.hour)}</div>
-            <div class="h-ico">${h.icon}</div>
-            <div class="h-t">${h.temp_top > 0 ? '+' : ''}${h.temp_top}°</div>
-            <div class="h-sub">низ ${h.temp_base > 0 ? '+' : ''}${h.temp_base}°</div>
-            <div class="h-sub">${h.snow_cm > 0 ? `❄️ +${h.snow_cm}см` : h.rain_mm > 0 ? `🌧️ ${h.rain_mm}мм` : `💨 ${h.gust_top_kmh}`}</div>
-            <div class="h-vbar"><div class="bar-fill bg-${vCls}" style="width:${vPct}%"></div></div>
-            <div class="h-sub">${h.fog_top_score >= 70 ? '🌫️ молоко' : `${h.vis_top_km} км`}</div>
+          <div class="h-cell ${isNow ? 'now' : ''}">
+            <div class="h-time num">${isNow ? 'Зараз' : esc(h.hour)}</div>
+            <div style="color:var(--text-2);">${weatherSvgIcon(h)}</div>
+            <div class="h-temp num">${fmtTemp(h.temp_top)}</div>
+            <div class="h-sub num">${h.snow_cm > 0 ? `+${h.snow_cm} см` : `${h.gust_top_kmh} км/г`}</div>
+            <div class="vis-bar" title="Видимість ${h.vis_top_km} км">
+              <div class="vis-fill ${h.fog_top_score >= 65 ? 'milk' : ''}" style="width:${visPct}%"></div>
+            </div>
+            <div class="h-sub num">${h.fog_top_score >= 70 ? 'молоко' : `вид. ${h.vis_top_km} км`}</div>
           </div>
         `;
       }).join('');
+    }
+
+    function selectDay(idx) {
+      STATE.selectedDayIdx = idx;
+      renderDaysSection();
     }
 
     function renderDaysSection() {
@@ -1070,133 +1313,114 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           const isTop = hasGood && d.date === r.best_day.date;
           const isSel = i === STATE.selectedDayIdx;
           const sc = STATE.role === 'snowboard' ? d.scores.snowboard_piste : STATE.role === 'ski' ? d.scores.ski_piste : d.scores.overall;
-          const word = STATE.role === 'snowboard' ? d.plain.sb_word : STATE.role === 'ski' ? d.plain.ski_word : (sc >= 6.8 ? 'Хороший' : sc >= 5.2 ? 'Норм' : sc >= 3.4 ? 'Слабко' : 'Погано');
-          const cls = scoreCls(sc);
+          const word = STATE.role === 'snowboard' ? d.plain.sb_word : STATE.role === 'ski' ? d.plain.ski_word : (sc >= 6.5 ? 'Добре' : sc >= 4.2 ? 'З нюансами' : 'Слабко');
           return `
-            <div class="day-tile ${isSel ? 'selected' : ''} ${isTop ? 'topday' : ''}" onclick="selectDay(${i})">
+            <div class="day-card ${isSel ? 'active' : ''}" onclick="selectDay(${i})">
               <div class="day-top">
-                <span>${esc(d.weekday_ua)} ${esc(d.display_date)}</span>
-                <span class="mono c-${cls}">${sc}</span>
+                <span class="day-name">${esc(d.weekday_ua)}, ${esc(d.display_date)}</span>
+                <span class="dot ${statusDotClass(scoreStatus(sc))}"></span>
               </div>
-              ${isTop ? '<span class="badge b-good" style="width:fit-content;font-size:0.66rem;padding:2px 7px;">★ Топ день</span>' : `<span class="sec-sub">${d.is_today ? 'Сьогодні' : 'Прогноз'}</span>`}
-              <div class="day-word c-${cls}">${esc(word)}</div>
-              <div class="sec-sub" style="font-size:0.74rem;">${d.snow_type.emoji} ${esc(d.snow_type.label)}</div>
-              <div class="sec-sub mono" style="font-size:0.71rem;margin-top:auto;">
-                🧊${d.ice.score}% · 🌫️${d.fog.top_1700.score}%${d.metrics.day_snow_top_cm > 0 ? ` · +${d.metrics.day_snow_top_cm}см` : ''}
-              </div>
+              <div class="day-score num">${sc}<span style="font-size:14px;font-weight:500;color:var(--text-3);">/10</span></div>
+              ${isTop ? '<span class="day-badge">Топ дня</span>' : ''}
+              <div class="day-word">${esc(word)} · ${esc(d.snow_type.label)}</div>
+              <div class="day-meta num">${fmtRange(d.metrics.temp_day_top[0], d.metrics.temp_day_top[1])}${d.metrics.day_snow_top_cm > 0 ? ` · +${d.metrics.day_snow_top_cm} см` : ''}</div>
             </div>
           `;
         }).join('');
       }
 
-      const det = document.getElementById('dayDetail');
-      if (det && sel) {
-        det.innerHTML = `
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong>${esc(sel.weekday_ua)} ${esc(sel.display_date)} — ${esc(sel.plain.verdict_title)}</strong>
-            <span class="badge b-${scoreCls(sel.scores.overall)}">🏂 ${esc(sel.plain.sb_word)} (${sel.scores.snowboard_piste}) · 🎿 ${esc(sel.plain.ski_word)} (${sel.scores.ski_piste})</span>
+      const exp = document.getElementById('dayExpand');
+      if (exp && sel) {
+        const nextSnowDay = days.find(x => x.metrics.day_snow_top_cm >= 3.0);
+        const snowOutlook = nextSnowDay
+          ? `Найближчий помітний сніг: ${nextSnowDay.weekday_ua}, ${nextSnowDay.display_date} (+${nextSnowDay.metrics.day_snow_top_cm} см).`
+          : 'За найближчі 5 днів помітних снігопадів модель поки не бачить.';
+        exp.innerHTML = `
+          <div class="day-expand-h">${esc(sel.weekday_ua)}, ${esc(sel.display_date)} · Деталі дня</div>
+          <div class="day-expand-p">${esc(sel.ice.reasons[0])}. ${esc(snowOutlook)}</div>
+          <div class="day-facts num">
+            <span><strong>Борд:</strong> ${sel.scores.snowboard_piste}/10 (${esc(sel.plain.sb_word)})</span>
+            <span><strong>Лижі:</strong> ${sel.scores.ski_piste}/10 (${esc(sel.plain.ski_word)})</span>
+            <span><strong>Лід:</strong> ${sel.ice.score}% (${esc(sel.ice.label)})</span>
+            <span><strong>Туман:</strong> ${esc(sel.fog.cloud_base_text)}</span>
+            <span><strong>Вітер:</strong> до ${sel.metrics.day_max_gust_top_kmh} км/г</span>
           </div>
-          <div style="font-size:0.88rem;color:var(--text-2);">${esc(sel.plain.verdict_summary)}</div>
-          <ul class="reason-ul">
-            ${(sel.ice.reasons || []).map(x => `<li>${esc(x)}</li>`).join('')}
-            <li><strong>Туман:</strong> ${esc(sel.plain.fog_plain)}</li>
-            <li><strong>Температура:</strong> 1700м <span class="mono">${sel.metrics.temp_day_top[0]}..${sel.metrics.temp_day_top[1]}°C</span> · 1350м <span class="mono">${sel.metrics.temp_day_base[0]}..${sel.metrics.temp_day_base[1]}°C</span> · вітер <span class="mono">${sel.metrics.day_max_gust_top_kmh} км/г</span></li>
-          </ul>
         `;
       }
     }
 
-    let currentChart = null;
-    const nowMarkerPlugin = {
-      id: 'nowMarker',
-      afterDatasetsDraw(chart) {
-        const idx = chart.options.plugins?.nowMarker?.index;
-        if (idx === undefined || idx === null) return;
-        const meta = chart.getDatasetMeta(0);
-        const pt = meta?.data?.[idx];
-        if (!pt) return;
-        const { ctx, chartArea } = chart;
-        ctx.save();
-        ctx.beginPath();
-        ctx.setLineDash([4, 4]);
-        ctx.strokeStyle = 'rgba(248, 250, 252, 0.5)';
-        ctx.lineWidth = 1.3;
-        ctx.moveTo(pt.x, chartArea.top);
-        ctx.lineTo(pt.x, chartArea.bottom);
-        ctx.stroke();
-        ctx.fillStyle = '#38bdf8';
-        ctx.font = '700 10px Plus Jakarta Sans, sans-serif';
-        ctx.fillText('ЗАРАЗ', Math.min(chartArea.right - 38, pt.x + 5), chartArea.top + 13);
-        ctx.restore();
-      }
-    };
-
     function renderChart(mode) {
       STATE.chartMode = mode;
-      document.querySelectorAll('[data-cmode]').forEach(b =>
-        b.classList.toggle('active', b.dataset.cmode === mode)
-      );
-      const canvas = document.getElementById('mainChart');
+      document.querySelectorAll('[data-cmode]').forEach(b => b.classList.toggle('active', b.dataset.cmode === mode));
+      const canvas = document.getElementById('forecastChart');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
       if (currentChart) currentChart.destroy();
 
       const r = window.__REPORT__;
+      const days = r.forecast_days || [];
       const tl = r.timeline || [];
-      const hist = window.__HISTORY__ || [];
 
-      if (mode === 'weather') {
+      const gridCol = 'rgba(237,235,229,0.06)';
+      const tickCol = '#6C706A';
+
+      if (mode === 'score') {
         currentChart = new Chart(ctx, {
           type: 'bar',
-          plugins: [nowMarkerPlugin],
           data: {
-            labels: tl.map(x => x.label),
+            labels: days.map(d => `${d.weekday_ua} ${d.display_date}`),
             datasets: [
-              { type: 'line', label: 'T° 1700м (верх)', data: tl.map(x => x.temp_top), borderColor: '#38bdf8', tension: 0.35, pointRadius: 0, borderWidth: 2.2, yAxisID: 'yT' },
-              { type: 'line', label: 'T° 1350м (база)', data: tl.map(x => x.temp_base), borderColor: '#fbbf24', tension: 0.35, pointRadius: 0, borderWidth: 2, yAxisID: 'yT' },
-              { type: 'line', label: '0°C (межа льоду)', data: tl.map(() => 0), borderColor: 'rgba(251,113,133,0.72)', borderDash: [5, 5], pointRadius: 0, borderWidth: 1.4, yAxisID: 'yT' },
-              { type: 'bar', label: 'Сніг 3г (см)', data: tl.map(x => x.snow_top_3h), backgroundColor: 'rgba(125,211,252,0.52)', borderRadius: 4, yAxisID: 'yP' },
-              { type: 'bar', label: 'Дощ 3г (мм)', data: tl.map(x => x.rain_base_3h), backgroundColor: 'rgba(251,113,133,0.78)', borderRadius: 4, yAxisID: 'yP' },
+              {
+                type: 'line', label: 'Оцінка катання (/10)',
+                data: days.map(d => d.scores.overall),
+                borderColor: '#EDEBE5', backgroundColor: '#EDEBE5',
+                tension: 0.3, borderWidth: 2.2, pointRadius: 4, yAxisID: 'yS'
+              },
+              {
+                type: 'line', label: 'Поріг «Топ дня» (6.0)',
+                data: days.map(() => 6.0),
+                borderColor: 'rgba(141, 203, 143, 0.55)', borderDash: [5, 5],
+                pointRadius: 0, borderWidth: 1.4, yAxisID: 'yS'
+              },
+              {
+                type: 'bar', label: 'Снігопад (см)',
+                data: days.map(d => d.metrics.day_snow_top_cm),
+                backgroundColor: 'rgba(207, 225, 230, 0.35)', borderRadius: 4, barPercentage: 0.38, yAxisID: 'yP'
+              }
             ]
           },
           options: {
             responsive: true, maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
-            plugins: {
-              nowMarker: { index: r.now_timeline_idx },
-              legend: { labels: { color: '#c6d4e6', boxWidth: 10, font: { size: 11 } } }
-            },
+            plugins: { legend: { labels: { color: '#A4A79F', boxWidth: 10, font: { size: 11 } } } },
             scales: {
-              x: { ticks: { color: '#8296b0', maxTicksLimit: 8, font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
-              yT: { position: 'left', ticks: { color: '#8296b0', callback: v => v + '°' }, grid: { color: 'rgba(255,255,255,0.06)' } },
-              yP: { position: 'right', min: 0, ticks: { color: '#8296b0' }, grid: { drawOnChartArea: false } }
+              x: { ticks: { color: tickCol }, grid: { color: gridCol } },
+              yS: { position: 'left', min: 0, max: 10, ticks: { color: tickCol }, grid: { color: gridCol } },
+              yP: { position: 'right', min: 0, ticks: { color: tickCol, callback: v => v + ' см' }, grid: { drawOnChartArea: false } }
             }
           }
         });
-      } else if (mode === 'fog') {
+      } else if (mode === 'weather') {
         currentChart = new Chart(ctx, {
-          type: 'line',
-          plugins: [nowMarkerPlugin],
+          type: 'bar',
           data: {
             labels: tl.map(x => x.label),
             datasets: [
-              { label: 'Видимість 1700м (км)', data: tl.map(x => x.vis_top_km), borderColor: '#f1f5f9', backgroundColor: 'rgba(241,245,249,0.1)', fill: true, tension: 0.35, pointRadius: 0, borderWidth: 2.2, yAxisID: 'yV' },
-              { label: 'Видимість 1350м (км)', data: tl.map(x => x.vis_base_km), borderColor: '#38bdf8', tension: 0.35, pointRadius: 0, borderWidth: 1.8, yAxisID: 'yV' },
-              { label: 'Зона «молока» (<1 км)', data: tl.map(() => 1.0), borderColor: 'rgba(251,191,36,0.9)', backgroundColor: 'rgba(251,191,36,0.12)', fill: 'origin', borderDash: [4, 4], pointRadius: 0, borderWidth: 1.4, yAxisID: 'yV' },
-              { label: 'Пориви вітру 1700м (км/г)', data: tl.map(x => x.gust_top_kmh), borderColor: '#fb7185', tension: 0.35, pointRadius: 0, borderWidth: 1.6, yAxisID: 'yW' },
+              { type: 'line', label: '1700 м (°C)', data: tl.map(x => x.temp_top), borderColor: '#EDEBE5', tension: 0.35, pointRadius: 0, borderWidth: 2, yAxisID: 'yT' },
+              { type: 'line', label: '1350 м (°C)', data: tl.map(x => x.temp_base), borderColor: '#A4A79F', tension: 0.35, pointRadius: 0, borderWidth: 1.6, yAxisID: 'yT' },
+              { type: 'line', label: '0°C', data: tl.map(() => 0), borderColor: 'rgba(226,98,75,0.6)', borderDash: [4, 4], pointRadius: 0, borderWidth: 1.2, yAxisID: 'yT' },
+              { type: 'bar', label: 'Сніг 3г (см)', data: tl.map(x => x.snow_top_3h), backgroundColor: 'rgba(207,225,230,0.42)', yAxisID: 'yP' },
+              { type: 'bar', label: 'Дощ 3г (мм)', data: tl.map(x => x.rain_base_3h), backgroundColor: 'rgba(226,98,75,0.65)', yAxisID: 'yP' }
             ]
           },
           options: {
             responsive: true, maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
-            plugins: {
-              nowMarker: { index: r.now_timeline_idx },
-              legend: { labels: { color: '#c6d4e6', boxWidth: 10, font: { size: 11 } } }
-            },
+            plugins: { legend: { labels: { color: '#A4A79F', boxWidth: 10, font: { size: 11 } } } },
             scales: {
-              x: { ticks: { color: '#8296b0', maxTicksLimit: 8, font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
-              yV: { position: 'left', min: 0, max: 15, ticks: { color: '#8296b0', callback: v => v + ' км' }, grid: { color: 'rgba(255,255,255,0.06)' } },
-              yW: { position: 'right', min: 0, ticks: { color: '#8296b0', callback: v => v + ' км/г' }, grid: { drawOnChartArea: false } }
+              x: { ticks: { color: tickCol, maxTicksLimit: 7, font: { size: 10 } }, grid: { color: gridCol } },
+              yT: { position: 'left', ticks: { color: tickCol, callback: v => v + '°' }, grid: { color: gridCol } },
+              yP: { position: 'right', min: 0, ticks: { color: tickCol }, grid: { drawOnChartArea: false } }
             }
           }
         });
@@ -1204,38 +1428,77 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         currentChart = new Chart(ctx, {
           type: 'line',
           data: {
-            labels: hist.map(x => x.display_date),
+            labels: tl.map(x => x.label),
             datasets: [
-              { label: '🏂 Борд (/10)', data: hist.map(x => x.snowboard), borderColor: '#38bdf8', tension: 0.25, borderWidth: 2.2, yAxisID: 'yS' },
-              { label: '🎿 Лижі (/10)', data: hist.map(x => x.ski), borderColor: '#34d399', tension: 0.25, borderWidth: 2.2, yAxisID: 'yS' },
-              { label: '🌲 Фрірайд (/10)', data: hist.map(x => x.freeride), borderColor: '#a78bfa', tension: 0.25, borderWidth: 2, yAxisID: 'yS' },
-              { label: '🧊 Лід (%)', data: hist.map(x => x.ice_score), borderColor: '#fb7185', borderDash: [4, 4], tension: 0.25, borderWidth: 1.8, yAxisID: 'yI' },
+              { label: 'Видимість 1700м (км)', data: tl.map(x => x.vis_top_km), borderColor: '#BDB7A9', backgroundColor: 'rgba(189,183,169,0.1)', fill: true, tension: 0.35, pointRadius: 0, borderWidth: 2, yAxisID: 'yV' },
+              { label: 'Поріг «молока» (1 км)', data: tl.map(() => 1.0), borderColor: 'rgba(227,177,90,0.75)', borderDash: [4, 4], pointRadius: 0, borderWidth: 1.3, yAxisID: 'yV' },
+              { label: 'Пориви вітру (км/г)', data: tl.map(x => x.gust_top_kmh), borderColor: '#E2624B', tension: 0.35, pointRadius: 0, borderWidth: 1.5, yAxisID: 'yW' }
             ]
           },
           options: {
             responsive: true, maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
-            plugins: { legend: { labels: { color: '#c6d4e6', boxWidth: 10, font: { size: 11 } } } },
+            plugins: { legend: { labels: { color: '#A4A79F', boxWidth: 10, font: { size: 11 } } } },
             scales: {
-              x: { ticks: { color: '#8296b0' }, grid: { color: 'rgba(255,255,255,0.04)' } },
-              yS: { position: 'left', min: 0, max: 10, ticks: { color: '#8296b0' }, grid: { color: 'rgba(255,255,255,0.06)' } },
-              yI: { position: 'right', min: 0, max: 100, ticks: { color: '#8296b0', callback: v => v + '%' }, grid: { drawOnChartArea: false } }
+              x: { ticks: { color: tickCol, maxTicksLimit: 7, font: { size: 10 } }, grid: { color: gridCol } },
+              yV: { position: 'left', min: 0, max: 15, ticks: { color: tickCol, callback: v => v + ' км' }, grid: { color: gridCol } },
+              yW: { position: 'right', min: 0, ticks: { color: tickCol, callback: v => v + ' км/г' }, grid: { drawOnChartArea: false } }
             }
           }
         });
       }
     }
 
+    function openLightboxBySlug(slug) {
+      const cams = window.__REPORT__.webcams || [];
+      const idx = cams.findIndex(c => c.slug === slug);
+      STATE.lightboxIdx = idx >= 0 ? idx : 0;
+      updateLightbox(true);
+      document.getElementById('lightbox').classList.add('open');
+    }
+    function updateLightbox(forceLive = true) {
+      const cams = window.__REPORT__.webcams || [];
+      const cam = cams[STATE.lightboxIdx];
+      if (!cam) return;
+      document.getElementById('lbImg').src = forceLive ? `${cam.url}?t=${Date.now()}` : (cam.local_path || cam.url);
+      document.getElementById('lbTitle').textContent = `${cam.name} · ~${cam.elevation_m} м`;
+      document.getElementById('lbSub').textContent = `Кадр: ${cam.captured_at} (${cam.age_label}) · ${cam.visual_label}`;
+    }
+    function stepLightbox(dir) {
+      const cams = window.__REPORT__.webcams || [];
+      if (!cams.length) return;
+      STATE.lightboxIdx = (STATE.lightboxIdx + dir + cams.length) % cams.length;
+      updateLightbox(true);
+    }
+    function reloadLightboxLive() { updateLightbox(true); showToast('Кадр оновлено'); }
+    function closeLightbox() { document.getElementById('lightbox').classList.remove('open'); }
+
+    function refreshLiveCams() {
+      const ts = Date.now();
+      document.querySelectorAll('img[data-live-url]').forEach(img => { img.src = img.dataset.liveUrl + '?t=' + ts; });
+      showToast('Живі камери оновлено');
+    }
+
+    async function shareStatus() {
+      const r = window.__REPORT__;
+      const c = r.current;
+      const text = `Драгобрат (${r.updated_at_kyiv}) — ${c.plain.verdict_title}\nБорд: ${c.plain.sb_word} (${c.scores.snowboard_piste}/10) · Лижі: ${c.plain.ski_word} (${c.scores.ski_piste}/10)\nЛід: ${c.ice.label} (${c.ice.score}%) · Туман: ${c.fog.top_1700.label}\n${r.best_day.headline}`;
+      const url = window.location.href.split('#')[0];
+      if (navigator.share) {
+        try { await navigator.share({ title: 'Драгобрат — Сніг, Лід і 3D-карта', text, url }); return; } catch (e) {}
+      }
+      try { await navigator.clipboard.writeText(`${text}\n${url}`); showToast('Скопійовано — скидай другу'); }
+      catch (e) { showToast('Скопіюй посилання з адресного рядка'); }
+    }
+
     function initScrollSpy() {
       const links = document.querySelectorAll('.dock-a');
       const obs = new IntersectionObserver(entries => {
         entries.forEach(en => {
-          if (en.isIntersecting) {
-            links.forEach(l => l.classList.toggle('active', l.dataset.sec === en.target.id));
-          }
+          if (en.isIntersecting) links.forEach(l => l.classList.toggle('active', l.dataset.sec === en.target.id));
         });
       }, { rootMargin: '-25% 0px -60% 0px' });
-      ['sec-home', 'sec-map', 'sec-days', 'sec-cams', 'sec-news'].forEach(id => {
+      ['sec-hero', 'sec-map', 'sec-forecast', 'sec-cams'].forEach(id => {
         const el = document.getElementById(id);
         if (el) obs.observe(el);
       });
@@ -1247,261 +1510,296 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const p = c.plain;
       const m = c.metrics;
       const b = r.best_day;
-
-      document.getElementById('topUpdated').textContent = `Оновлено ${r.updated_at_kyiv}`;
-
-      const riderCallout =
-        STATE.role === 'snowboard' ? `🏂 Для тебе (сноуборд): ${c.rider_tips.snowboard}` :
-        STATE.role === 'ski' ? `🎿 Для друга (лижі): ${c.rider_tips.ski}` : null;
-
-      const tripCls = b.tier === 'good' ? 'trip-good' : b.tier === 'meh' ? 'trip-meh' : 'trip-none';
-      const tripIcon = b.tier === 'good' ? '★' : b.tier === 'meh' ? '🤷' : '⏳';
-
+      const slopes = c.slopes || [];
       const freshCams = r.webcams || [];
       const staleCams = r.stale_webcams || [];
+      const heroCam = pickHeroCam();
 
-      const camsHtml = freshCams.map(cam => {
-        const isMilk = cam.visual_status === 'milk';
-        return `
-          <div class="cam-card">
-            <div class="cam-img" onclick="openLightboxBySlug('${esc(cam.slug)}')">
+      document.body.dataset.mood = c.mood || 'bluebird';
+
+      const heroIsVeryFresh = heroCam && heroCam.age_hours <= 0.6;
+      const overallStatus = scoreStatus(c.scores.overall);
+
+      // Honest snow cover phrasing (camera vs coarse Open-Meteo model)
+      const coverMain = m.depth_source === 'model+cam' ? 'Є сніг' : `~${m.depth_top_cm} см`;
+      const coverSub = m.depth_source === 'model+cam'
+        ? `по камері ~${m.depth_top_cm} см · модель ${m.depth_model_cm} см`
+        : `за 72 год: +${m.snow_72h_top_cm} см`;
+
+      // Only ONE red accent at a time (Claude anti-alarm-fatigue rule!)
+      const iceIsPrimaryAlert = c.ice.score >= 65;
+      const windIsPrimaryAlert = !iceIsPrimaryAlert && m.day_max_gust_top_kmh >= 50;
+
+      const camsGridHtml = freshCams.length
+        ? freshCams.slice(0, 7).map((cam, idx) => `
+            <div class="cam-tile ${idx === 0 ? 'lead' : ''}" onclick="openLightboxBySlug('${esc(cam.slug)}')">
               <img src="${esc(cam.local_path || cam.url)}" data-live-url="${esc(cam.url)}" alt="${esc(cam.name)}" loading="lazy"
                    onerror="this.src='${esc(cam.url)}?t=' + Date.now()" />
-              <span class="cam-tl"><span class="pulse-dot" style="width:6px;height:6px;"></span> ${esc(cam.captured_time)} · ${esc(cam.age_label)}</span>
-              <span class="cam-tr ${isMilk ? 'milk' : ''}">${esc(cam.visual_label)}</span>
-            </div>
-            <div class="cam-foot">
-              <div>
-                <div class="cam-title">${esc(cam.name)}</div>
-                <div class="sec-sub">~${cam.elevation_m} м · кадр від ${esc(cam.captured_at)}</div>
+              <div class="cam-scrim"></div>
+              <div class="cam-cap">
+                <div>
+                  <div class="cam-name">${esc(cam.name)}</div>
+                  <div class="cam-elev num">~${cam.elevation_m} м · ${esc(cam.visual_label)}</div>
+                </div>
+                <span class="cam-age num">
+                  <span class="dot ${cam.age_hours <= 0.6 ? 'dot-live' : 'dot-mute'}" style="width:6px;height:6px;"></span>
+                  ${esc(cam.age_label)}
+                </span>
               </div>
-              <a href="${esc(cam.page)}" target="_blank" rel="noopener" style="font-size:0.78rem;font-weight:700;">snih.info ↗</a>
             </div>
-          </div>
-        `;
-      }).join('');
-
-      const staleNote = staleCams.length ? `
-        <details class="clean-det" style="margin-top:12px;">
-          <summary>
-            <span>🚫 Приховано ${staleCams.length} неактуальні / літні камери на snih.info</span>
-            <span class="sec-sub">Показати ▾</span>
-          </summary>
-          <div class="det-body sec-sub" style="display:flex;flex-direction:column;gap:4px;">
-            ${staleCams.map(sc => `<div>• <strong>${esc(sc.name)}</strong> — останній кадр: ${esc(sc.captured_date)} (${esc(sc.age_label)}). Щойно snih.info увімкне її наживо, вона автоматично з'явиться вище.</div>`).join('')}
-          </div>
-        </details>
-      ` : '';
-
-      const newsHtml = (r.news || []).length
-        ? r.news.map(n => `
-            <article class="news-card">
-              <div class="news-meta">
-                <span><strong>${esc(n.channel_title)}</strong> · ${esc(n.display_date)}</span>
-                <a href="${esc(n.url)}" target="_blank" rel="noopener">Відкрити в TG ↗</a>
-              </div>
-              ${(n.tags || []).length ? `<div>${n.tags.map(t => `<span class="ntag">${esc(t)}</span>`).join('')}</div>` : ''}
-              <div class="news-txt">${esc(n.text)}</div>
-            </article>
           `).join('')
-        : '<div class="sec-sub">Постів поки немає.</div>';
+        : '<div class="sec-sub">Свіжих камер (молодше 12 год) зараз немає.</div>';
+
+      const newsHtml = (r.news || []).slice(0, 5).map(n => `
+        <article class="news-row">
+          <div class="news-meta">
+            <span>${esc(n.channel_title)}</span>
+            <span class="num">${esc(n.display_date)}</span>
+          </div>
+          <div class="news-text">${esc(n.text)}</div>
+          <a class="news-link" href="${esc(n.url)}" target="_blank" rel="noopener">Читати в Telegram ↗</a>
+        </article>
+      `).join('');
 
       document.getElementById('app').innerHTML = `
-        <div class="role-strip" role="tablist" aria-label="Профіль катання">
-          <button class="role-btn ${STATE.role === 'both' ? 'active' : ''}" onclick="setRole('both')">🤝 Разом</button>
-          <button class="role-btn ${STATE.role === 'snowboard' ? 'active' : ''}" onclick="setRole('snowboard')">🏂 Я (Борд)</button>
-          <button class="role-btn ${STATE.role === 'ski' ? 'active' : ''}" onclick="setRole('ski')">🎿 Друг (Лижі)</button>
+        <!-- SCREEN 1: FULL-BLEED CINEMATIC LIVE CAMERA HERO -->
+        <section id="sec-hero" class="hero">
+          <div class="hero-bg">
+            ${heroCam ? `<img src="${esc(heroCam.local_path || heroCam.url)}" data-live-url="${esc(heroCam.url)}" alt="${esc(heroCam.name)}" />` : ''}
+          </div>
+          <div class="hero-scrim"></div>
+          <div class="hero-grain"></div>
+
+          <div class="hero-top">
+            <div class="hero-nav">
+              <div class="loc-title">
+                <span>Драгобрат</span>
+                <span class="loc-sub num">1350–1700 м</span>
+              </div>
+              <div class="nav-right">
+                <span class="glass-chip num">
+                  <span class="dot ${heroIsVeryFresh ? 'dot-live' : 'dot-mute'}"></span>
+                  ${heroCam ? esc(heroCam.age_label) : esc(r.updated_at_kyiv)}
+                </span>
+                <button class="glass-chip" onclick="shareStatus()" aria-label="Поділитись з другом">
+                  ${ICONS.share}
+                  <span>Другу</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="role-switch" role="tablist">
+              <button class="role-btn ${STATE.role === 'both' ? 'active' : ''}" data-role="both" onclick="setRole('both')">Разом</button>
+              <button class="role-btn ${STATE.role === 'snowboard' ? 'active' : ''}" data-role="snowboard" onclick="setRole('snowboard')">Я · Борд</button>
+              <button class="role-btn ${STATE.role === 'ski' ? 'active' : ''}" data-role="ski" onclick="setRole('ski')">Друг · Лижі</button>
+            </div>
+          </div>
+
+          ${buildAltitudeScaleHtml(c)}
+
+          <div class="hero-bottom">
+            <div class="hero-main-col">
+              <div class="hero-eyebrow">
+                <span class="dot ${statusDotClass(overallStatus)}"></span>
+                <span class="${statusColorClass(overallStatus)}">${esc(c.snow_type.label)}</span>
+                <span>·</span>
+                <span class="num">${esc(c.weekday_ua)}, ${esc(c.display_date)}</span>
+              </div>
+              <h1 class="hero-verdict" id="heroVerdict">${esc(p.verdict_title)}</h1>
+              <p class="hero-reason" id="heroReason">${esc(p.verdict_summary)}</p>
+              <div class="mobile-riders-inline num">
+                <span>Борд <strong>${c.scores.snowboard_piste}/10</strong></span>
+                <span>·</span>
+                <span>Лижі <strong>${c.scores.ski_piste}/10</strong></span>
+                <span>·</span>
+                <span>Фрірайд <strong>${c.scores.light_freeride}/10</strong></span>
+              </div>
+            </div>
+
+            <div>
+              <div class="desktop-riders">
+                <div class="dr-card">
+                  <span class="dr-who">Сноуборд (ти)</span>
+                  <div class="dr-val num">${c.scores.snowboard_piste}<span class="dr-word st-mute">${esc(p.sb_word)}</span></div>
+                </div>
+                <div class="dr-card">
+                  <span class="dr-who">Лижі (друг)</span>
+                  <div class="dr-val num">${c.scores.ski_piste}<span class="dr-word st-mute">${esc(p.ski_word)}</span></div>
+                </div>
+              </div>
+
+              <div class="hud-4">
+                <div class="hud-cell">
+                  <div class="hud-k"><span>Покрив</span>${ICONS.snow}</div>
+                  <div class="hud-v num">${esc(coverMain)}</div>
+                  <div class="hud-s num">${esc(coverSub)}</div>
+                </div>
+                <div class="hud-cell">
+                  <div class="hud-k"><span>Лід · 72 год</span><span class="dot ${iceIsPrimaryAlert ? 'dot-bad' : 'dot-mute'}"></span></div>
+                  <div class="hud-v num">${c.ice.score}%</div>
+                  <div class="hud-s ${iceIsPrimaryAlert ? 'st-bad' : ''}">${esc(c.ice.label)}</div>
+                </div>
+                <div class="hud-cell">
+                  <div class="hud-k"><span>Видимість</span>${ICONS.fog}</div>
+                  <div class="hud-v num">${(c.fog.top_1700.vis_m/1000).toFixed(1)} км</div>
+                  <div class="hud-s">${esc(c.fog.cloud_base_text)}</div>
+                </div>
+                <div class="hud-cell">
+                  <div class="hud-k"><span>Вітер · 1700м</span>${ICONS.wind}</div>
+                  <div class="hud-v num">${m.day_max_gust_top_kmh} км/г</div>
+                  <div class="hud-s ${windIsPrimaryAlert ? 'st-bad' : ''}">${m.temp_now_top}°C верх · ${m.temp_now_base}°C низ</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="hero-foot" style="grid-column:1 / -1;">
+              <span class="cam-source">
+                ${ICONS.cam}
+                <span>${heroCam ? `${esc(heroCam.name)} · ${esc(heroCam.captured_time)}` : 'Камера недоступна'}</span>
+              </span>
+              <a class="scroll-cue" href="#sec-map">
+                <span>3D-карта схилів</span>
+                ${ICONS.chevronDown}
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <!-- SCREEN 2: FULL-BLEED REAL 3D MAPLIBRE DRAGOBRAT MAP -->
+        <section id="sec-map" class="map-section">
+          <div id="map3d"></div>
+
+          <div class="map-hud-tl">
+            <div class="map-zone-chips">
+              ${slopes.map(s => `
+                <button class="mz-chip ${s.id === STATE.selectedSlope ? 'active' : ''}" data-sid="${s.id}" onclick="selectSlope('${s.id}', true)">
+                  <span class="dot ${statusDotClass(s.status)}"></span>
+                  <span>${esc(s.short_name)}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="map-hud-tr">
+            <button id="btn3D" class="map-ctrl-btn active" onclick="toggleMap3D()" title="Перемкнути 3D / 2D">3D</button>
+            <button id="btnLayer" class="map-ctrl-btn" onclick="toggleMapLayer()" title="Супутник / Топографічна карта">${ICONS.layers}</button>
+            <button id="btnFS" class="map-ctrl-btn" onclick="toggleMapFullscreen()" title="На весь екран">${ICONS.expand}</button>
+            <button class="map-ctrl-btn" onclick="resetMapNorth()" title="Скинути ракурс">${ICONS.compass}</button>
+          </div>
+
+          <aside id="slopeSheet" class="sheet"></aside>
+        </section>
+
+        <!-- SCREENS 3 & 4 -->
+        <div class="container">
+          <!-- SCREEN 3: FORECAST -->
+          <section id="sec-forecast">
+            <div class="sec-head">
+              <div>
+                <h2 class="sec-h">Погодинно</h2>
+                <div class="sec-sub">Температура на 1700 м, сніг і смужка видимості (молоко)</div>
+              </div>
+              <div class="seg">
+                <button class="seg-b active" data-hday="today" onclick="setHourlyDay('today')">Сьогодні</button>
+                <button class="seg-b" data-hday="tomorrow" onclick="setHourlyDay('tomorrow')">Завтра</button>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="hourly-row" id="hourlyRow"></div>
+            </div>
+
+            <div class="sec-head" style="margin-top:32px;">
+              <div>
+                <h2 class="sec-h">Прогноз на 5 днів</h2>
+                <div class="sec-sub">Позначка «Топ дня» з'являється лише від 6.0/10 і за достатньої бази снігу</div>
+              </div>
+            </div>
+
+            <div class="best-line">
+              <span class="dot ${b.has_good_day ? 'dot-good' : 'dot-mute'}"></span>
+              <span class="${b.has_good_day ? 'st-good' : ''}">${esc(b.headline)}</span>
+            </div>
+
+            <div class="days-grid" id="daysGrid"></div>
+            <div class="day-expand" id="dayExpand"></div>
+
+            <div class="panel" style="margin-top:16px;">
+              <div class="sec-head" style="margin-bottom:4px;">
+                <div style="font-weight:600;font-size:15px;">Динаміка</div>
+                <div class="seg">
+                  <button class="seg-b active" data-cmode="score" onclick="renderChart('score')">5 днів</button>
+                  <button class="seg-b" data-cmode="weather" onclick="renderChart('weather')">T° і сніг</button>
+                  <button class="seg-b" data-cmode="fog" onclick="renderChart('fog')">Туман і вітер</button>
+                </div>
+              </div>
+              <div class="chart-box"><canvas id="forecastChart"></canvas></div>
+            </div>
+          </section>
+
+          <!-- SCREEN 4: EDITORIAL LIVE CAMERAS + MOUNTAIN DISPATCHES -->
+          <section id="sec-cams">
+            <div class="media-grid">
+              <div>
+                <div class="sec-head">
+                  <div>
+                    <h2 class="sec-h">Живі камери</h2>
+                    <div class="sec-sub">Тільки актуальні кадри за останні 12 год · клік — на весь екран</div>
+                  </div>
+                  <button class="glass-chip" onclick="refreshLiveCams()">${ICONS.refresh}<span>Оновити</span></button>
+                </div>
+                <div class="cams-editorial">${camsGridHtml}</div>
+                ${staleCams.length ? `
+                  <details class="stale-det">
+                    <summary>Приховано ${staleCams.length} неактуальні камери на snih.info ▾</summary>
+                    <div class="stale-list">
+                      ${staleCams.map(sc => `<div>${esc(sc.name)} — останній кадр ${esc(sc.captured_date)} (${esc(sc.age_label)})</div>`).join('')}
+                    </div>
+                  </details>
+                ` : ''}
+              </div>
+
+              <div>
+                <div class="sec-head">
+                  <div>
+                    <h2 class="sec-h">З гори</h2>
+                    <div class="sec-sub">@drahobrat_insider · @snih_official</div>
+                  </div>
+                </div>
+                <div class="news-col">${newsHtml || '<div class="sec-sub">Новин поки немає.</div>'}</div>
+              </div>
+            </div>
+          </section>
         </div>
 
-        <section id="sec-home" class="hero">
-          <div class="hero-top-meta">
-            <span class="badge b-mute">${c.snow_type.emoji} ${esc(c.snow_type.label)}</span>
-            <span class="badge b-${scoreCls(c.scores.overall)} mono">Загалом ${c.scores.overall}/10</span>
-          </div>
-
-          <h1 class="hero-verdict">${esc(p.verdict_title)}</h1>
-          <p class="hero-explain">${esc(p.verdict_summary)}</p>
-
-          ${riderCallout ? `<div class="hero-rider-callout">${esc(riderCallout)}</div>` : ''}
-
-          <div class="rider-pills">
-            <div class="rp-card ${STATE.role === 'snowboard' ? 'active' : ''}" onclick="setRole('snowboard')">
-              <span class="rp-who">🏂 Сноуборд (ти)</span>
-              <span class="rp-word c-${scoreCls(c.scores.snowboard_piste)}">${esc(p.sb_word)}</span>
-              <span class="rp-num">${c.scores.snowboard_piste} / 10</span>
-            </div>
-            <div class="rp-card ${STATE.role === 'ski' ? 'active' : ''}" onclick="setRole('ski')">
-              <span class="rp-who">🎿 Лижі (друг)</span>
-              <span class="rp-word c-${scoreCls(c.scores.ski_piste)}">${esc(p.ski_word)}</span>
-              <span class="rp-num">${c.scores.ski_piste} / 10</span>
-            </div>
-            <div class="rp-card" onclick="selectSlope('zhandarm'); document.getElementById('sec-map').scrollIntoView({behavior:'smooth'});">
-              <span class="rp-who">🌲 Легкий фрірайд</span>
-              <span class="rp-word c-${scoreCls(c.scores.light_freeride)}">${esc(p.fr_word)}</span>
-              <span class="rp-num">${c.scores.light_freeride} / 10</span>
-            </div>
-          </div>
-
-          <div class="trip-bar ${tripCls}">
-            <span>${tripIcon} ${esc(b.headline)}</span>
-            <a href="#sec-days" style="font-size:0.78rem;white-space:nowrap;">Прогноз 5 дн ↓</a>
-          </div>
-        </section>
-
-        <section id="sec-map" class="card">
-          <div class="sec-head">
-            <div>
-              <div class="sec-title">🗺️ Інтерактивна карта схилів Драгобрата</div>
-              <div class="sec-sub">Натисни на будь-яку область, щоб побачити стан снігу, льоду, туману й живу камеру</div>
-            </div>
-          </div>
-
-          <div class="map-shell">
-            <div class="map-canvas-wrap">
-              <div id="mapSvgHost"></div>
-              <div class="map-legend">
-                <div class="leg-dots">
-                  <span><i class="ld" style="background:var(--good)"></i>Класно</span>
-                  <span><i class="ld" style="background:var(--ok)"></i>Норм</span>
-                  <span><i class="ld" style="background:var(--warn)"></i>З нюансами</span>
-                  <span><i class="ld" style="background:var(--bad)"></i>Погано / лід / мало снігу</span>
-                </div>
-                <span class="mono">${esc(c.fog.cloud_base_text)}</span>
-              </div>
-              <div class="slope-chips" id="slopeChips"></div>
-            </div>
-
-            <div class="inspector" id="slopeInspector"></div>
-          </div>
-        </section>
-
-        <section class="cond-4">
-          <div class="cond-card">
-            <div class="cond-top">
-              <span class="cond-label">🧊 Лід і покриття (72 год)</span>
-              <span class="cond-num c-${scoreCls(c.ice.score, true)}">${c.ice.score}%</span>
-            </div>
-            <div class="bar"><div class="bar-fill bg-${scoreCls(c.ice.score, true)}" style="width:${c.ice.score}%"></div></div>
-            <div class="cond-plain">${esc(p.ice_plain)}</div>
-            <div class="cond-foot">${esc(c.ice.reasons[0])}</div>
-          </div>
-
-          <div class="cond-card">
-            <div class="cond-top">
-              <span class="cond-label">🌫️ Туманність / «Молоко»</span>
-              <span class="cond-num c-${scoreCls(c.fog.top_1700.score, true)}">${c.fog.top_1700.score}%</span>
-            </div>
-            <div class="bar"><div class="bar-fill bg-${scoreCls(c.fog.top_1700.score, true)}" style="width:${c.fog.top_1700.score}%"></div></div>
-            <div class="cond-plain">${esc(p.fog_plain)}</div>
-            <div class="cond-foot">🕶️ ${esc(c.fog.lens_advice)} · 1700м: ${(c.fog.top_1700.vis_m/1000).toFixed(1)} км, 1350м: ${(c.fog.base_1350.vis_m/1000).toFixed(1)} км</div>
-          </div>
-
-          <div class="cond-card">
-            <div class="cond-top">
-              <span class="cond-label">❄️ Сніг і висота бази</span>
-              <span class="cond-num mono">~${m.depth_top_cm} см</span>
-            </div>
-            <div class="cond-plain">${esc(p.snow_plain)}</div>
-            <div class="cond-foot">Свіжий сніг: 24г <strong>+${m.snow_24h_top_cm} см</strong> · 72г <strong>+${m.snow_72h_top_cm} см</strong> · 7д <strong>+${m.snow_7d_top_cm} см</strong></div>
-          </div>
-
-          <div class="cond-card">
-            <div class="cond-top">
-              <span class="cond-label">💨 Вітер і температура</span>
-              <span class="cond-num mono">${m.temp_now_top}° / ${m.temp_now_base}°</span>
-            </div>
-            <div class="cond-plain">${esc(p.wind_plain)}</div>
-            <div class="cond-foot">Пориви на верху: <strong>${m.day_max_gust_top_kmh} км/г</strong> (${(m.day_max_gust_top_kmh/3.6).toFixed(0)} м/с) · 0°C на <strong>${m.freezing_level_m} м</strong></div>
-          </div>
-        </section>
-
-        <section class="card">
-          <div class="sec-head">
-            <div>
-              <div class="sec-title">⏱️ Як змінюватиметься погода по годинах</div>
-              <div class="sec-sub">Видно, чи розвіється туман до обіду і чи не потепліє до плюса</div>
-            </div>
-            <div class="seg">
-              <button class="seg-btn active" data-hday="today" onclick="setHourlyDay('today')">Сьогодні</button>
-              <button class="seg-btn" data-hday="tomorrow" onclick="setHourlyDay('tomorrow')">Завтра</button>
-            </div>
-          </div>
-          <div class="hourly-strip" id="hourlyStrip"></div>
-        </section>
-
-        <section id="sec-days" class="card">
-          <div class="sec-head">
-            <div>
-              <div class="sec-title">📅 Прогноз на 5 днів — чи варто планувати поїздку</div>
-              <div class="sec-sub">«Топ день» ставиться лише якщо умови справді хороші (≥ 6.0/10 і достатньо снігу)</div>
-            </div>
-          </div>
-          <div class="days-grid" id="daysGrid"></div>
-          <div class="day-detail" id="dayDetail"></div>
-        </section>
-
-        <section class="card">
-          <div class="sec-head">
-            <div class="sec-title">📈 Графіки: 7д історія → 5д прогноз</div>
-            <div class="seg">
-              <button class="seg-btn active" data-cmode="weather" onclick="renderChart('weather')">T° + Сніг</button>
-              <button class="seg-btn" data-cmode="fog" onclick="renderChart('fog')">Туман + Вітер</button>
-              <button class="seg-btn" data-cmode="history" onclick="renderChart('history')">Сезон</button>
-            </div>
-          </div>
-          <div class="chart-wrap"><canvas id="mainChart"></canvas></div>
-
-          <details class="clean-det" style="margin-top:14px;">
-            <summary>
-              <span>📊 Детальна метео-телеметрія (усі цифри 1700 м vs 1350 м)</span>
-              <span class="sec-sub">Розгорнути ▾</span>
-            </summary>
-            <div class="det-body kv-grid">
-              <div class="kv"><span class="kv-k">T° 1700м зараз / день</span><span class="kv-v">${m.temp_now_top}° (${m.temp_day_top[0]}..${m.temp_day_top[1]}°)</span></div>
-              <div class="kv"><span class="kv-k">T° 1350м зараз / день</span><span class="kv-v">${m.temp_now_base}° (${m.temp_day_base[0]}..${m.temp_day_base[1]}°)</span></div>
-              <div class="kv"><span class="kv-k">База 1700м / 1350м</span><span class="kv-v">~${m.depth_top_cm} / ~${m.depth_base_cm} см</span></div>
-              <div class="kv"><span class="kv-k">Дощ 72г / сьогодні</span><span class="kv-v">${c.ice.rain_72h_base_mm} / ${m.day_rain_base_mm} мм</span></div>
-              <div class="kv"><span class="kv-k">Вологість (1700м)</span><span class="kv-v">${c.fog.top_1700.rh}%</span></div>
-              <div class="kv"><span class="kv-k">Нульова ізотерма</span><span class="kv-v">${m.freezing_level_m} м</span></div>
-            </div>
-          </details>
-        </section>
-
-        <section id="sec-cams" class="card">
-          <div class="sec-head">
-            <div>
-              <div class="sec-title">📷 Тільки живі вебкамери Драгобрата (${freshCams.length})</div>
-              <div class="sec-sub">Старі й літні кадри автоматично відфільтровані за реальним часом оновлення</div>
-            </div>
-            <button class="pill-btn" onclick="refreshLiveCams(true)">↻ Оновити наживо</button>
-          </div>
-          <div class="cams-grid">${camsHtml}</div>
-          ${staleNote}
-        </section>
-
-        <section id="sec-news" class="card">
-          <div class="sec-head">
-            <div class="sec-title">💬 Живі новини з гори</div>
-            <span class="sec-sub">@drahobrat_insider · @snih_official</span>
-          </div>
-          <div class="news-list">${newsHtml}</div>
-        </section>
-
         <footer class="footer">
-          Драгобрат Монітор v3 · Open-Meteo (1350 м & 1700 м) · Перевірені живі камери snih.info · Додай на екран телефону як додаток 📱
+          <span>Драгобрат · Open-Meteo (1350 м / 1700 м) · Камери snih.info</span>
+          <span>3D-рельєф: AWS Terrarium · Супутник: Esri · Траси: OpenStreetMap</span>
         </footer>
       `;
 
-      renderMapSection();
+      if (STATE.role !== 'both') updateHeroRoleText();
+      renderSlopeSheet(slopes.find(x => x.id === STATE.selectedSlope) || slopes[0]);
       renderHourlyStrip();
       renderDaysSection();
       renderChart(STATE.chartMode);
       initScrollSpy();
+
+      // Initialize 3D MapLibre right after first paint & support direct hash navigation (#sec-map)
+      if (window.location.hash) {
+        const target = document.querySelector(window.location.hash);
+        if (target) target.scrollIntoView({ behavior: 'instant' });
+        init3DMap();
+      } else {
+        setTimeout(init3DMap, 120);
+      }
     }
 
     document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (STATE.mapFullscreen) toggleMapFullscreen();
+        closeLightbox();
+      }
       if (!document.getElementById('lightbox').classList.contains('open')) return;
-      if (e.key === 'Escape') closeLightbox();
       if (e.key === 'ArrowRight') stepLightbox(1);
       if (e.key === 'ArrowLeft') stepLightbox(-1);
     });
@@ -1524,12 +1822,16 @@ def build_site(docs_dir: Path, report: dict[str, Any]) -> None:
     (docs_dir / "icon.svg").write_text(APP_ICON_SVG, encoding="utf-8")
     (docs_dir / "manifest.json").write_text(json.dumps(PWA_MANIFEST, ensure_ascii=False, indent=2), encoding="utf-8")
 
+    geo_data = json.loads(GEO_FILE.read_text(encoding="utf-8")) if GEO_FILE.exists() else {"lifts": {"type": "FeatureCollection", "features": []}, "pistes": {"type": "FeatureCollection", "features": []}, "peaks": {"type": "FeatureCollection", "features": []}}
+
     report_json = json.dumps(report, ensure_ascii=False).replace("</", "<\\/")
     history_json = json.dumps(history, ensure_ascii=False).replace("</", "<\\/")
+    geo_json = json.dumps(geo_data, ensure_ascii=False).replace("</", "<\\/")
 
     html_out = (
         HTML_TEMPLATE
         .replace("__REPORT_JSON__", report_json)
         .replace("__HISTORY_JSON__", history_json)
+        .replace("__GEO_JSON__", geo_json)
     )
     (docs_dir / "index.html").write_text(html_out, encoding="utf-8")

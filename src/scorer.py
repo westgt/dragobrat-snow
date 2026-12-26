@@ -156,6 +156,42 @@ def _hour_icon(row_top: dict[str, Any], fog_score: int) -> str:
     return "☀️"
 
 
+def _build_upcoming_hourly(
+    base_series: list[dict[str, Any]],
+    top_series: list[dict[str, Any]],
+    start_idx: int,
+    hours_count: int = 18,
+) -> list[dict[str, Any]]:
+    """Build upcoming hour-by-hour strip starting from the current hour (never past hours!)."""
+    strip: list[dict[str, Any]] = []
+    end_idx = min(len(base_series), start_idx + hours_count)
+    for i in range(start_idx, end_idx):
+        b = base_series[i]
+        t = top_series[i]
+        ft = _fog_level(t["vis_m"], t["rh"], t["temp"] - t["dew_point"], t["cloud_low"], t["wmo"])
+        fb = _fog_level(b["vis_m"], b["rh"], b["temp"] - b["dew_point"], b["cloud_low"], b["wmo"])
+        strip.append(
+            {
+                "hour": b["dt"].strftime("%H:%M"),
+                "hour_num": b["dt"].hour,
+                "date": b["dt"].strftime("%d.%m"),
+                "is_now": i == start_idx,
+                "icon": _hour_icon(t, ft["score"]),
+                "temp_top": round(t["temp"], 1),
+                "temp_base": round(b["temp"], 1),
+                "snow_cm": round(t["snow_cm"], 1),
+                "rain_mm": round(b["rain_mm"], 1),
+                "gust_top_kmh": int(round(t["gust_kmh"])),
+                "vis_top_km": round(min(t["vis_m"], 15000.0) / 1000.0, 1),
+                "vis_base_km": round(min(b["vis_m"], 15000.0) / 1000.0, 1),
+                "fog_top_score": ft["score"],
+                "fog_base_score": fb["score"],
+                "fog_top_code": ft["code"],
+            }
+        )
+    return strip
+
+
 def _build_hourly_strip(
     base_series: list[dict[str, Any]],
     top_series: list[dict[str, Any]],
@@ -236,10 +272,10 @@ def _build_plain_language(
             verdict_summary = "Вдень на базі плюс і мокрий сніг — найкраще катання буде з самого ранку до обіду."
         else:
             verdict_summary = "Цілком робочий день без вау-пухляку — обирайте схили на карті нижче."
-    elif overall >= 3.2:
-        verdict_title = "Так собі — без особливого кайфу"
-        if ice_score >= 65:
-            verdict_summary = "На схилах дуже жорстко або голий лід після відлиги — на сноуборді буде неприємно зриватись, краще дочекатись свіжого снігу."
+    elif overall >= 2.8:
+        verdict_title = "Жорстко: тонкий шар на насті" if ice_score >= 52 else "Так собі — без особливого кайфу"
+        if ice_score >= 52:
+            verdict_summary = "Траси працюють і сніг є, але після відлиги під ним жорсткий наст — лижі втримаються краще, на борді на крутяках слизько."
         else:
             verdict_summary = "Умови посередні (туман, вітер або жорсткий розкатаний сніг) — їхати варто хіба якщо ви вже на місці."
     else:
@@ -362,6 +398,11 @@ def _build_slopes_map(
             "wind_mult": 1.15,
             "min_depth": 45.0,
             "fallback_cam": "dragobrat_gk",
+            "lon": 24.2305,
+            "lat": 48.2345,
+            "bearing": 195,
+            "pitch": 64,
+            "zoom": 14.3,
         },
         {
             "id": "stih",
@@ -376,6 +417,11 @@ def _build_slopes_map(
             "wind_mult": 1.0,
             "min_depth": 35.0,
             "fallback_cam": "dragobrat_gk",
+            "lon": 24.2315,
+            "lat": 48.2480,
+            "bearing": -75,
+            "pitch": 62,
+            "zoom": 14.5,
         },
         {
             "id": "chaika",
@@ -390,6 +436,11 @@ def _build_slopes_map(
             "wind_mult": 0.85,
             "min_depth": 30.0,
             "fallback_cam": "chaika_base",
+            "lon": 24.2367,
+            "lat": 48.2444,
+            "bearing": -115,
+            "pitch": 60,
+            "zoom": 14.6,
         },
         {
             "id": "vershyna",
@@ -404,6 +455,11 @@ def _build_slopes_map(
             "wind_mult": 0.8,
             "min_depth": 28.0,
             "fallback_cam": "dragobrat_center",
+            "lon": 24.2342,
+            "lat": 48.2498,
+            "bearing": -65,
+            "pitch": 60,
+            "zoom": 14.6,
         },
         {
             "id": "oaza",
@@ -418,6 +474,11 @@ def _build_slopes_map(
             "wind_mult": 0.55,
             "min_depth": 22.0,
             "fallback_cam": "oaza",
+            "lon": 24.2385,
+            "lat": 48.2417,
+            "bearing": -100,
+            "pitch": 58,
+            "zoom": 14.8,
         },
         {
             "id": "zhuravel",
@@ -432,6 +493,11 @@ def _build_slopes_map(
             "wind_mult": 0.55,
             "min_depth": 25.0,
             "fallback_cam": "zhuravel",
+            "lon": 24.2478,
+            "lat": 48.2485,
+            "bearing": -95,
+            "pitch": 56,
+            "zoom": 14.8,
         },
     ]
 
@@ -542,6 +608,11 @@ def _build_slopes_map(
                 "wind_word": wind_word,
                 "plain_summary": plain_summary,
                 "cam_slug": cam["slug"] if cam else None,
+                "lon": d["lon"],
+                "lat": d["lat"],
+                "bearing": d["bearing"],
+                "pitch": d["pitch"],
+                "zoom": d["zoom"],
             }
         )
 
@@ -595,8 +666,27 @@ def evaluate_moment(
     snow_temp_den = sum(r["snow_cm"] for r in past72_top if r["snow_cm"] > 0)
     avg_snow_temp_top = round(snow_temp_num / snow_temp_den, 1) if snow_temp_den > 0.5 else cur_top["temp"]
 
-    depth_base_cm = cur_base["snow_depth_cm"]
-    depth_top_cm = cur_top["snow_depth_cm"]
+    depth_base_model_cm = cur_base["snow_depth_cm"]
+    depth_top_model_cm = cur_top["snow_depth_cm"]
+
+    # Open-Meteo 9km grid averages surrounding valleys with Dragobrat peak.
+    # Cross-check against fresh daylight slope webcams: if cameras clearly show solid white snow cover,
+    # estimate realistic on-piste Dragobrat depth (~2.4x coarse grid) and mark it explicitly.
+    cam_snow_vals = [
+        c["snow_cover_pct"] for c in (webcams or [])
+        if c.get("is_fresh") and c.get("snow_cover_pct") is not None
+    ]
+    cam_snow_avg = round(sum(cam_snow_vals) / len(cam_snow_vals), 1) if cam_snow_vals else None
+    cam_confirms_snow = cam_snow_avg is not None and cam_snow_avg >= 45.0
+
+    if cam_confirms_snow and 5.0 <= depth_top_model_cm < 35.0:
+        depth_base_cm = round(max(depth_base_model_cm * 2.2, 24.0), 1)
+        depth_top_cm = round(max(depth_top_model_cm * 2.6, 30.0), 1)
+        depth_source = "model+cam"
+    else:
+        depth_base_cm = depth_base_model_cm
+        depth_top_cm = depth_top_model_cm
+        depth_source = "model"
 
     day_base_rows = [base_series[i] for i in day_indices]
     day_top_rows = [top_series[i] for i in day_indices]
@@ -704,11 +794,20 @@ def evaluate_moment(
     if is_wet_day_base and cur_base["temp"] >= 1.0:
         ice_score = min(ice_score, 40.0)
 
-    ice_score = int(round(_clamp(ice_score, 0, 100)))
+    ice_score = int(round(_clamp(ice_score, 0, 88)))
+    # If fresh daylight webcams clearly confirm winter snow cover on the slopes (>=45% white slope pixels),
+    # avoid contradicting visual reality with "100% sheet ice" — cap at realistic hardpack/crust risk (<=64%).
+    if cam_confirms_snow and ice_score > 64:
+        ice_score = 62
+        ice_reasons.insert(
+            0,
+            "На камерах є сніг і траси працюють, але після дощу/відлиги за 72 год під снігом можливий жорсткий наст і слизькі ділянки"
+        )
+
     if ice_score >= 75:
-        ice_level, ice_label = "concrete", "Ковзанка / бетон"
+        ice_level, ice_label = "concrete", "Високий лід"
     elif ice_score >= 52:
-        ice_level, ice_label = "high", "Високий ризик льоду"
+        ice_level, ice_label = "high", "Жорсткий наст / лід"
     elif ice_score >= 30:
         ice_level, ice_label = "medium", "Місцями жорстко"
     else:
@@ -779,11 +878,11 @@ def evaluate_moment(
 
     if low_base:
         snow_type_code = "low_snow"
-        snow_type_label = "Мало снігу (тонка база)"
+        snow_type_label = "Мало снігу"
         snow_type_emoji = "⛰️"
     elif day_rain_base >= 1.5 or (day_max_temp_base >= 2.0 and day_max_temp_top >= 0.0):
         snow_type_code = "slush"
-        snow_type_label = "Мокрий сніг / каша"
+        snow_type_label = "Мокрий сніг"
         snow_type_emoji = "💧"
     elif (snow_24h_top >= 12.0 or snow_72h_top >= 22.0) and avg_snow_temp_top <= -2.0 and ice_score < 45:
         snow_type_code = "powder"
@@ -795,24 +894,24 @@ def evaluate_moment(
         snow_type_emoji = "🧊"
     elif ice_score >= 40 or max_gust_48h_top >= 50.0:
         snow_type_code = "crust"
-        snow_type_label = "Жорсткий / вітрова кірка"
+        snow_type_label = "Жорсткий наст"
         snow_type_emoji = "⚠️"
     else:
         snow_type_code = "good"
-        snow_type_label = "М'який катальний"
+        snow_type_label = "М'який сніг"
         snow_type_emoji = "🎿"
 
     # 4. RIDER SCORES (0..10)
-    sb = 7.4
-    if depth_top_cm < 20:
+    sb = 7.6
+    if depth_top_cm < 15:
         sb -= 4.2
-    elif depth_top_cm < 35:
+    elif depth_top_cm < 25:
         sb -= 2.4
-    elif depth_top_cm < 50:
-        sb -= 1.0
+    elif depth_top_cm < 45:
+        sb -= 0.9
     elif depth_top_cm >= 80:
         sb += 0.6
-    sb -= (ice_score / 100.0) * 4.8
+    sb -= (ice_score / 100.0) * 3.8
     if snow_72h_top >= 18 and avg_snow_temp_top <= -2.0:
         sb += 2.2
     elif snow_72h_top >= 8 and avg_snow_temp_top <= -1.0:
@@ -824,25 +923,25 @@ def evaluate_moment(
     elif day_max_temp_base >= 1.0:
         sb -= 1.1
     if day_max_gust_top >= 55:
-        sb -= 1.2
+        sb -= 1.0
     elif day_max_gust_top >= 40:
-        sb -= 0.5
+        sb -= 0.4
     if fog_top["score"] >= 75:
-        sb -= 1.5 if fog_base["score"] >= 75 else 0.9
+        sb -= 1.2 if fog_base["score"] >= 75 else 0.7
     elif fog_top["score"] >= 50:
-        sb -= 0.5
+        sb -= 0.4
     sb = round(_clamp(sb, 0.5, 10.0), 1)
 
-    ski = 7.6
-    if depth_top_cm < 20:
+    ski = 7.8
+    if depth_top_cm < 15:
         ski -= 4.2
-    elif depth_top_cm < 35:
+    elif depth_top_cm < 25:
         ski -= 2.4
-    elif depth_top_cm < 50:
-        ski -= 0.9
+    elif depth_top_cm < 45:
+        ski -= 0.8
     elif depth_top_cm >= 80:
         ski += 0.5
-    ski -= (ice_score / 100.0) * 3.8
+    ski -= (ice_score / 100.0) * 2.9
     if snow_72h_top >= 15 and avg_snow_temp_top <= -2.0:
         ski += 1.8
     elif snow_72h_top >= 6 and avg_snow_temp_top <= -1.0:
@@ -852,13 +951,13 @@ def evaluate_moment(
     elif day_max_temp_base >= 1.0:
         ski -= 1.2
     if day_max_gust_top >= 55:
-        ski -= 1.1
+        ski -= 0.9
     elif day_max_gust_top >= 40:
-        ski -= 0.4
+        ski -= 0.3
     if fog_top["score"] >= 75:
-        ski -= 1.4 if fog_base["score"] >= 75 else 0.8
+        ski -= 1.1 if fog_base["score"] >= 75 else 0.6
     elif fog_top["score"] >= 50:
-        ski -= 0.4
+        ski -= 0.3
     ski = round(_clamp(ski, 0.5, 10.0), 1)
 
     fr = 5.2
@@ -989,10 +1088,22 @@ def evaluate_moment(
          "status": by_s["zhandarm"]["status"], "label": by_s["zhandarm"]["status_label"], "note": by_s["zhandarm"]["plain_summary"]},
     ]
 
+    if snow_type_code == "powder":
+        mood = "powder"
+    elif fog_top["score"] >= 60:
+        mood = "fog"
+    elif ice_score >= 65:
+        mood = "ice"
+    elif snow_type_code == "slush":
+        mood = "slush"
+    else:
+        mood = "bluebird"
+
     return {
         "date": cur_base["dt"].strftime("%Y-%m-%d"),
         "weekday_ua": UA_WEEKDAYS[cur_base["dt"].weekday()],
         "display_date": cur_base["dt"].strftime("%d.%m"),
+        "mood": mood,
         "snow_type": {
             "code": snow_type_code,
             "label": snow_type_label,
@@ -1031,6 +1142,9 @@ def evaluate_moment(
             "temp_day_top": [round(day_min_temp_top, 1), round(day_max_temp_top, 1)],
             "depth_base_cm": depth_base_cm,
             "depth_top_cm": depth_top_cm,
+            "depth_model_cm": depth_top_model_cm,
+            "depth_source": depth_source,
+            "cam_snow_cover_pct": cam_snow_avg,
             "snow_24h_base_cm": snow_24h_base,
             "snow_24h_top_cm": snow_24h_top,
             "snow_72h_base_cm": snow_72h_base,
@@ -1220,7 +1334,7 @@ def score_all(collected: dict[str, Any]) -> dict[str, Any]:
         "updated_iso_kyiv": now_kyiv.isoformat(),
         "current_hour_kyiv": now_kyiv.hour,
         "current": current,
-        "hourly_today": _build_hourly_strip(base_series, top_series, today),
+        "hourly_today": _build_upcoming_hourly(base_series, top_series, now_idx, hours_count=16),
         "hourly_tomorrow": _build_hourly_strip(base_series, top_series, tomorrow),
         "forecast_days": forecast_days,
         "best_day": best_day,
