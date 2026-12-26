@@ -1,11 +1,10 @@
-"""Telegram digest & smart alert sender using pure stdlib Bot API."""
+"""Telegram digest & smart alert sender using pure stdlib Bot API (fresh cams only!)."""
 
 from __future__ import annotations
 
 import html
 import json
 import os
-import urllib.parse
 import urllib.request
 import uuid
 from datetime import datetime
@@ -32,7 +31,6 @@ def _tg_post_json(token: str, method: str, payload: dict[str, Any]) -> dict[str,
 
 
 def _tg_send_media_group(token: str, chat_id: str, photos: list[tuple[Path, str]]) -> dict[str, Any]:
-    """Send 1..4 local JPEG files as a Telegram media group via multipart/form-data."""
     boundary = f"----DragobratBoundary{uuid.uuid4().hex}"
     body = bytearray()
 
@@ -56,7 +54,7 @@ def _tg_send_media_group(token: str, chat_id: str, photos: list[tuple[Path, str]
         files_to_attach.append((attach_name, path))
 
     if not media_items:
-        return {"ok": False, "description": "No valid local webcam files"}
+        return {"ok": False, "description": "No valid local fresh webcam files"}
 
     add_field("chat_id", str(chat_id))
     add_field("media", json.dumps(media_items, ensure_ascii=False))
@@ -86,38 +84,28 @@ def _tg_send_media_group(token: str, chat_id: str, photos: list[tuple[Path, str]
 
 def format_digest_html(report: dict[str, Any], dashboard_url: str, header_prefix: str = "🏔️ Драгобрат") -> str:
     c = report["current"]
+    p = c["plain"]
     m = c["metrics"]
     b = report["best_day"]
     fog_t = c["fog"]["top_1700"]
-    fog_b = c["fog"]["base_1350"]
 
     lines = [
-        f"<b>{html.escape(header_prefix)} — {html.escape(c['snow_type']['emoji'])} {html.escape(c['snow_type']['label'])} ({c['scores']['overall']}/10)</b>",
-        f"<i>Оновлено: {html.escape(report['updated_at_kyiv'])} (Київ)</i>",
+        f"<b>{html.escape(header_prefix)} — {html.escape(p['verdict_title'])}</b>",
+        f"<i>{html.escape(report['updated_at_kyiv'])} (Київ) · {html.escape(c['snow_type']['emoji'])} {html.escape(c['snow_type']['label'])}</i>",
         "",
-        f"🏂 <b>Сноуборд (траси):</b> {c['scores']['snowboard_piste']}/10",
-        f"🎿 <b>Лижі (траси):</b> {c['scores']['ski_piste']}/10",
-        f"🌲 <b>Легкий фрірайд:</b> {c['scores']['light_freeride']}/10",
-        f"🧊 <b>Ризик льоду:</b> {c['ice']['score']}% ({html.escape(c['ice']['label'])})",
-        f"🌫️ <b>Туман / молоко:</b> верх {fog_t['score']}% ({html.escape(fog_t['label'])}), низ {fog_b['score']}%",
+        html.escape(p["verdict_summary"]),
         "",
-        "<b>⛰️ 1700 м (Стіг/Жандарм) vs 🌲 1350 м (Оаза):</b>",
-        f"• T° зараз: <b>{m['temp_now_top']}°C</b> / <b>{m['temp_now_base']}°C</b>",
-        f"• База снігу: ~<b>{m['depth_top_cm']} см</b> / ~<b>{m['depth_base_cm']} см</b>",
-        f"• Свіжий сніг (24г / 72г): <b>+{m['snow_24h_top_cm']} см</b> / <b>+{m['snow_72h_top_cm']} см</b>",
-        f"• Вітер зверху: пориви до <b>{m['day_max_gust_top_kmh']} км/г</b> ({m['day_max_gust_top_kmh']/3.6:.0f} м/с)",
-        f"• Видимість: верх <b>{fog_t['vis_m']/1000:.1f} км</b>, низ <b>{fog_b['vis_m']/1000:.1f} км</b> ({html.escape(c['fog']['cloud_base_text'])})",
+        f"🏂 <b>Сноуборд:</b> {html.escape(p['sb_word'])} ({c['scores']['snowboard_piste']}/10)",
+        f"🎿 <b>Лижі:</b> {html.escape(p['ski_word'])} ({c['scores']['ski_piste']}/10)",
+        f"🌲 <b>Фрірайд:</b> {html.escape(p['fr_word'])} ({c['scores']['light_freeride']}/10)",
+        f"🧊 <b>Лід:</b> {html.escape(c['ice']['label'])} ({c['ice']['score']}%)",
+        f"🌫️ <b>Туман:</b> {html.escape(fog_t['label'])} · {html.escape(c['fog']['cloud_base_text'])}",
         "",
-        f"🎯 <b>Порада:</b> {html.escape(c['tips'][0])}",
+        f"🌡️ 1700м: <b>{m['temp_now_top']}°C</b> · 1350м: <b>{m['temp_now_base']}°C</b> · сніг 72г: <b>+{m['snow_72h_top_cm']} см</b> · вітер: <b>{m['day_max_gust_top_kmh']} км/г</b>",
         f"🕶️ <b>Маска:</b> {html.escape(c['fog']['lens_advice'])}",
         "",
-        f"📅 <b>Найкращий день (5 дн):</b> {html.escape(b['weekday_ua'])} {html.escape(b['display_date'])} — {b['overall']}/10 ({html.escape(b['snow_label'])})",
+        f"📅 <b>На 5 днів:</b> {html.escape(b['headline'])}",
     ]
-
-    if report.get("alerts"):
-        lines.append("")
-        for a in report["alerts"][:2]:
-            lines.append(f"{html.escape(a['emoji'])} <b>{html.escape(a['title'])}</b> — {html.escape(a['text'])}")
 
     news = report.get("news") or []
     if news:
@@ -127,7 +115,7 @@ def format_digest_html(report: dict[str, Any], dashboard_url: str, header_prefix
         lines.append(f"💬 <b>{html.escape(top_n['channel_title'])}</b> ({html.escape(top_n['display_date'])}): {html.escape(snippet)}")
 
     lines.append("")
-    lines.append(f"📊 <a href=\"{html.escape(dashboard_url)}\">Відкрити дашборд, графіки й усі 6 камер ↗</a>")
+    lines.append(f"🗺️ <a href=\"{html.escape(dashboard_url)}\">Інтерактивна карта схилів, графіки й живі камери ↗</a>")
     return "\n".join(lines)
 
 
@@ -142,9 +130,26 @@ def _load_state(path: Path) -> dict[str, Any]:
 
 def _save_state(path: Path, state: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    # Keep only last 40 alert fingerprints
     state["sent_fingerprints"] = (state.get("sent_fingerprints") or [])[-40:]
     path.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _pick_fresh_photos(report: dict[str, Any], docs_dir: Path) -> list[tuple[Path, str]]:
+    """Pick up to 2 verified fresh live webcams (preferring 1 upper/piste + 1 base/forest)."""
+    fresh = [c for c in (report.get("webcams") or []) if c.get("is_fresh") and c.get("local_path")]
+    if not fresh:
+        return []
+    top_pick = next((c for c in fresh if c.get("slug") in ("zhandarm", "dragobrat_gk", "chaika_base", "doppelmayr")), fresh[0])
+    base_pick = next((c for c in fresh if c.get("slug") in ("oaza", "zhuravel") and c["slug"] != top_pick["slug"]), None)
+
+    chosen = [top_pick] + ([base_pick] if base_pick else [])
+    caption = "📷 Живі камери: " + " + ".join(f"{c['name']} ({c.get('captured_time', '')})" for c in chosen)
+    out: list[tuple[Path, str]] = []
+    for idx, c in enumerate(chosen):
+        p = docs_dir / c["local_path"]
+        if p.exists():
+            out.append((p, caption if idx == 0 else ""))
+    return out
 
 
 def maybe_notify(
@@ -181,7 +186,6 @@ def maybe_notify(
         should_send = True
         header_prefix = "🏔️ Драгобрат (звіт)"
     else:
-        # Scheduled morning digest (07:30..10:59 Kyiv) & evening preview (19:00..21:59 Kyiv)
         if 7 <= hour <= 10 and state.get("last_morning_date") != today_str:
             should_send = True
             header_prefix = "☀️ Драгобрат — ранковий звіт"
@@ -191,7 +195,6 @@ def maybe_notify(
             header_prefix = "🌙 Драгобрат — вечірній звіт"
             state["last_evening_date"] = today_str
         else:
-            # Urgent new alert (e.g., powder window or severe ice) not yet sent
             seen = set(state.get("sent_fingerprints") or [])
             unseen = [a for a in (report.get("alerts") or []) if a.get("fingerprint") not in seen]
             if unseen:
@@ -214,23 +217,15 @@ def maybe_notify(
         },
     )
 
-    # Also send 2 fresh webcam photos (top Zhandarm + base Oaza) during daylight or always on forced/morning
     res_photos = None
     if mode == "always" or (7 <= hour <= 16):
-        zhandarm_p = docs_dir / "cams" / "zhandarm.jpg"
-        oaza_p = docs_dir / "cams" / "oaza.jpg"
-        photos: list[tuple[Path, str]] = []
-        if zhandarm_p.exists():
-            photos.append((zhandarm_p, "📷 Верх (Жандарм ~1680 м) та База (Оаза ~1360 м)"))
-        if oaza_p.exists():
-            photos.append((oaza_p, ""))
+        photos = _pick_fresh_photos(report, docs_dir)
         if photos:
             try:
                 res_photos = _tg_send_media_group(token, chat_id, photos)
             except Exception as exc:
                 res_photos = {"ok": False, "error": str(exc)}
 
-    # Mark all current alert fingerprints as seen so we don't repeat them right after a digest
     for a in report.get("alerts") or []:
         fp = a.get("fingerprint")
         if fp and fp not in state["sent_fingerprints"]:

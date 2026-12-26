@@ -1,4 +1,4 @@
-"""Data collector for Dragobrat: Open-Meteo, snih.info webcams, public TG channels."""
+"""Data collector for Dragobrat: Open-Meteo, freshness-checked snih.info webcams, public TG channels."""
 
 from __future__ import annotations
 
@@ -26,11 +26,12 @@ from .config import (
     PAST_DAYS,
     TELEGRAM_CHANNELS,
     TIMEZONE,
+    WEBCAM_MAX_AGE_HOURS,
     WEBCAMS,
 )
 
 KYIV_TZ = ZoneInfo(TIMEZONE)
-USER_AGENT = "Mozilla/5.0 (compatible; DragobratSnowTracker/1.0)"
+USER_AGENT = "Mozilla/5.0 (compatible; DragobratSnowTracker/3.0)"
 
 HOURLY_FIELDS = [
     "temperature_2m",
@@ -57,6 +58,31 @@ def _http_get(url: str, timeout: int = 15) -> tuple[bytes, dict[str, str]]:
         return resp.read(), headers
 
 
+def _parse_http_dt(val: str | None) -> datetime | None:
+    if not val:
+        return None
+    try:
+        dt = email.utils.parsedate_to_datetime(val)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc)
+    except Exception:
+        return None
+
+
+def _human_age_ua(age_hours: float) -> str:
+    if age_hours < 0.08:
+        return "щойно"
+    if age_hours < 1.0:
+        mins = max(1, int(round(age_hours * 60)))
+        return f"{mins} хв тому"
+    if age_hours < 24.0:
+        hrs = int(round(age_hours))
+        return f"{hrs} год тому"
+    days = int(round(age_hours / 24.0))
+    return f"{days} дн тому"
+
+
 def fetch_open_meteo(elevation_m: int) -> tuple[dict[str, Any], datetime | None]:
     """Fetch hourly weather history + forecast from Open-Meteo for a given elevation."""
     params = urllib.parse.urlencode(
@@ -73,16 +99,7 @@ def fetch_open_meteo(elevation_m: int) -> tuple[dict[str, Any], datetime | None]
     url = f"https://api.open-meteo.com/v1/forecast?{params}"
     raw, headers = _http_get(url, timeout=20)
     data = json.loads(raw.decode("utf-8"))
-
-    server_utc: datetime | None = None
-    if "date" in headers:
-        try:
-            server_utc = email.utils.parsedate_to_datetime(headers["date"])
-            if server_utc.tzinfo is None:
-                server_utc = server_utc.replace(tzinfo=timezone.utc)
-        except Exception:
-            server_utc = None
-
+    server_utc = _parse_http_dt(headers.get("date"))
     return data, server_utc
 
 
@@ -91,7 +108,6 @@ def analyze_webcam_frame(img_bytes: bytes, is_daylight: bool) -> dict[str, Any]:
     try:
         im = Image.open(io.BytesIO(img_bytes)).convert("L")
         w, h = im.size
-        # Crop out top/bottom 12% (timestamps, logos, snow immediately under camera)
         crop = im.crop((int(w * 0.05), int(h * 0.12), int(w * 0.95), int(h * 0.85)))
         crop = crop.resize((320, 180))
 
@@ -138,10 +154,10 @@ def analyze_webcam_frame(img_bytes: bytes, is_daylight: bool) -> dict[str, Any]:
         }
 
 
-def fetch_webcams(cams_dir: Path, now_kyiv: datetime) -> list[dict[str, Any]]:
-    """Download latest snapshots for configured Dragobrat webcams."""
+def fetch_webcams(cams_dir: Path, now_utc: datetime) -> list[dict[str, Any]]:
+    """Download snapshots and strictly check HTTP Last-Modified freshness to filter out summer/stale cams."""
     cams_dir.mkdir(parents=True, exist_ok=True)
-    # Winter daylight window in Ukrainian Carpathians (~08:00 to 16:30 Kyiv)
+    now_kyiv = now_utc.astimezone(KYIV_TZ)
     is_daylight = 8 <= now_kyiv.hour <= 16
     results: list[dict[str, Any]] = []
 
@@ -150,27 +166,77 @@ def fetch_webcams(cams_dir: Path, now_kyiv: datetime) -> list[dict[str, Any]]:
         local_rel = f"cams/{cam['slug']}.jpg"
         local_path = cams_dir / f"{cam['slug']}.jpg"
         try:
-            img_bytes, _ = _http_get(cam["url"], timeout=12)
+            img_bytes, headers = _http_get(cam["url"], timeout=12)
             if len(img_bytes) < 3000:
                 raise ValueError(f"Snapshot too small ({len(img_bytes)} bytes)")
-            local_path.write_bytes(img_bytes)
-            analysis = analyze_webcam_frame(img_bytes, is_daylight=is_daylight)
-            entry.update(
-                {
-                    "ok": True,
-                    "local_path": local_rel,
-                    "size_bytes": len(img_bytes),
-                    "fetched_at": now_kyiv.isoformat(),
-                    **analysis,
-                }
-            )
+
+            lm_utc = _parse_http_dt(headers.get("last-modified"))
+            if lm_utc is not None:
+                age_hours = max(0.0, (now_utc - lm_utc).total_seconds() / 3600.0)
+                lm_kyiv = lm_utc.astimezone(KYIV_TZ)
+                captured_at = lm_kyiv.strftime("%d.%m %H:%M")
+                captured_time = lm_kyiv.strftime("%H:%M")
+                captured_date = lm_kyiv.strftime("%d.%m.%Y")
+                is_fresh = age_hours <= WEBCAM_MAX_AGE_HOURS
+                age_label = _human_age_ua(age_hours)
+            else:
+                age_hours = 999.0
+                captured_at = "невідомо"
+                captured_time = "?"
+                captured_date = "невідомо"
+                is_fresh = False
+                age_label = "дата невідома"
+
+            if is_fresh:
+                local_path.write_bytes(img_bytes)
+                analysis = analyze_webcam_frame(img_bytes, is_daylight=is_daylight)
+                entry.update(
+                    {
+                        "ok": True,
+                        "is_fresh": True,
+                        "local_path": local_rel,
+                        "size_bytes": len(img_bytes),
+                        "captured_at": captured_at,
+                        "captured_time": captured_time,
+                        "captured_date": captured_date,
+                        "age_hours": round(age_hours, 2),
+                        "age_label": age_label,
+                        "fetched_at": now_kyiv.isoformat(),
+                        **analysis,
+                    }
+                )
+            else:
+                # Remove old stale image if left over from an earlier version
+                if local_path.exists():
+                    local_path.unlink(missing_ok=True)
+                entry.update(
+                    {
+                        "ok": False,
+                        "is_fresh": False,
+                        "local_path": None,
+                        "captured_at": captured_at,
+                        "captured_time": captured_time,
+                        "captured_date": captured_date,
+                        "age_hours": round(age_hours, 1),
+                        "age_label": age_label,
+                        "visual_status": "stale",
+                        "visual_label": f"Архів ({captured_date})",
+                        "whiteout_likely": False,
+                    }
+                )
         except Exception as exc:
             entry.update(
                 {
                     "ok": False,
-                    "local_path": local_rel if local_path.exists() else None,
+                    "is_fresh": False,
+                    "local_path": None,
+                    "captured_at": "офлайн",
+                    "captured_time": "—",
+                    "captured_date": "офлайн",
+                    "age_hours": 999.0,
+                    "age_label": "офлайн",
                     "visual_status": "offline",
-                    "visual_label": "Камера недоступна",
+                    "visual_label": "Камера офлайн",
                     "whiteout_likely": False,
                     "error": str(exc),
                 }
@@ -233,7 +299,6 @@ def fetch_telegram_news(limit: int = 10) -> list[dict[str, Any]]:
                 continue
 
             low = text.lower()
-            # For general snih_official channel, keep only Dragobrat-related posts
             if handle != "drahobrat_insider" and "драгобрат" not in low and "стіг" not in low and "жандарм" not in low:
                 continue
 
@@ -266,15 +331,14 @@ def fetch_telegram_news(limit: int = 10) -> list[dict[str, Any]]:
 
 
 def collect_all(cams_dir: Path) -> dict[str, Any]:
-    """Collect weather (base + top), webcams, and public channel posts."""
+    """Collect weather (base + top), freshness-verified webcams, and public channel posts."""
     base_weather, server_utc_1 = fetch_open_meteo(ELEVATION_BASE_M)
     top_weather, server_utc_2 = fetch_open_meteo(ELEVATION_TOP_M)
 
-    # Prefer HTTP server UTC clock so results stay accurate even on a machine with drifted system time
     now_utc = server_utc_1 or server_utc_2 or datetime.now(timezone.utc)
     now_kyiv = now_utc.astimezone(KYIV_TZ)
 
-    webcams = fetch_webcams(cams_dir=cams_dir, now_kyiv=now_kyiv)
+    webcams = fetch_webcams(cams_dir=cams_dir, now_utc=now_utc)
     news = fetch_telegram_news(limit=12)
 
     return {

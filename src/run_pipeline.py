@@ -36,12 +36,15 @@ def main(argv: list[str] | None = None) -> int:
 
     summary = {
         "updated_at_kyiv": report["updated_at_kyiv"],
+        "verdict": report["current"]["plain"]["verdict_title"],
         "snow_type": report["current"]["snow_type"]["label"],
         "scores": report["current"]["scores"],
         "ice": {"score": report["current"]["ice"]["score"], "label": report["current"]["ice"]["label"]},
         "fog_top": report["current"]["fog"]["top_1700"]["label"],
-        "fog_base": report["current"]["fog"]["base_1350"]["label"],
-        "webcams_ok": sum(1 for c in report["webcams"] if c.get("ok")),
+        "best_day_has_good": report["best_day"]["has_good_day"],
+        "best_day_headline": report["best_day"]["headline"],
+        "webcams_fresh": len(report.get("webcams", [])),
+        "webcams_stale": len(report.get("stale_webcams", [])),
         "news_count": len(report["news"]),
         "telegram": tg_res,
     }

@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from src.scorer import evaluate_moment
+from src.scorer import _select_best_day, evaluate_moment
 
 KYIV = ZoneInfo("Europe/Kyiv")
 
@@ -142,8 +142,38 @@ def test_sectors_and_rider_tips_generated():
 
     res = evaluate_moment(base, top, idx)
     assert len(res["sectors"]) == 3
-    by_id = {s["id"]: s for s in res["sectors"]}
-    assert by_id["forest"]["status"] == "good"
-    assert by_id["ridge"]["status"] == "bad"
+    assert len(res["slopes"]) == 6
+    by_id = {s["id"]: s for s in res["slopes"]}
+    assert by_id["oaza"]["score"] > by_id["zhandarm"]["score"]
+    assert by_id["oaza"]["status"] in ("good", "ok")
+    assert by_id["zhandarm"]["status"] == "bad"
     assert "snowboard" in res["rider_tips"] and "ski" in res["rider_tips"]
+    assert res["plain"]["verdict_title"]
+
+
+def test_best_day_rejects_bad_low_snow_days():
+    idx = 180
+    base = _make_series(temp=-4.0, depth_cm=11.0)
+    top = _make_series(temp=-6.5, depth_cm=15.0)
+    bad_day = evaluate_moment(base, top, idx)
+    selected = _select_best_day([bad_day])
+    assert selected["has_good_day"] is False
+    assert selected["tier"] == "none"
+    assert selected["date"] is None
+
+
+def test_best_day_picks_good_powder_day():
+    idx = 180
+    ov_top = {i: {"snow_cm": 1.0, "temp": -6.0} for i in range(idx - 18, idx)}
+    ov_base = {i: {"snow_cm": 0.8, "temp": -3.5} for i in range(idx - 18, idx)}
+    good_day = evaluate_moment(
+        _make_series(temp=-3.5, depth_cm=70.0, overrides=ov_base),
+        _make_series(temp=-6.0, depth_cm=95.0, overrides=ov_top),
+        idx,
+    )
+    selected = _select_best_day([good_day])
+    assert selected["has_good_day"] is True
+    assert selected["tier"] == "good"
+    assert selected["date"] == good_day["date"]
+
 
