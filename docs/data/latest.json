@@ -1,6 +1,7 @@
 {
-  "updated_at_kyiv": "26.12.2026 12:13",
-  "updated_iso_kyiv": "2026-12-26T12:13:18+02:00",
+  "updated_at_kyiv": "26.12.2026 12:23",
+  "updated_iso_kyiv": "2026-12-26T12:23:05+02:00",
+  "current_hour_kyiv": 12,
   "current": {
     "date": "2026-12-26",
     "weekday_ua": "Сб",
@@ -85,12 +86,349 @@
       "max_gust_48h_top_kmh": 52.2,
       "freezing_level_m": 1210
     },
+    "sectors": [
+      {
+        "id": "forest",
+        "emoji": "🌲",
+        "name": "Оаза / Журавель",
+        "elevation": "1350–1450 м · ліс",
+        "status": "bad",
+        "label": "Мало снігу",
+        "note": "База ~11 см — бережіть ковзяк, місцями трава/земля."
+      },
+      {
+        "id": "pistes",
+        "emoji": "🎿",
+        "name": "Чайка / Вершина",
+        "elevation": "1440–1620 м · траси",
+        "status": "bad",
+        "label": "Тонкий покрив",
+        "note": "Снігу ~11 см — на перегинах можливі лисини й каміння."
+      },
+      {
+        "id": "ridge",
+        "emoji": "⛰️",
+        "name": "Стіг / Жандарм",
+        "elevation": "1620–1700 м · фрірайд",
+        "status": "bad",
+        "label": "Рано для верху",
+        "note": "База ~11 см — хребет видутий, стирчить чорничник і каміння."
+      }
+    ],
+    "rider_tips": {
+      "snowboard": "Для дошки ризиковано — тонка база, легко зловити камінь або корінь; краще перечекати снігопад.",
+      "ski": "Для лиж база теж занадто тонка — високий ризик подряпати ковзяк на перегинах."
+    },
     "tips": [
       "База снігу ще тонка (~11 см внизу / ~11 см зверху) — високий ризик каміння й чорничника, беріть «не шкода» спорядження і тримайтесь основних трас.",
       "Високий ризик льоду: другу на лижах із гострими кантами буде легше, а на сноуборді на крутяках (Стіг/Чайка) можливий бетон — чекайте легкого відпускання ближче до 11:00 або перевіряйте ратрак.",
       "Сильний вітер на верху (46 км/год) — бугель на Жандарм/Стіг може стояти або здувати, краще захищені лісові схили."
     ]
   },
+  "hourly_today": [
+    {
+      "hour": "08:00",
+      "hour_num": 8,
+      "icon": "☁️",
+      "temp_top": -4.4,
+      "temp_base": -2.2,
+      "snow_cm": 0.0,
+      "rain_mm": 0.0,
+      "gust_top_kmh": 45,
+      "vis_top_km": 5.6,
+      "vis_base_km": 5.6,
+      "fog_top_score": 52,
+      "fog_base_score": 72,
+      "fog_top_code": "fog"
+    },
+    {
+      "hour": "09:00",
+      "hour_num": 9,
+      "icon": "☁️",
+      "temp_top": -4.4,
+      "temp_base": -2.1,
+      "snow_cm": 0.0,
+      "rain_mm": 0.0,
+      "gust_top_kmh": 46,
+      "vis_top_km": 7.2,
+      "vis_base_km": 7.2,
+      "fog_top_score": 52,
+      "fog_base_score": 52,
+      "fog_top_code": "fog"
+    },
+    {
+      "hour": "10:00",
+      "hour_num": 10,
+      "icon": "☁️",
+      "temp_top": -4.1,
+      "temp_base": -1.9,
+      "snow_cm": 0.0,
+      "rain_mm": 0.0,
+      "gust_top_kmh": 46,
+      "vis_top_km": 3.5,
+      "vis_base_km": 3.5,
+      "fog_top_score": 52,
+      "fog_base_score": 52,
+      "fog_top_code": "fog"
+    },
+    {
+      "hour": "11:00",
+      "hour_num": 11,
+      "icon": "☁️",
+      "temp_top": -3.8,
+      "temp_base": -1.6,
+      "snow_cm": 0.0,
+      "rain_mm": 0.0,
+      "gust_top_kmh": 45,
+      "vis_top_km": 3.8,
+      "vis_base_km": 3.8,
+      "fog_top_score": 52,
+      "fog_base_score": 52,
+      "fog_top_code": "fog"
+    },
+    {
+      "hour": "12:00",
+      "hour_num": 12,
+      "icon": "🌫️",
+      "temp_top": -3.7,
+      "temp_base": -1.4,
+      "snow_cm": 0.0,
+      "rain_mm": 0.0,
+      "gust_top_kmh": 45,
+      "vis_top_km": 2.0,
+      "vis_base_km": 2.0,
+      "fog_top_score": 72,
+      "fog_base_score": 72,
+      "fog_top_code": "fog"
+    },
+    {
+      "hour": "13:00",
+      "hour_num": 13,
+      "icon": "🌫️",
+      "temp_top": -3.6,
+      "temp_base": -1.4,
+      "snow_cm": 0.0,
+      "rain_mm": 0.0,
+      "gust_top_kmh": 44,
+      "vis_top_km": 6.8,
+      "vis_base_km": 6.8,
+      "fog_top_score": 72,
+      "fog_base_score": 72,
+      "fog_top_code": "fog"
+    },
+    {
+      "hour": "14:00",
+      "hour_num": 14,
+      "icon": "🌫️",
+      "temp_top": -3.6,
+      "temp_base": -1.4,
+      "snow_cm": 0.0,
+      "rain_mm": 0.0,
+      "gust_top_kmh": 44,
+      "vis_top_km": 13.5,
+      "vis_base_km": 13.5,
+      "fog_top_score": 72,
+      "fog_base_score": 72,
+      "fog_top_code": "fog"
+    },
+    {
+      "hour": "15:00",
+      "hour_num": 15,
+      "icon": "🌫️",
+      "temp_top": -3.8,
+      "temp_base": -1.5,
+      "snow_cm": 0.0,
+      "rain_mm": 0.0,
+      "gust_top_kmh": 43,
+      "vis_top_km": 8.4,
+      "vis_base_km": 8.4,
+      "fog_top_score": 72,
+      "fog_base_score": 72,
+      "fog_top_code": "fog"
+    },
+    {
+      "hour": "16:00",
+      "hour_num": 16,
+      "icon": "🌫️",
+      "temp_top": -4.0,
+      "temp_base": -1.8,
+      "snow_cm": 0.0,
+      "rain_mm": 0.0,
+      "gust_top_kmh": 41,
+      "vis_top_km": 3.5,
+      "vis_base_km": 3.5,
+      "fog_top_score": 72,
+      "fog_base_score": 72,
+      "fog_top_code": "fog"
+    },
+    {
+      "hour": "17:00",
+      "hour_num": 17,
+      "icon": "🌫️",
+      "temp_top": -4.2,
+      "temp_base": -1.9,
+      "snow_cm": 0.0,
+      "rain_mm": 0.0,
+      "gust_top_kmh": 39,
+      "vis_top_km": 0.6,
+      "vis_base_km": 0.6,
+      "fog_top_score": 82,
+      "fog_base_score": 82,
+      "fog_top_code": "milk"
+    }
+  ],
+  "hourly_tomorrow": [
+    {
+      "hour": "08:00",
+      "hour_num": 8,
+      "icon": "🌫️",
+      "temp_top": -6.9,
+      "temp_base": -4.7,
+      "snow_cm": 0.0,
+      "rain_mm": 0.0,
+      "gust_top_kmh": 16,
+      "vis_top_km": 0.1,
+      "vis_base_km": 0.1,
+      "fog_top_score": 95,
+      "fog_base_score": 95,
+      "fog_top_code": "milk"
+    },
+    {
+      "hour": "09:00",
+      "hour_num": 9,
+      "icon": "🌫️",
+      "temp_top": -6.4,
+      "temp_base": -4.2,
+      "snow_cm": 0.0,
+      "rain_mm": 0.0,
+      "gust_top_kmh": 16,
+      "vis_top_km": 0.1,
+      "vis_base_km": 0.1,
+      "fog_top_score": 95,
+      "fog_base_score": 95,
+      "fog_top_code": "milk"
+    },
+    {
+      "hour": "10:00",
+      "hour_num": 10,
+      "icon": "🌫️",
+      "temp_top": -4.6,
+      "temp_base": -2.4,
+      "snow_cm": 0.0,
+      "rain_mm": 0.0,
+      "gust_top_kmh": 16,
+      "vis_top_km": 0.2,
+      "vis_base_km": 0.2,
+      "fog_top_score": 95,
+      "fog_base_score": 95,
+      "fog_top_code": "milk"
+    },
+    {
+      "hour": "11:00",
+      "hour_num": 11,
+      "icon": "☀️",
+      "temp_top": -3.0,
+      "temp_base": -0.8,
+      "snow_cm": 0.0,
+      "rain_mm": 0.0,
+      "gust_top_kmh": 17,
+      "vis_top_km": 0.7,
+      "vis_base_km": 0.7,
+      "fog_top_score": 64,
+      "fog_base_score": 64,
+      "fog_top_code": "fog"
+    },
+    {
+      "hour": "12:00",
+      "hour_num": 12,
+      "icon": "☀️",
+      "temp_top": -2.7,
+      "temp_base": -0.4,
+      "snow_cm": 0.0,
+      "rain_mm": 0.0,
+      "gust_top_kmh": 19,
+      "vis_top_km": 0.9,
+      "vis_base_km": 0.9,
+      "fog_top_score": 64,
+      "fog_base_score": 64,
+      "fog_top_code": "fog"
+    },
+    {
+      "hour": "13:00",
+      "hour_num": 13,
+      "icon": "☀️",
+      "temp_top": -2.7,
+      "temp_base": -0.5,
+      "snow_cm": 0.0,
+      "rain_mm": 0.0,
+      "gust_top_kmh": 22,
+      "vis_top_km": 0.6,
+      "vis_base_km": 0.6,
+      "fog_top_score": 64,
+      "fog_base_score": 64,
+      "fog_top_code": "fog"
+    },
+    {
+      "hour": "14:00",
+      "hour_num": 14,
+      "icon": "🌫️",
+      "temp_top": -3.0,
+      "temp_base": -0.8,
+      "snow_cm": 0.0,
+      "rain_mm": 0.0,
+      "gust_top_kmh": 23,
+      "vis_top_km": 0.5,
+      "vis_base_km": 0.5,
+      "fog_top_score": 82,
+      "fog_base_score": 82,
+      "fog_top_code": "milk"
+    },
+    {
+      "hour": "15:00",
+      "hour_num": 15,
+      "icon": "🌫️",
+      "temp_top": -3.7,
+      "temp_base": -1.4,
+      "snow_cm": 0.0,
+      "rain_mm": 0.0,
+      "gust_top_kmh": 23,
+      "vis_top_km": 0.4,
+      "vis_base_km": 0.4,
+      "fog_top_score": 82,
+      "fog_base_score": 82,
+      "fog_top_code": "milk"
+    },
+    {
+      "hour": "16:00",
+      "hour_num": 16,
+      "icon": "🌫️",
+      "temp_top": -4.4,
+      "temp_base": -2.2,
+      "snow_cm": 0.0,
+      "rain_mm": 0.0,
+      "gust_top_kmh": 21,
+      "vis_top_km": 0.4,
+      "vis_base_km": 0.4,
+      "fog_top_score": 88,
+      "fog_base_score": 88,
+      "fog_top_code": "milk"
+    },
+    {
+      "hour": "17:00",
+      "hour_num": 17,
+      "icon": "🌫️",
+      "temp_top": -5.2,
+      "temp_base": -2.9,
+      "snow_cm": 0.0,
+      "rain_mm": 0.0,
+      "gust_top_kmh": 19,
+      "vis_top_km": 0.4,
+      "vis_base_km": 0.4,
+      "fog_top_score": 88,
+      "fog_base_score": 88,
+      "fog_top_code": "milk"
+    }
+  ],
   "forecast_days": [
     {
       "date": "2026-12-26",
@@ -176,12 +514,197 @@
         "max_gust_48h_top_kmh": 52.2,
         "freezing_level_m": 1210
       },
+      "sectors": [
+        {
+          "id": "forest",
+          "emoji": "🌲",
+          "name": "Оаза / Журавель",
+          "elevation": "1350–1450 м · ліс",
+          "status": "bad",
+          "label": "Мало снігу",
+          "note": "База ~11 см — бережіть ковзяк, місцями трава/земля."
+        },
+        {
+          "id": "pistes",
+          "emoji": "🎿",
+          "name": "Чайка / Вершина",
+          "elevation": "1440–1620 м · траси",
+          "status": "bad",
+          "label": "Тонкий покрив",
+          "note": "Снігу ~11 см — на перегинах можливі лисини й каміння."
+        },
+        {
+          "id": "ridge",
+          "emoji": "⛰️",
+          "name": "Стіг / Жандарм",
+          "elevation": "1620–1700 м · фрірайд",
+          "status": "bad",
+          "label": "Рано для верху",
+          "note": "База ~11 см — хребет видутий, стирчить чорничник і каміння."
+        }
+      ],
+      "rider_tips": {
+        "snowboard": "Для дошки ризиковано — тонка база, легко зловити камінь або корінь; краще перечекати снігопад.",
+        "ski": "Для лиж база теж занадто тонка — високий ризик подряпати ковзяк на перегинах."
+      },
       "tips": [
         "База снігу ще тонка (~11 см внизу / ~11 см зверху) — високий ризик каміння й чорничника, беріть «не шкода» спорядження і тримайтесь основних трас.",
         "Високий ризик льоду: другу на лижах із гострими кантами буде легше, а на сноуборді на крутяках (Стіг/Чайка) можливий бетон — чекайте легкого відпускання ближче до 11:00 або перевіряйте ратрак.",
         "Сильний вітер на верху (46 км/год) — бугель на Жандарм/Стіг може стояти або здувати, краще захищені лісові схили."
       ],
-      "is_today": true
+      "is_today": true,
+      "hourly_strip": [
+        {
+          "hour": "08:00",
+          "hour_num": 8,
+          "icon": "☁️",
+          "temp_top": -4.4,
+          "temp_base": -2.2,
+          "snow_cm": 0.0,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 45,
+          "vis_top_km": 5.6,
+          "vis_base_km": 5.6,
+          "fog_top_score": 52,
+          "fog_base_score": 72,
+          "fog_top_code": "fog"
+        },
+        {
+          "hour": "09:00",
+          "hour_num": 9,
+          "icon": "☁️",
+          "temp_top": -4.4,
+          "temp_base": -2.1,
+          "snow_cm": 0.0,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 46,
+          "vis_top_km": 7.2,
+          "vis_base_km": 7.2,
+          "fog_top_score": 52,
+          "fog_base_score": 52,
+          "fog_top_code": "fog"
+        },
+        {
+          "hour": "10:00",
+          "hour_num": 10,
+          "icon": "☁️",
+          "temp_top": -4.1,
+          "temp_base": -1.9,
+          "snow_cm": 0.0,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 46,
+          "vis_top_km": 3.5,
+          "vis_base_km": 3.5,
+          "fog_top_score": 52,
+          "fog_base_score": 52,
+          "fog_top_code": "fog"
+        },
+        {
+          "hour": "11:00",
+          "hour_num": 11,
+          "icon": "☁️",
+          "temp_top": -3.8,
+          "temp_base": -1.6,
+          "snow_cm": 0.0,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 45,
+          "vis_top_km": 3.8,
+          "vis_base_km": 3.8,
+          "fog_top_score": 52,
+          "fog_base_score": 52,
+          "fog_top_code": "fog"
+        },
+        {
+          "hour": "12:00",
+          "hour_num": 12,
+          "icon": "🌫️",
+          "temp_top": -3.7,
+          "temp_base": -1.4,
+          "snow_cm": 0.0,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 45,
+          "vis_top_km": 2.0,
+          "vis_base_km": 2.0,
+          "fog_top_score": 72,
+          "fog_base_score": 72,
+          "fog_top_code": "fog"
+        },
+        {
+          "hour": "13:00",
+          "hour_num": 13,
+          "icon": "🌫️",
+          "temp_top": -3.6,
+          "temp_base": -1.4,
+          "snow_cm": 0.0,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 44,
+          "vis_top_km": 6.8,
+          "vis_base_km": 6.8,
+          "fog_top_score": 72,
+          "fog_base_score": 72,
+          "fog_top_code": "fog"
+        },
+        {
+          "hour": "14:00",
+          "hour_num": 14,
+          "icon": "🌫️",
+          "temp_top": -3.6,
+          "temp_base": -1.4,
+          "snow_cm": 0.0,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 44,
+          "vis_top_km": 13.5,
+          "vis_base_km": 13.5,
+          "fog_top_score": 72,
+          "fog_base_score": 72,
+          "fog_top_code": "fog"
+        },
+        {
+          "hour": "15:00",
+          "hour_num": 15,
+          "icon": "🌫️",
+          "temp_top": -3.8,
+          "temp_base": -1.5,
+          "snow_cm": 0.0,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 43,
+          "vis_top_km": 8.4,
+          "vis_base_km": 8.4,
+          "fog_top_score": 72,
+          "fog_base_score": 72,
+          "fog_top_code": "fog"
+        },
+        {
+          "hour": "16:00",
+          "hour_num": 16,
+          "icon": "🌫️",
+          "temp_top": -4.0,
+          "temp_base": -1.8,
+          "snow_cm": 0.0,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 41,
+          "vis_top_km": 3.5,
+          "vis_base_km": 3.5,
+          "fog_top_score": 72,
+          "fog_base_score": 72,
+          "fog_top_code": "fog"
+        },
+        {
+          "hour": "17:00",
+          "hour_num": 17,
+          "icon": "🌫️",
+          "temp_top": -4.2,
+          "temp_base": -1.9,
+          "snow_cm": 0.0,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 39,
+          "vis_top_km": 0.6,
+          "vis_base_km": 0.6,
+          "fog_top_score": 82,
+          "fog_base_score": 82,
+          "fog_top_code": "milk"
+        }
+      ]
     },
     {
       "date": "2026-12-27",
@@ -234,7 +757,7 @@
         "cloud_base_m": 1562,
         "cloud_base_text": "Межа хмари ≈ 1562 м",
         "summary": "Глухе молоко по всій горі (і низ, і верх)",
-        "lens_advice": "Обов'язково світла/жовта/прозора лінза + катайте вздовж лісу для орієнтирів",
+        "lens_advice": "Світла / жовта / прозора лінза (S0–S1) + тримайтесь лісу",
         "cam_top_milk": false,
         "cam_base_milk": false
       },
@@ -266,11 +789,196 @@
         "max_gust_48h_top_kmh": 46.4,
         "freezing_level_m": 1860
       },
+      "sectors": [
+        {
+          "id": "forest",
+          "emoji": "🌲",
+          "name": "Оаза / Журавель",
+          "elevation": "1350–1450 м · ліс",
+          "status": "bad",
+          "label": "Мало снігу",
+          "note": "База ~11 см — бережіть ковзяк, місцями трава/земля."
+        },
+        {
+          "id": "pistes",
+          "emoji": "🎿",
+          "name": "Чайка / Вершина",
+          "elevation": "1440–1620 м · траси",
+          "status": "bad",
+          "label": "Тонкий покрив",
+          "note": "Снігу ~11 см — на перегинах можливі лисини й каміння."
+        },
+        {
+          "id": "ridge",
+          "emoji": "⛰️",
+          "name": "Стіг / Жандарм",
+          "elevation": "1620–1700 м · фрірайд",
+          "status": "bad",
+          "label": "Рано для верху",
+          "note": "База ~11 см — хребет видутий, стирчить чорничник і каміння."
+        }
+      ],
+      "rider_tips": {
+        "snowboard": "Для дошки ризиковано — тонка база, легко зловити камінь або корінь; краще перечекати снігопад.",
+        "ski": "Для лиж база теж занадто тонка — високий ризик подряпати ковзяк на перегинах."
+      },
       "tips": [
         "База снігу ще тонка (~11 см внизу / ~11 см зверху) — високий ризик каміння й чорничника, беріть «не шкода» спорядження і тримайтесь основних трас.",
         "Сильне молоко по всій горі — тримайтеся вішок/лінії лісу, обов'язково світлу маску."
       ],
-      "is_today": false
+      "is_today": false,
+      "hourly_strip": [
+        {
+          "hour": "08:00",
+          "hour_num": 8,
+          "icon": "🌫️",
+          "temp_top": -6.9,
+          "temp_base": -4.7,
+          "snow_cm": 0.0,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 16,
+          "vis_top_km": 0.1,
+          "vis_base_km": 0.1,
+          "fog_top_score": 95,
+          "fog_base_score": 95,
+          "fog_top_code": "milk"
+        },
+        {
+          "hour": "09:00",
+          "hour_num": 9,
+          "icon": "🌫️",
+          "temp_top": -6.4,
+          "temp_base": -4.2,
+          "snow_cm": 0.0,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 16,
+          "vis_top_km": 0.1,
+          "vis_base_km": 0.1,
+          "fog_top_score": 95,
+          "fog_base_score": 95,
+          "fog_top_code": "milk"
+        },
+        {
+          "hour": "10:00",
+          "hour_num": 10,
+          "icon": "🌫️",
+          "temp_top": -4.6,
+          "temp_base": -2.4,
+          "snow_cm": 0.0,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 16,
+          "vis_top_km": 0.2,
+          "vis_base_km": 0.2,
+          "fog_top_score": 95,
+          "fog_base_score": 95,
+          "fog_top_code": "milk"
+        },
+        {
+          "hour": "11:00",
+          "hour_num": 11,
+          "icon": "☀️",
+          "temp_top": -3.0,
+          "temp_base": -0.8,
+          "snow_cm": 0.0,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 17,
+          "vis_top_km": 0.7,
+          "vis_base_km": 0.7,
+          "fog_top_score": 64,
+          "fog_base_score": 64,
+          "fog_top_code": "fog"
+        },
+        {
+          "hour": "12:00",
+          "hour_num": 12,
+          "icon": "☀️",
+          "temp_top": -2.7,
+          "temp_base": -0.4,
+          "snow_cm": 0.0,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 19,
+          "vis_top_km": 0.9,
+          "vis_base_km": 0.9,
+          "fog_top_score": 64,
+          "fog_base_score": 64,
+          "fog_top_code": "fog"
+        },
+        {
+          "hour": "13:00",
+          "hour_num": 13,
+          "icon": "☀️",
+          "temp_top": -2.7,
+          "temp_base": -0.5,
+          "snow_cm": 0.0,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 22,
+          "vis_top_km": 0.6,
+          "vis_base_km": 0.6,
+          "fog_top_score": 64,
+          "fog_base_score": 64,
+          "fog_top_code": "fog"
+        },
+        {
+          "hour": "14:00",
+          "hour_num": 14,
+          "icon": "🌫️",
+          "temp_top": -3.0,
+          "temp_base": -0.8,
+          "snow_cm": 0.0,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 23,
+          "vis_top_km": 0.5,
+          "vis_base_km": 0.5,
+          "fog_top_score": 82,
+          "fog_base_score": 82,
+          "fog_top_code": "milk"
+        },
+        {
+          "hour": "15:00",
+          "hour_num": 15,
+          "icon": "🌫️",
+          "temp_top": -3.7,
+          "temp_base": -1.4,
+          "snow_cm": 0.0,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 23,
+          "vis_top_km": 0.4,
+          "vis_base_km": 0.4,
+          "fog_top_score": 82,
+          "fog_base_score": 82,
+          "fog_top_code": "milk"
+        },
+        {
+          "hour": "16:00",
+          "hour_num": 16,
+          "icon": "🌫️",
+          "temp_top": -4.4,
+          "temp_base": -2.2,
+          "snow_cm": 0.0,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 21,
+          "vis_top_km": 0.4,
+          "vis_base_km": 0.4,
+          "fog_top_score": 88,
+          "fog_base_score": 88,
+          "fog_top_code": "milk"
+        },
+        {
+          "hour": "17:00",
+          "hour_num": 17,
+          "icon": "🌫️",
+          "temp_top": -5.2,
+          "temp_base": -2.9,
+          "snow_cm": 0.0,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 19,
+          "vis_top_km": 0.4,
+          "vis_base_km": 0.4,
+          "fog_top_score": 88,
+          "fog_base_score": 88,
+          "fog_top_code": "milk"
+        }
+      ]
     },
     {
       "date": "2026-12-28",
@@ -355,11 +1063,196 @@
         "max_gust_48h_top_kmh": 44.6,
         "freezing_level_m": 990
       },
+      "sectors": [
+        {
+          "id": "forest",
+          "emoji": "🌲",
+          "name": "Оаза / Журавель",
+          "elevation": "1350–1450 м · ліс",
+          "status": "bad",
+          "label": "Мало снігу",
+          "note": "База ~12 см — бережіть ковзяк, місцями трава/земля."
+        },
+        {
+          "id": "pistes",
+          "emoji": "🎿",
+          "name": "Чайка / Вершина",
+          "elevation": "1440–1620 м · траси",
+          "status": "bad",
+          "label": "Тонкий покрив",
+          "note": "Снігу ~12 см — на перегинах можливі лисини й каміння."
+        },
+        {
+          "id": "ridge",
+          "emoji": "⛰️",
+          "name": "Стіг / Жандарм",
+          "elevation": "1620–1700 м · фрірайд",
+          "status": "bad",
+          "label": "Рано для верху",
+          "note": "База ~12 см — хребет видутий, стирчить чорничник і каміння."
+        }
+      ],
+      "rider_tips": {
+        "snowboard": "Для дошки ризиковано — тонка база, легко зловити камінь або корінь; краще перечекати снігопад.",
+        "ski": "Для лиж база теж занадто тонка — високий ризик подряпати ковзяк на перегинах."
+      },
       "tips": [
         "База снігу ще тонка (~12 см внизу / ~12 см зверху) — високий ризик каміння й чорничника, беріть «не шкода» спорядження і тримайтесь основних трас.",
         "Сильний вітер на верху (62 км/год) — бугель на Жандарм/Стіг може стояти або здувати, краще захищені лісові схили."
       ],
-      "is_today": false
+      "is_today": false,
+      "hourly_strip": [
+        {
+          "hour": "08:00",
+          "hour_num": 8,
+          "icon": "☁️",
+          "temp_top": -7.1,
+          "temp_base": -4.8,
+          "snow_cm": 0.3,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 21,
+          "vis_top_km": 2.2,
+          "vis_base_km": 2.2,
+          "fog_top_score": 52,
+          "fog_base_score": 52,
+          "fog_top_code": "fog"
+        },
+        {
+          "hour": "09:00",
+          "hour_num": 9,
+          "icon": "☁️",
+          "temp_top": -7.1,
+          "temp_base": -4.9,
+          "snow_cm": 0.2,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 27,
+          "vis_top_km": 3.0,
+          "vis_base_km": 3.0,
+          "fog_top_score": 52,
+          "fog_base_score": 52,
+          "fog_top_code": "fog"
+        },
+        {
+          "hour": "10:00",
+          "hour_num": 10,
+          "icon": "☁️",
+          "temp_top": -7.0,
+          "temp_base": -4.7,
+          "snow_cm": 0.3,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 34,
+          "vis_top_km": 3.8,
+          "vis_base_km": 3.8,
+          "fog_top_score": 52,
+          "fog_base_score": 32,
+          "fog_top_code": "fog"
+        },
+        {
+          "hour": "11:00",
+          "hour_num": 11,
+          "icon": "☁️",
+          "temp_top": -6.9,
+          "temp_base": -4.6,
+          "snow_cm": 0.3,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 41,
+          "vis_top_km": 3.0,
+          "vis_base_km": 3.0,
+          "fog_top_score": 22,
+          "fog_base_score": 22,
+          "fog_top_code": "clear"
+        },
+        {
+          "hour": "12:00",
+          "hour_num": 12,
+          "icon": "☁️",
+          "temp_top": -6.7,
+          "temp_base": -4.4,
+          "snow_cm": 0.1,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 47,
+          "vis_top_km": 4.1,
+          "vis_base_km": 4.1,
+          "fog_top_score": 22,
+          "fog_base_score": 22,
+          "fog_top_code": "clear"
+        },
+        {
+          "hour": "13:00",
+          "hour_num": 13,
+          "icon": "☁️",
+          "temp_top": -6.6,
+          "temp_base": -4.4,
+          "snow_cm": 0.2,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 49,
+          "vis_top_km": 5.8,
+          "vis_base_km": 5.8,
+          "fog_top_score": 5,
+          "fog_base_score": 5,
+          "fog_top_code": "clear"
+        },
+        {
+          "hour": "14:00",
+          "hour_num": 14,
+          "icon": "❄️",
+          "temp_top": -6.7,
+          "temp_base": -4.5,
+          "snow_cm": 0.3,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 50,
+          "vis_top_km": 0.8,
+          "vis_base_km": 0.8,
+          "fog_top_score": 64,
+          "fog_base_score": 64,
+          "fog_top_code": "fog"
+        },
+        {
+          "hour": "15:00",
+          "hour_num": 15,
+          "icon": "💨",
+          "temp_top": -7.0,
+          "temp_base": -4.7,
+          "snow_cm": 0.3,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 54,
+          "vis_top_km": 0.7,
+          "vis_base_km": 0.7,
+          "fog_top_score": 64,
+          "fog_base_score": 64,
+          "fog_top_code": "fog"
+        },
+        {
+          "hour": "16:00",
+          "hour_num": 16,
+          "icon": "🌫️",
+          "temp_top": -7.2,
+          "temp_base": -5.0,
+          "snow_cm": 0.2,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 62,
+          "vis_top_km": 0.5,
+          "vis_base_km": 0.5,
+          "fog_top_score": 82,
+          "fog_base_score": 82,
+          "fog_top_code": "milk"
+        },
+        {
+          "hour": "17:00",
+          "hour_num": 17,
+          "icon": "💨",
+          "temp_top": -7.3,
+          "temp_base": -5.1,
+          "snow_cm": 0.1,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 66,
+          "vis_top_km": 2.3,
+          "vis_base_km": 2.3,
+          "fog_top_score": 42,
+          "fog_base_score": 42,
+          "fog_top_code": "haze"
+        }
+      ]
     },
     {
       "date": "2026-12-29",
@@ -411,7 +1304,7 @@
         "cloud_base_m": 1588,
         "cloud_base_text": "Межа хмари ≈ 1588 м",
         "summary": "Глухе молоко по всій горі (і низ, і верх)",
-        "lens_advice": "Обов'язково світла/жовта/прозора лінза + катайте вздовж лісу для орієнтирів",
+        "lens_advice": "Світла / жовта / прозора лінза (S0–S1) + тримайтесь лісу",
         "cam_top_milk": false,
         "cam_base_milk": false
       },
@@ -443,12 +1336,197 @@
         "max_gust_48h_top_kmh": 67.0,
         "freezing_level_m": 1080
       },
+      "sectors": [
+        {
+          "id": "forest",
+          "emoji": "🌲",
+          "name": "Оаза / Журавель",
+          "elevation": "1350–1450 м · ліс",
+          "status": "bad",
+          "label": "Мало снігу",
+          "note": "База ~17 см — бережіть ковзяк, місцями трава/земля."
+        },
+        {
+          "id": "pistes",
+          "emoji": "🎿",
+          "name": "Чайка / Вершина",
+          "elevation": "1440–1620 м · траси",
+          "status": "bad",
+          "label": "Тонкий покрив",
+          "note": "Снігу ~17 см — на перегинах можливі лисини й каміння."
+        },
+        {
+          "id": "ridge",
+          "emoji": "⛰️",
+          "name": "Стіг / Жандарм",
+          "elevation": "1620–1700 м · фрірайд",
+          "status": "bad",
+          "label": "Рано для верху",
+          "note": "База ~17 см — хребет видутий, стирчить чорничник і каміння."
+        }
+      ],
+      "rider_tips": {
+        "snowboard": "Для дошки ризиковано — тонка база, легко зловити камінь або корінь; краще перечекати снігопад.",
+        "ski": "Для лиж база теж занадто тонка — високий ризик подряпати ковзяк на перегинах."
+      },
       "tips": [
         "База снігу ще тонка (~17 см внизу / ~17 см зверху) — високий ризик каміння й чорничника, беріть «не шкода» спорядження і тримайтесь основних трас.",
         "Сильне молоко по всій горі — тримайтеся вішок/лінії лісу, обов'язково світлу маску.",
         "Сильний вітер на верху (52 км/год) — бугель на Жандарм/Стіг може стояти або здувати, краще захищені лісові схили."
       ],
-      "is_today": false
+      "is_today": false,
+      "hourly_strip": [
+        {
+          "hour": "08:00",
+          "hour_num": 8,
+          "icon": "🌫️",
+          "temp_top": -6.1,
+          "temp_base": -3.8,
+          "snow_cm": 0.1,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 43,
+          "vis_top_km": 0.5,
+          "vis_base_km": 0.5,
+          "fog_top_score": 82,
+          "fog_base_score": 82,
+          "fog_top_code": "milk"
+        },
+        {
+          "hour": "09:00",
+          "hour_num": 9,
+          "icon": "☁️",
+          "temp_top": -6.2,
+          "temp_base": -4.0,
+          "snow_cm": 0.1,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 42,
+          "vis_top_km": 1.0,
+          "vis_base_km": 1.0,
+          "fog_top_score": 64,
+          "fog_base_score": 64,
+          "fog_top_code": "fog"
+        },
+        {
+          "hour": "10:00",
+          "hour_num": 10,
+          "icon": "🌫️",
+          "temp_top": -5.9,
+          "temp_base": -3.7,
+          "snow_cm": 0.1,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 43,
+          "vis_top_km": 0.5,
+          "vis_base_km": 0.5,
+          "fog_top_score": 82,
+          "fog_base_score": 82,
+          "fog_top_code": "milk"
+        },
+        {
+          "hour": "11:00",
+          "hour_num": 11,
+          "icon": "🌫️",
+          "temp_top": -5.7,
+          "temp_base": -3.4,
+          "snow_cm": 0.1,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 41,
+          "vis_top_km": 0.4,
+          "vis_base_km": 0.4,
+          "fog_top_score": 82,
+          "fog_base_score": 82,
+          "fog_top_code": "milk"
+        },
+        {
+          "hour": "12:00",
+          "hour_num": 12,
+          "icon": "🌫️",
+          "temp_top": -5.4,
+          "temp_base": -3.1,
+          "snow_cm": 0.1,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 42,
+          "vis_top_km": 0.3,
+          "vis_base_km": 0.3,
+          "fog_top_score": 82,
+          "fog_base_score": 82,
+          "fog_top_code": "milk"
+        },
+        {
+          "hour": "13:00",
+          "hour_num": 13,
+          "icon": "🌫️",
+          "temp_top": -5.3,
+          "temp_base": -3.0,
+          "snow_cm": 0.1,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 45,
+          "vis_top_km": 0.3,
+          "vis_base_km": 0.3,
+          "fog_top_score": 95,
+          "fog_base_score": 95,
+          "fog_top_code": "milk"
+        },
+        {
+          "hour": "14:00",
+          "hour_num": 14,
+          "icon": "🌫️",
+          "temp_top": -5.4,
+          "temp_base": -3.1,
+          "snow_cm": 0.0,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 47,
+          "vis_top_km": 0.3,
+          "vis_base_km": 0.3,
+          "fog_top_score": 95,
+          "fog_base_score": 95,
+          "fog_top_code": "milk"
+        },
+        {
+          "hour": "15:00",
+          "hour_num": 15,
+          "icon": "🌫️",
+          "temp_top": -5.5,
+          "temp_base": -3.3,
+          "snow_cm": 0.1,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 52,
+          "vis_top_km": 0.2,
+          "vis_base_km": 0.2,
+          "fog_top_score": 95,
+          "fog_base_score": 95,
+          "fog_top_code": "milk"
+        },
+        {
+          "hour": "16:00",
+          "hour_num": 16,
+          "icon": "🌫️",
+          "temp_top": -5.8,
+          "temp_base": -3.6,
+          "snow_cm": 0.1,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 52,
+          "vis_top_km": 0.4,
+          "vis_base_km": 0.4,
+          "fog_top_score": 82,
+          "fog_base_score": 82,
+          "fog_top_code": "milk"
+        },
+        {
+          "hour": "17:00",
+          "hour_num": 17,
+          "icon": "💨",
+          "temp_top": -6.0,
+          "temp_base": -3.8,
+          "snow_cm": 0.1,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 52,
+          "vis_top_km": 1.9,
+          "vis_base_km": 1.9,
+          "fog_top_score": 42,
+          "fog_base_score": 42,
+          "fog_top_code": "haze"
+        }
+      ]
     },
     {
       "date": "2026-12-30",
@@ -500,7 +1578,7 @@
         "cloud_base_m": 1488,
         "cloud_base_text": "Межа хмари ≈ 1488 м",
         "summary": "Глухе молоко по всій горі (і низ, і верх)",
-        "lens_advice": "Обов'язково світла/жовта/прозора лінза + катайте вздовж лісу для орієнтирів",
+        "lens_advice": "Світла / жовта / прозора лінза (S0–S1) + тримайтесь лісу",
         "cam_top_milk": false,
         "cam_base_milk": false
       },
@@ -532,12 +1610,197 @@
         "max_gust_48h_top_kmh": 67.7,
         "freezing_level_m": 1090
       },
+      "sectors": [
+        {
+          "id": "forest",
+          "emoji": "🌲",
+          "name": "Оаза / Журавель",
+          "elevation": "1350–1450 м · ліс",
+          "status": "bad",
+          "label": "Мало снігу",
+          "note": "База ~17 см — бережіть ковзяк, місцями трава/земля."
+        },
+        {
+          "id": "pistes",
+          "emoji": "🎿",
+          "name": "Чайка / Вершина",
+          "elevation": "1440–1620 м · траси",
+          "status": "bad",
+          "label": "Тонкий покрив",
+          "note": "Снігу ~17 см — на перегинах можливі лисини й каміння."
+        },
+        {
+          "id": "ridge",
+          "emoji": "⛰️",
+          "name": "Стіг / Жандарм",
+          "elevation": "1620–1700 м · фрірайд",
+          "status": "bad",
+          "label": "Рано для верху",
+          "note": "База ~17 см — хребет видутий, стирчить чорничник і каміння."
+        }
+      ],
+      "rider_tips": {
+        "snowboard": "Для дошки ризиковано — тонка база, легко зловити камінь або корінь; краще перечекати снігопад.",
+        "ski": "Для лиж база теж занадто тонка — високий ризик подряпати ковзяк на перегинах."
+      },
       "tips": [
         "База снігу ще тонка (~17 см внизу / ~17 см зверху) — високий ризик каміння й чорничника, беріть «не шкода» спорядження і тримайтесь основних трас.",
         "Сильне молоко по всій горі — тримайтеся вішок/лінії лісу, обов'язково світлу маску.",
         "Сильний вітер на верху (75 км/год) — бугель на Жандарм/Стіг може стояти або здувати, краще захищені лісові схили."
       ],
-      "is_today": false
+      "is_today": false,
+      "hourly_strip": [
+        {
+          "hour": "08:00",
+          "hour_num": 8,
+          "icon": "🌫️",
+          "temp_top": -6.1,
+          "temp_base": -3.8,
+          "snow_cm": 0.0,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 55,
+          "vis_top_km": 0.3,
+          "vis_base_km": 0.3,
+          "fog_top_score": 82,
+          "fog_base_score": 82,
+          "fog_top_code": "milk"
+        },
+        {
+          "hour": "09:00",
+          "hour_num": 9,
+          "icon": "🌫️",
+          "temp_top": -5.9,
+          "temp_base": -3.7,
+          "snow_cm": 0.0,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 68,
+          "vis_top_km": 0.3,
+          "vis_base_km": 0.3,
+          "fog_top_score": 95,
+          "fog_base_score": 95,
+          "fog_top_code": "milk"
+        },
+        {
+          "hour": "10:00",
+          "hour_num": 10,
+          "icon": "🌫️",
+          "temp_top": -5.7,
+          "temp_base": -3.4,
+          "snow_cm": 0.0,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 68,
+          "vis_top_km": 0.2,
+          "vis_base_km": 0.2,
+          "fog_top_score": 95,
+          "fog_base_score": 95,
+          "fog_top_code": "milk"
+        },
+        {
+          "hour": "11:00",
+          "hour_num": 11,
+          "icon": "🌫️",
+          "temp_top": -5.4,
+          "temp_base": -3.2,
+          "snow_cm": 0.0,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 68,
+          "vis_top_km": 0.1,
+          "vis_base_km": 0.1,
+          "fog_top_score": 95,
+          "fog_base_score": 95,
+          "fog_top_code": "milk"
+        },
+        {
+          "hour": "12:00",
+          "hour_num": 12,
+          "icon": "🌫️",
+          "temp_top": -5.1,
+          "temp_base": -2.9,
+          "snow_cm": 0.1,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 70,
+          "vis_top_km": 0.2,
+          "vis_base_km": 0.2,
+          "fog_top_score": 95,
+          "fog_base_score": 95,
+          "fog_top_code": "milk"
+        },
+        {
+          "hour": "13:00",
+          "hour_num": 13,
+          "icon": "🌫️",
+          "temp_top": -4.8,
+          "temp_base": -2.6,
+          "snow_cm": 0.1,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 70,
+          "vis_top_km": 0.2,
+          "vis_base_km": 0.2,
+          "fog_top_score": 95,
+          "fog_base_score": 95,
+          "fog_top_code": "milk"
+        },
+        {
+          "hour": "14:00",
+          "hour_num": 14,
+          "icon": "🌫️",
+          "temp_top": -4.6,
+          "temp_base": -2.3,
+          "snow_cm": 0.1,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 70,
+          "vis_top_km": 0.2,
+          "vis_base_km": 0.2,
+          "fog_top_score": 95,
+          "fog_base_score": 95,
+          "fog_top_code": "milk"
+        },
+        {
+          "hour": "15:00",
+          "hour_num": 15,
+          "icon": "🌫️",
+          "temp_top": -4.5,
+          "temp_base": -2.2,
+          "snow_cm": 0.1,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 75,
+          "vis_top_km": 0.3,
+          "vis_base_km": 0.3,
+          "fog_top_score": 95,
+          "fog_base_score": 95,
+          "fog_top_code": "milk"
+        },
+        {
+          "hour": "16:00",
+          "hour_num": 16,
+          "icon": "🌫️",
+          "temp_top": -4.5,
+          "temp_base": -2.2,
+          "snow_cm": 0.1,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 75,
+          "vis_top_km": 0.3,
+          "vis_base_km": 0.3,
+          "fog_top_score": 95,
+          "fog_base_score": 95,
+          "fog_top_code": "milk"
+        },
+        {
+          "hour": "17:00",
+          "hour_num": 17,
+          "icon": "🌫️",
+          "temp_top": -4.4,
+          "temp_base": -2.1,
+          "snow_cm": 0.1,
+          "rain_mm": 0.0,
+          "gust_top_kmh": 75,
+          "vis_top_km": 0.3,
+          "vis_base_km": 0.3,
+          "fog_top_score": 82,
+          "fog_base_score": 82,
+          "fog_top_code": "milk"
+        }
+      ]
     }
   ],
   "best_day": {
@@ -564,6 +1827,7 @@
     {
       "time": "2026-12-19T00:00",
       "label": "19.12 00:00",
+      "short_label": "19.12",
       "is_past": true,
       "temp_base": 2.8,
       "temp_top": 0.6,
@@ -577,6 +1841,7 @@
     {
       "time": "2026-12-19T03:00",
       "label": "19.12 03:00",
+      "short_label": "19.12",
       "is_past": true,
       "temp_base": 2.2,
       "temp_top": -0.1,
@@ -590,6 +1855,7 @@
     {
       "time": "2026-12-19T06:00",
       "label": "19.12 06:00",
+      "short_label": "19.12",
       "is_past": true,
       "temp_base": 1.7,
       "temp_top": -0.5,
@@ -603,6 +1869,7 @@
     {
       "time": "2026-12-19T09:00",
       "label": "19.12 09:00",
+      "short_label": "19.12",
       "is_past": true,
       "temp_base": 2.0,
       "temp_top": -0.3,
@@ -616,6 +1883,7 @@
     {
       "time": "2026-12-19T12:00",
       "label": "19.12 12:00",
+      "short_label": "19.12",
       "is_past": true,
       "temp_base": 3.0,
       "temp_top": 0.8,
@@ -629,6 +1897,7 @@
     {
       "time": "2026-12-19T15:00",
       "label": "19.12 15:00",
+      "short_label": "19.12",
       "is_past": true,
       "temp_base": 3.3,
       "temp_top": 1.0,
@@ -642,6 +1911,7 @@
     {
       "time": "2026-12-19T18:00",
       "label": "19.12 18:00",
+      "short_label": "19.12",
       "is_past": true,
       "temp_base": 3.0,
       "temp_top": 0.7,
@@ -655,6 +1925,7 @@
     {
       "time": "2026-12-19T21:00",
       "label": "19.12 21:00",
+      "short_label": "19.12",
       "is_past": true,
       "temp_base": 3.0,
       "temp_top": 0.7,
@@ -668,6 +1939,7 @@
     {
       "time": "2026-12-20T00:00",
       "label": "20.12 00:00",
+      "short_label": "20.12",
       "is_past": true,
       "temp_base": 3.1,
       "temp_top": 0.8,
@@ -681,6 +1953,7 @@
     {
       "time": "2026-12-20T03:00",
       "label": "20.12 03:00",
+      "short_label": "20.12",
       "is_past": true,
       "temp_base": 2.4,
       "temp_top": 0.1,
@@ -694,6 +1967,7 @@
     {
       "time": "2026-12-20T06:00",
       "label": "20.12 06:00",
+      "short_label": "20.12",
       "is_past": true,
       "temp_base": 2.9,
       "temp_top": 0.6,
@@ -707,6 +1981,7 @@
     {
       "time": "2026-12-20T09:00",
       "label": "20.12 09:00",
+      "short_label": "20.12",
       "is_past": true,
       "temp_base": 2.8,
       "temp_top": 0.6,
@@ -720,6 +1995,7 @@
     {
       "time": "2026-12-20T12:00",
       "label": "20.12 12:00",
+      "short_label": "20.12",
       "is_past": true,
       "temp_base": 4.2,
       "temp_top": 2.0,
@@ -733,6 +2009,7 @@
     {
       "time": "2026-12-20T15:00",
       "label": "20.12 15:00",
+      "short_label": "20.12",
       "is_past": true,
       "temp_base": 5.0,
       "temp_top": 2.7,
@@ -746,6 +2023,7 @@
     {
       "time": "2026-12-20T18:00",
       "label": "20.12 18:00",
+      "short_label": "20.12",
       "is_past": true,
       "temp_base": 5.0,
       "temp_top": 2.8,
@@ -759,6 +2037,7 @@
     {
       "time": "2026-12-20T21:00",
       "label": "20.12 21:00",
+      "short_label": "20.12",
       "is_past": true,
       "temp_base": 5.3,
       "temp_top": 3.1,
@@ -772,6 +2051,7 @@
     {
       "time": "2026-12-21T00:00",
       "label": "21.12 00:00",
+      "short_label": "21.12",
       "is_past": true,
       "temp_base": 5.0,
       "temp_top": 2.7,
@@ -785,6 +2065,7 @@
     {
       "time": "2026-12-21T03:00",
       "label": "21.12 03:00",
+      "short_label": "21.12",
       "is_past": true,
       "temp_base": 4.7,
       "temp_top": 2.5,
@@ -798,6 +2079,7 @@
     {
       "time": "2026-12-21T06:00",
       "label": "21.12 06:00",
+      "short_label": "21.12",
       "is_past": true,
       "temp_base": 4.1,
       "temp_top": 1.8,
@@ -811,6 +2093,7 @@
     {
       "time": "2026-12-21T09:00",
       "label": "21.12 09:00",
+      "short_label": "21.12",
       "is_past": true,
       "temp_base": 4.3,
       "temp_top": 2.0,
@@ -824,6 +2107,7 @@
     {
       "time": "2026-12-21T12:00",
       "label": "21.12 12:00",
+      "short_label": "21.12",
       "is_past": true,
       "temp_base": 6.0,
       "temp_top": 3.7,
@@ -837,6 +2121,7 @@
     {
       "time": "2026-12-21T15:00",
       "label": "21.12 15:00",
+      "short_label": "21.12",
       "is_past": true,
       "temp_base": 5.4,
       "temp_top": 3.1,
@@ -850,6 +2135,7 @@
     {
       "time": "2026-12-21T18:00",
       "label": "21.12 18:00",
+      "short_label": "21.12",
       "is_past": true,
       "temp_base": 3.8,
       "temp_top": 1.6,
@@ -863,6 +2149,7 @@
     {
       "time": "2026-12-21T21:00",
       "label": "21.12 21:00",
+      "short_label": "21.12",
       "is_past": true,
       "temp_base": 3.1,
       "temp_top": 0.8,
@@ -876,6 +2163,7 @@
     {
       "time": "2026-12-22T00:00",
       "label": "22.12 00:00",
+      "short_label": "22.12",
       "is_past": true,
       "temp_base": 3.4,
       "temp_top": 1.2,
@@ -889,6 +2177,7 @@
     {
       "time": "2026-12-22T03:00",
       "label": "22.12 03:00",
+      "short_label": "22.12",
       "is_past": true,
       "temp_base": 1.9,
       "temp_top": -0.4,
@@ -902,6 +2191,7 @@
     {
       "time": "2026-12-22T06:00",
       "label": "22.12 06:00",
+      "short_label": "22.12",
       "is_past": true,
       "temp_base": 2.4,
       "temp_top": 0.2,
@@ -915,6 +2205,7 @@
     {
       "time": "2026-12-22T09:00",
       "label": "22.12 09:00",
+      "short_label": "22.12",
       "is_past": true,
       "temp_base": 2.1,
       "temp_top": -0.1,
@@ -928,6 +2219,7 @@
     {
       "time": "2026-12-22T12:00",
       "label": "22.12 12:00",
+      "short_label": "22.12",
       "is_past": true,
       "temp_base": 3.7,
       "temp_top": 1.5,
@@ -941,6 +2233,7 @@
     {
       "time": "2026-12-22T15:00",
       "label": "22.12 15:00",
+      "short_label": "22.12",
       "is_past": true,
       "temp_base": 3.7,
       "temp_top": 1.5,
@@ -954,6 +2247,7 @@
     {
       "time": "2026-12-22T18:00",
       "label": "22.12 18:00",
+      "short_label": "22.12",
       "is_past": true,
       "temp_base": 1.8,
       "temp_top": -0.4,
@@ -967,6 +2261,7 @@
     {
       "time": "2026-12-22T21:00",
       "label": "22.12 21:00",
+      "short_label": "22.12",
       "is_past": true,
       "temp_base": 1.6,
       "temp_top": -0.6,
@@ -980,6 +2275,7 @@
     {
       "time": "2026-12-23T00:00",
       "label": "23.12 00:00",
+      "short_label": "23.12",
       "is_past": true,
       "temp_base": 1.6,
       "temp_top": -0.7,
@@ -993,6 +2289,7 @@
     {
       "time": "2026-12-23T03:00",
       "label": "23.12 03:00",
+      "short_label": "23.12",
       "is_past": true,
       "temp_base": 1.4,
       "temp_top": -0.8,
@@ -1006,6 +2303,7 @@
     {
       "time": "2026-12-23T06:00",
       "label": "23.12 06:00",
+      "short_label": "23.12",
       "is_past": true,
       "temp_base": 1.4,
       "temp_top": -0.9,
@@ -1019,6 +2317,7 @@
     {
       "time": "2026-12-23T09:00",
       "label": "23.12 09:00",
+      "short_label": "23.12",
       "is_past": true,
       "temp_base": 1.0,
       "temp_top": -1.3,
@@ -1032,6 +2331,7 @@
     {
       "time": "2026-12-23T12:00",
       "label": "23.12 12:00",
+      "short_label": "23.12",
       "is_past": true,
       "temp_base": 1.0,
       "temp_top": -1.3,
@@ -1045,6 +2345,7 @@
     {
       "time": "2026-12-23T15:00",
       "label": "23.12 15:00",
+      "short_label": "23.12",
       "is_past": true,
       "temp_base": 0.8,
       "temp_top": -1.5,
@@ -1058,6 +2359,7 @@
     {
       "time": "2026-12-23T18:00",
       "label": "23.12 18:00",
+      "short_label": "23.12",
       "is_past": true,
       "temp_base": 0.5,
       "temp_top": -1.7,
@@ -1071,6 +2373,7 @@
     {
       "time": "2026-12-23T21:00",
       "label": "23.12 21:00",
+      "short_label": "23.12",
       "is_past": true,
       "temp_base": -0.2,
       "temp_top": -2.4,
@@ -1084,6 +2387,7 @@
     {
       "time": "2026-12-24T00:00",
       "label": "24.12 00:00",
+      "short_label": "24.12",
       "is_past": true,
       "temp_base": -0.6,
       "temp_top": -2.9,
@@ -1097,6 +2401,7 @@
     {
       "time": "2026-12-24T03:00",
       "label": "24.12 03:00",
+      "short_label": "24.12",
       "is_past": true,
       "temp_base": -0.7,
       "temp_top": -3.0,
@@ -1110,6 +2415,7 @@
     {
       "time": "2026-12-24T06:00",
       "label": "24.12 06:00",
+      "short_label": "24.12",
       "is_past": true,
       "temp_base": -1.1,
       "temp_top": -3.4,
@@ -1123,6 +2429,7 @@
     {
       "time": "2026-12-24T09:00",
       "label": "24.12 09:00",
+      "short_label": "24.12",
       "is_past": true,
       "temp_base": -1.2,
       "temp_top": -3.5,
@@ -1136,6 +2443,7 @@
     {
       "time": "2026-12-24T12:00",
       "label": "24.12 12:00",
+      "short_label": "24.12",
       "is_past": true,
       "temp_base": -0.9,
       "temp_top": -3.1,
@@ -1149,6 +2457,7 @@
     {
       "time": "2026-12-24T15:00",
       "label": "24.12 15:00",
+      "short_label": "24.12",
       "is_past": true,
       "temp_base": -1.0,
       "temp_top": -3.3,
@@ -1162,6 +2471,7 @@
     {
       "time": "2026-12-24T18:00",
       "label": "24.12 18:00",
+      "short_label": "24.12",
       "is_past": true,
       "temp_base": -1.9,
       "temp_top": -4.1,
@@ -1175,6 +2485,7 @@
     {
       "time": "2026-12-24T21:00",
       "label": "24.12 21:00",
+      "short_label": "24.12",
       "is_past": true,
       "temp_base": -2.2,
       "temp_top": -4.4,
@@ -1188,6 +2499,7 @@
     {
       "time": "2026-12-25T00:00",
       "label": "25.12 00:00",
+      "short_label": "25.12",
       "is_past": true,
       "temp_base": -2.6,
       "temp_top": -4.9,
@@ -1201,6 +2513,7 @@
     {
       "time": "2026-12-25T03:00",
       "label": "25.12 03:00",
+      "short_label": "25.12",
       "is_past": true,
       "temp_base": -3.0,
       "temp_top": -5.3,
@@ -1214,6 +2527,7 @@
     {
       "time": "2026-12-25T06:00",
       "label": "25.12 06:00",
+      "short_label": "25.12",
       "is_past": true,
       "temp_base": -3.8,
       "temp_top": -6.0,
@@ -1227,6 +2541,7 @@
     {
       "time": "2026-12-25T09:00",
       "label": "25.12 09:00",
+      "short_label": "25.12",
       "is_past": true,
       "temp_base": -4.7,
       "temp_top": -7.0,
@@ -1240,6 +2555,7 @@
     {
       "time": "2026-12-25T12:00",
       "label": "25.12 12:00",
+      "short_label": "25.12",
       "is_past": true,
       "temp_base": -2.2,
       "temp_top": -4.5,
@@ -1253,6 +2569,7 @@
     {
       "time": "2026-12-25T15:00",
       "label": "25.12 15:00",
+      "short_label": "25.12",
       "is_past": true,
       "temp_base": -2.0,
       "temp_top": -4.3,
@@ -1266,6 +2583,7 @@
     {
       "time": "2026-12-25T18:00",
       "label": "25.12 18:00",
+      "short_label": "25.12",
       "is_past": true,
       "temp_base": -2.8,
       "temp_top": -5.0,
@@ -1279,6 +2597,7 @@
     {
       "time": "2026-12-25T21:00",
       "label": "25.12 21:00",
+      "short_label": "25.12",
       "is_past": true,
       "temp_base": -3.3,
       "temp_top": -5.5,
@@ -1292,6 +2611,7 @@
     {
       "time": "2026-12-26T00:00",
       "label": "26.12 00:00",
+      "short_label": "26.12",
       "is_past": true,
       "temp_base": -3.4,
       "temp_top": -5.6,
@@ -1305,6 +2625,7 @@
     {
       "time": "2026-12-26T03:00",
       "label": "26.12 03:00",
+      "short_label": "26.12",
       "is_past": true,
       "temp_base": -2.8,
       "temp_top": -5.1,
@@ -1318,6 +2639,7 @@
     {
       "time": "2026-12-26T06:00",
       "label": "26.12 06:00",
+      "short_label": "26.12",
       "is_past": true,
       "temp_base": -2.2,
       "temp_top": -4.5,
@@ -1331,6 +2653,7 @@
     {
       "time": "2026-12-26T09:00",
       "label": "26.12 09:00",
+      "short_label": "26.12",
       "is_past": true,
       "temp_base": -2.1,
       "temp_top": -4.4,
@@ -1344,6 +2667,7 @@
     {
       "time": "2026-12-26T12:00",
       "label": "26.12 12:00",
+      "short_label": "26.12",
       "is_past": true,
       "temp_base": -1.4,
       "temp_top": -3.7,
@@ -1357,6 +2681,7 @@
     {
       "time": "2026-12-26T15:00",
       "label": "26.12 15:00",
+      "short_label": "26.12",
       "is_past": false,
       "temp_base": -1.5,
       "temp_top": -3.8,
@@ -1370,6 +2695,7 @@
     {
       "time": "2026-12-26T18:00",
       "label": "26.12 18:00",
+      "short_label": "26.12",
       "is_past": false,
       "temp_base": -2.0,
       "temp_top": -4.3,
@@ -1383,6 +2709,7 @@
     {
       "time": "2026-12-26T21:00",
       "label": "26.12 21:00",
+      "short_label": "26.12",
       "is_past": false,
       "temp_base": -2.4,
       "temp_top": -4.6,
@@ -1396,6 +2723,7 @@
     {
       "time": "2026-12-27T00:00",
       "label": "27.12 00:00",
+      "short_label": "27.12",
       "is_past": false,
       "temp_base": -3.1,
       "temp_top": -5.3,
@@ -1409,6 +2737,7 @@
     {
       "time": "2026-12-27T03:00",
       "label": "27.12 03:00",
+      "short_label": "27.12",
       "is_past": false,
       "temp_base": -4.4,
       "temp_top": -6.6,
@@ -1422,6 +2751,7 @@
     {
       "time": "2026-12-27T06:00",
       "label": "27.12 06:00",
+      "short_label": "27.12",
       "is_past": false,
       "temp_base": -4.9,
       "temp_top": -7.1,
@@ -1435,6 +2765,7 @@
     {
       "time": "2026-12-27T09:00",
       "label": "27.12 09:00",
+      "short_label": "27.12",
       "is_past": false,
       "temp_base": -4.2,
       "temp_top": -6.4,
@@ -1448,6 +2779,7 @@
     {
       "time": "2026-12-27T12:00",
       "label": "27.12 12:00",
+      "short_label": "27.12",
       "is_past": false,
       "temp_base": -0.4,
       "temp_top": -2.7,
@@ -1461,6 +2793,7 @@
     {
       "time": "2026-12-27T15:00",
       "label": "27.12 15:00",
+      "short_label": "27.12",
       "is_past": false,
       "temp_base": -1.4,
       "temp_top": -3.7,
@@ -1474,6 +2807,7 @@
     {
       "time": "2026-12-27T18:00",
       "label": "27.12 18:00",
+      "short_label": "27.12",
       "is_past": false,
       "temp_base": -3.4,
       "temp_top": -5.6,
@@ -1487,6 +2821,7 @@
     {
       "time": "2026-12-27T21:00",
       "label": "27.12 21:00",
+      "short_label": "27.12",
       "is_past": false,
       "temp_base": -4.0,
       "temp_top": -6.2,
@@ -1500,6 +2835,7 @@
     {
       "time": "2026-12-28T00:00",
       "label": "28.12 00:00",
+      "short_label": "28.12",
       "is_past": false,
       "temp_base": -4.7,
       "temp_top": -6.9,
@@ -1513,6 +2849,7 @@
     {
       "time": "2026-12-28T03:00",
       "label": "28.12 03:00",
+      "short_label": "28.12",
       "is_past": false,
       "temp_base": -4.8,
       "temp_top": -7.0,
@@ -1526,6 +2863,7 @@
     {
       "time": "2026-12-28T06:00",
       "label": "28.12 06:00",
+      "short_label": "28.12",
       "is_past": false,
       "temp_base": -4.6,
       "temp_top": -6.8,
@@ -1539,6 +2877,7 @@
     {
       "time": "2026-12-28T09:00",
       "label": "28.12 09:00",
+      "short_label": "28.12",
       "is_past": false,
       "temp_base": -4.9,
       "temp_top": -7.1,
@@ -1552,6 +2891,7 @@
     {
       "time": "2026-12-28T12:00",
       "label": "28.12 12:00",
+      "short_label": "28.12",
       "is_past": false,
       "temp_base": -4.4,
       "temp_top": -6.7,
@@ -1565,6 +2905,7 @@
     {
       "time": "2026-12-28T15:00",
       "label": "28.12 15:00",
+      "short_label": "28.12",
       "is_past": false,
       "temp_base": -4.7,
       "temp_top": -7.0,
@@ -1578,6 +2919,7 @@
     {
       "time": "2026-12-28T18:00",
       "label": "28.12 18:00",
+      "short_label": "28.12",
       "is_past": false,
       "temp_base": -5.2,
       "temp_top": -7.5,
@@ -1591,6 +2933,7 @@
     {
       "time": "2026-12-28T21:00",
       "label": "28.12 21:00",
+      "short_label": "28.12",
       "is_past": false,
       "temp_base": -4.7,
       "temp_top": -7.0,
@@ -1604,6 +2947,7 @@
     {
       "time": "2026-12-29T00:00",
       "label": "29.12 00:00",
+      "short_label": "29.12",
       "is_past": false,
       "temp_base": -4.5,
       "temp_top": -6.7,
@@ -1617,6 +2961,7 @@
     {
       "time": "2026-12-29T03:00",
       "label": "29.12 03:00",
+      "short_label": "29.12",
       "is_past": false,
       "temp_base": -4.3,
       "temp_top": -6.5,
@@ -1630,6 +2975,7 @@
     {
       "time": "2026-12-29T06:00",
       "label": "29.12 06:00",
+      "short_label": "29.12",
       "is_past": false,
       "temp_base": -3.8,
       "temp_top": -6.1,
@@ -1643,6 +2989,7 @@
     {
       "time": "2026-12-29T09:00",
       "label": "29.12 09:00",
+      "short_label": "29.12",
       "is_past": false,
       "temp_base": -4.0,
       "temp_top": -6.2,
@@ -1656,6 +3003,7 @@
     {
       "time": "2026-12-29T12:00",
       "label": "29.12 12:00",
+      "short_label": "29.12",
       "is_past": false,
       "temp_base": -3.1,
       "temp_top": -5.4,
@@ -1669,6 +3017,7 @@
     {
       "time": "2026-12-29T15:00",
       "label": "29.12 15:00",
+      "short_label": "29.12",
       "is_past": false,
       "temp_base": -3.3,
       "temp_top": -5.5,
@@ -1682,6 +3031,7 @@
     {
       "time": "2026-12-29T18:00",
       "label": "29.12 18:00",
+      "short_label": "29.12",
       "is_past": false,
       "temp_base": -3.8,
       "temp_top": -6.1,
@@ -1695,6 +3045,7 @@
     {
       "time": "2026-12-29T21:00",
       "label": "29.12 21:00",
+      "short_label": "29.12",
       "is_past": false,
       "temp_base": -3.7,
       "temp_top": -6.0,
@@ -1708,6 +3059,7 @@
     {
       "time": "2026-12-30T00:00",
       "label": "30.12 00:00",
+      "short_label": "30.12",
       "is_past": false,
       "temp_base": -3.8,
       "temp_top": -6.1,
@@ -1721,6 +3073,7 @@
     {
       "time": "2026-12-30T03:00",
       "label": "30.12 03:00",
+      "short_label": "30.12",
       "is_past": false,
       "temp_base": -3.7,
       "temp_top": -6.0,
@@ -1734,6 +3087,7 @@
     {
       "time": "2026-12-30T06:00",
       "label": "30.12 06:00",
+      "short_label": "30.12",
       "is_past": false,
       "temp_base": -3.5,
       "temp_top": -5.8,
@@ -1747,6 +3101,7 @@
     {
       "time": "2026-12-30T09:00",
       "label": "30.12 09:00",
+      "short_label": "30.12",
       "is_past": false,
       "temp_base": -3.7,
       "temp_top": -5.9,
@@ -1760,6 +3115,7 @@
     {
       "time": "2026-12-30T12:00",
       "label": "30.12 12:00",
+      "short_label": "30.12",
       "is_past": false,
       "temp_base": -2.9,
       "temp_top": -5.1,
@@ -1773,6 +3129,7 @@
     {
       "time": "2026-12-30T15:00",
       "label": "30.12 15:00",
+      "short_label": "30.12",
       "is_past": false,
       "temp_base": -2.2,
       "temp_top": -4.5,
@@ -1786,6 +3143,7 @@
     {
       "time": "2026-12-30T18:00",
       "label": "30.12 18:00",
+      "short_label": "30.12",
       "is_past": false,
       "temp_base": -1.8,
       "temp_top": -4.0,
@@ -1799,6 +3157,7 @@
     {
       "time": "2026-12-30T21:00",
       "label": "30.12 21:00",
+      "short_label": "30.12",
       "is_past": false,
       "temp_base": -0.8,
       "temp_top": -3.0,
@@ -1810,6 +3169,7 @@
       "vis_base_km": 0.98
     }
   ],
+  "now_timeline_idx": 60,
   "webcams": [
     {
       "id": "044",
@@ -1822,7 +3182,7 @@
       "ok": true,
       "local_path": "cams/zhandarm.jpg",
       "size_bytes": 52475,
-      "fetched_at": "2026-12-26T12:13:18+02:00",
+      "fetched_at": "2026-12-26T12:23:05+02:00",
       "width": 720,
       "height": 405,
       "mean_luma": 141.4,
@@ -1843,7 +3203,7 @@
       "ok": true,
       "local_path": "cams/chaika_top.jpg",
       "size_bytes": 48726,
-      "fetched_at": "2026-12-26T12:13:18+02:00",
+      "fetched_at": "2026-12-26T12:23:05+02:00",
       "width": 720,
       "height": 405,
       "mean_luma": 125.4,
@@ -1864,7 +3224,7 @@
       "ok": true,
       "local_path": "cams/vershyna.jpg",
       "size_bytes": 67896,
-      "fetched_at": "2026-12-26T12:13:18+02:00",
+      "fetched_at": "2026-12-26T12:23:05+02:00",
       "width": 720,
       "height": 405,
       "mean_luma": 114.7,
@@ -1884,13 +3244,13 @@
       "page": "https://snih.info/uk/drahobrat/32",
       "ok": true,
       "local_path": "cams/chaika_base.jpg",
-      "size_bytes": 46663,
-      "fetched_at": "2026-12-26T12:13:18+02:00",
+      "size_bytes": 49973,
+      "fetched_at": "2026-12-26T12:23:05+02:00",
       "width": 720,
       "height": 405,
-      "mean_luma": 174.1,
-      "std_luma": 56.6,
-      "edge_mean": 32.5,
+      "mean_luma": 166.0,
+      "std_luma": 55.9,
+      "edge_mean": 34.5,
       "visual_status": "clear",
       "visual_label": "Є видимість",
       "whiteout_likely": false
@@ -1906,7 +3266,7 @@
       "ok": true,
       "local_path": "cams/oaza.jpg",
       "size_bytes": 38594,
-      "fetched_at": "2026-12-26T12:13:18+02:00",
+      "fetched_at": "2026-12-26T12:23:05+02:00",
       "width": 720,
       "height": 405,
       "mean_luma": 151.3,
@@ -1927,7 +3287,7 @@
       "ok": true,
       "local_path": "cams/zhuravel.jpg",
       "size_bytes": 50771,
-      "fetched_at": "2026-12-26T12:13:18+02:00",
+      "fetched_at": "2026-12-26T12:23:05+02:00",
       "width": 720,
       "height": 405,
       "mean_luma": 144.0,

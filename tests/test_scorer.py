@@ -133,3 +133,17 @@ def test_high_wind_scour_raises_crust_risk():
     res = evaluate_moment(base, top, idx)
     assert res["ice"]["score"] >= 40
     assert any("вітер" in tip.lower() for tip in res["tips"])
+
+
+def test_sectors_and_rider_tips_generated():
+    idx = 180
+    base = _make_series(temp=-3.0, depth_cm=65.0, vis_m=9000.0, cloud_low=30.0)
+    top = _make_series(temp=-6.0, depth_cm=85.0, vis_m=300.0, rh=98.0, dew_spread=0.3, cloud_low=99.0, wmo=45)
+
+    res = evaluate_moment(base, top, idx)
+    assert len(res["sectors"]) == 3
+    by_id = {s["id"]: s for s in res["sectors"]}
+    assert by_id["forest"]["status"] == "good"
+    assert by_id["ridge"]["status"] == "bad"
+    assert "snowboard" in res["rider_tips"] and "ski" in res["rider_tips"]
+
