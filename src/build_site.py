@@ -130,7 +130,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html { scroll-behavior: smooth; }
+    html { scroll-behavior: smooth; width: 100%; max-width: 100%; overflow-x: clip; }
     body {
       font-family: var(--font-ui);
       background:
@@ -139,8 +139,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         linear-gradient(180deg, #091224 0%, var(--bg) 45%, #050a14 100%);
       color: var(--text);
       line-height: 1.48;
+      width: 100%;
+      max-width: 100%;
       min-height: 100vh;
-      overflow-x: hidden;
+      overflow-x: clip;
       padding-bottom: calc(84px + var(--safe-bottom));
     }
 
@@ -220,13 +222,16 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     .wrap {
       position: relative;
       z-index: 1;
+      width: 100%;
       max-width: 1120px;
       margin: 0 auto;
       padding: 14px 12px 18px;
       display: flex;
       flex-direction: column;
       gap: 16px;
+      min-width: 0;
     }
+    .wrap > * { min-width: 0; max-width: 100%; }
 
     /* Glass Card */
     .card {
@@ -238,6 +243,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       border-radius: var(--radius);
       padding: 16px;
       box-shadow: 0 12px 34px rgba(2, 6, 23, 0.42);
+      min-width: 0;
+      max-width: 100%;
     }
 
     .sec-head {
@@ -294,8 +301,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       position: relative;
       overflow: hidden;
     }
-    .hero-left { display: flex; flex-direction: column; gap: 13px; }
-    .hero-status-row { display: flex; align-items: center; gap: 14px; }
+    .hero-left { display: flex; flex-direction: column; gap: 13px; min-width: 0; }
+    .hero-status-row { display: flex; align-items: center; gap: 14px; min-width: 0; }
     .big-gauge { position: relative; width: 88px; height: 88px; flex-shrink: 0; }
     .big-gauge svg { width: 88px; height: 88px; transform: rotate(-90deg); }
     .big-gauge .g-val {
@@ -342,6 +349,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       border-radius: 18px;
       padding: 12px 12px 10px;
       display: flex; flex-direction: column; gap: 6px;
+      min-width: 0; max-width: 100%; overflow: hidden;
     }
     .mtn-head {
       display: flex; justify-content: space-between; align-items: center;
@@ -674,12 +682,21 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       .day-tile { min-width: 146px; scroll-snap-align: start; flex-shrink: 0; }
     }
     @media (max-width: 440px) {
-      .wrap { padding: 10px 10px 16px; gap: 13px; }
-      .card { padding: 14px 13px; border-radius: 18px; }
-      .hero-title { font-size: 1.2rem; }
-      .role-btn { font-size: 0.76rem; padding: 8px 4px; }
-      .chart-wrap { height: 240px; }
+      .topbar { padding: 8px 10px; }
+      .brand-title { font-size: 0.9rem; }
+      .brand-sub { font-size: 0.68rem; }
+      .wrap { padding: 10px 10px 16px; gap: 12px; }
+      .card { padding: 14px 12px; border-radius: 18px; }
+      .hero-card { padding: 14px 12px; border-radius: 20px; }
+      .big-gauge, .big-gauge svg { width: 72px; height: 72px; }
+      .big-gauge .g-num { font-size: 1.32rem; }
+      .hero-title { font-size: 1.12rem; }
+      .hero-rider-tip { font-size: 0.82rem; }
+      .role-btn { font-size: 0.74rem; padding: 8px 4px; gap: 4px; }
+      .chart-wrap { height: 235px; }
+      .icon-btn { padding: 6px 9px; }
       .icon-btn span.lbl { display: none; }
+      .cams-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>

@@ -1,6 +1,6 @@
 {
-  "updated_at_kyiv": "26.12.2026 12:23",
-  "updated_iso_kyiv": "2026-12-26T12:23:05+02:00",
+  "updated_at_kyiv": "26.12.2026 12:24",
+  "updated_iso_kyiv": "2026-12-26T12:24:53+02:00",
   "current_hour_kyiv": 12,
   "current": {
     "date": "2026-12-26",
@@ -9,7 +9,7 @@
     "snow_type": {
       "code": "low_snow",
       "label": "Мало снігу (тонка база)",
-      "emoji": "🪨"
+      "emoji": "⛰️"
     },
     "scores": {
       "overall": 0.5,
@@ -437,7 +437,7 @@
       "snow_type": {
         "code": "low_snow",
         "label": "Мало снігу (тонка база)",
-        "emoji": "🪨"
+        "emoji": "⛰️"
       },
       "scores": {
         "overall": 0.5,
@@ -713,7 +713,7 @@
       "snow_type": {
         "code": "low_snow",
         "label": "Мало снігу (тонка база)",
-        "emoji": "🪨"
+        "emoji": "⛰️"
       },
       "scores": {
         "overall": 0.5,
@@ -987,7 +987,7 @@
       "snow_type": {
         "code": "low_snow",
         "label": "Мало снігу (тонка база)",
-        "emoji": "🪨"
+        "emoji": "⛰️"
       },
       "scores": {
         "overall": 0.5,
@@ -1261,7 +1261,7 @@
       "snow_type": {
         "code": "low_snow",
         "label": "Мало снігу (тонка база)",
-        "emoji": "🪨"
+        "emoji": "⛰️"
       },
       "scores": {
         "overall": 0.8,
@@ -1535,7 +1535,7 @@
       "snow_type": {
         "code": "low_snow",
         "label": "Мало снігу (тонка база)",
-        "emoji": "🪨"
+        "emoji": "⛰️"
       },
       "scores": {
         "overall": 0.6,
@@ -3182,7 +3182,7 @@
       "ok": true,
       "local_path": "cams/zhandarm.jpg",
       "size_bytes": 52475,
-      "fetched_at": "2026-12-26T12:23:05+02:00",
+      "fetched_at": "2026-12-26T12:24:53+02:00",
       "width": 720,
       "height": 405,
       "mean_luma": 141.4,
@@ -3203,7 +3203,7 @@
       "ok": true,
       "local_path": "cams/chaika_top.jpg",
       "size_bytes": 48726,
-      "fetched_at": "2026-12-26T12:23:05+02:00",
+      "fetched_at": "2026-12-26T12:24:53+02:00",
       "width": 720,
       "height": 405,
       "mean_luma": 125.4,
@@ -3224,7 +3224,7 @@
       "ok": true,
       "local_path": "cams/vershyna.jpg",
       "size_bytes": 67896,
-      "fetched_at": "2026-12-26T12:23:05+02:00",
+      "fetched_at": "2026-12-26T12:24:53+02:00",
       "width": 720,
       "height": 405,
       "mean_luma": 114.7,
@@ -3245,7 +3245,7 @@
       "ok": true,
       "local_path": "cams/chaika_base.jpg",
       "size_bytes": 49973,
-      "fetched_at": "2026-12-26T12:23:05+02:00",
+      "fetched_at": "2026-12-26T12:24:53+02:00",
       "width": 720,
       "height": 405,
       "mean_luma": 166.0,
@@ -3266,7 +3266,7 @@
       "ok": true,
       "local_path": "cams/oaza.jpg",
       "size_bytes": 38594,
-      "fetched_at": "2026-12-26T12:23:05+02:00",
+      "fetched_at": "2026-12-26T12:24:53+02:00",
       "width": 720,
       "height": 405,
       "mean_luma": 151.3,
@@ -3287,7 +3287,7 @@
       "ok": true,
       "local_path": "cams/zhuravel.jpg",
       "size_bytes": 50771,
-      "fetched_at": "2026-12-26T12:23:05+02:00",
+      "fetched_at": "2026-12-26T12:24:53+02:00",
       "width": 720,
       "height": 405,
       "mean_luma": 144.0,

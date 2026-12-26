@@ -505,7 +505,7 @@ def evaluate_moment(
     if low_base:
         snow_type_code = "low_snow"
         snow_type_label = "Мало снігу (тонка база)"
-        snow_type_emoji = "🪨"
+        snow_type_emoji = "⛰️"
     elif day_rain_base >= 1.5 or (day_max_temp_base >= 2.0 and day_max_temp_top >= 0.0):
         snow_type_code = "slush"
         snow_type_label = "Мокрий сніг / каша"
