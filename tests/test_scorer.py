@@ -177,3 +177,18 @@ def test_best_day_picks_good_powder_day():
     assert selected["date"] == good_day["date"]
 
 
+def test_per_trail_scoring_differentiates_forest_vs_exposed_freeride():
+    idx = 180
+    base = _make_series(temp=-2.0, depth_cm=30.0, vis_m=8000.0, cloud_low=40.0)
+    top = _make_series(temp=-5.0, depth_cm=32.0, vis_m=350.0, rh=97.0, dew_spread=0.4, cloud_low=98.0, gust_kmh=55.0)
+    res = evaluate_moment(base, top, idx)
+    trails = res["trails"]
+    assert len(trails) >= 35
+    forest_trails = [t for t in trails if t["zone_id"] == "oaza"]
+    freeride_trails = [t for t in trails if t["difficulty"] == "freeride"]
+    assert forest_trails and freeride_trails
+    assert max(t["score"] for t in forest_trails) > min(t["score"] for t in freeride_trails)
+    assert all(t["color_snow"].startswith("#") and t["color_ice"].startswith("#") and t["color_fog"].startswith("#") for t in trails)
+
+
+

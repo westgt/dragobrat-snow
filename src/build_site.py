@@ -394,11 +394,61 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       font-family: var(--font-body) !important;
     }
 
-    /* Top-left Horizontal Zone Chips with right-edge swipe fade */
+    /* Top-left Map Controls: Layer Mode (Snow/Ice/Fog) + Zone Chips */
     .map-hud-tl {
       position: absolute; top: 14px; left: 14px; z-index: 12;
+      display: flex; flex-direction: column; gap: 7px;
       max-width: calc(100% - 74px);
     }
+    .map-mode-bar {
+      display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; width: fit-content;
+      background: var(--glass-strong); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--line);
+    }
+    .mm-btn {
+      border: none; background: transparent; color: var(--text-2);
+      font-size: 11.5px; font-weight: 500; padding: 5px 11px; border-radius: 999px;
+      cursor: pointer; transition: 0.15s ease; white-space: nowrap;
+    }
+    .mm-btn.active { background: var(--text); color: #0D0E0D; font-weight: 600; }
+
+    .map-legend-pill {
+      position: absolute; right: 14px; bottom: 26px; z-index: 12;
+      display: none; align-items: center; gap: 10px;
+      padding: 6px 11px; border-radius: 999px;
+      background: var(--glass-strong); backdrop-filter: blur(18px);
+      border: 1px solid var(--line);
+      font-size: 11px; color: var(--text-2);
+    }
+    .map-legend-pill span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+
+    /* Trail list inside Zone Sheet & Trail Back button */
+    .trails-head {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; color: var(--text-2); font-weight: 600; padding-top: 2px;
+    }
+    .trails-list {
+      display: flex; flex-direction: column; gap: 5px;
+      max-height: 210px; overflow-y: auto; padding-right: 2px;
+    }
+    .trail-row {
+      width: 100%; text-align: left;
+      background: var(--surface-hi); border: 1px solid var(--line);
+      border-radius: 11px; padding: 8px 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      cursor: pointer; transition: border-color 0.14s ease, background 0.14s ease;
+    }
+    .trail-row:hover { border-color: rgba(237,235,229,0.28); background: #232723; }
+    .trail-row-l { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .trail-row-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .trail-row-sub { font-size: 11px; color: var(--text-3); }
+    .trail-row-r { font-size: 11px; font-weight: 600; color: var(--text-2); white-space: nowrap; text-align: right; }
+    .back-zone-btn {
+      display: inline-flex; align-items: center; gap: 5px; width: fit-content;
+      background: none; border: none; padding: 0 0 6px;
+      font-size: 12px; font-weight: 500; color: var(--text-2); cursor: pointer;
+    }
+    .back-zone-btn:hover { color: var(--text); }
     .map-zone-chips {
       display: flex; gap: 6px; overflow-x: auto; padding-right: 28px;
       scrollbar-width: none; -webkit-overflow-scrolling: touch;
@@ -749,6 +799,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       .map-section { height: 84vh; }
       .map-hud-tl { left: 416px; max-width: calc(100% - 490px); }
+      .map-legend-pill { display: inline-flex; }
       .map-zone-chips { -webkit-mask-image: none; mask-image: none; flex-wrap: wrap; padding-right: 0; }
       .sheet {
         left: 18px; top: 18px; bottom: auto; right: auto;
@@ -844,6 +895,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     const STATE = {
       role: localStorage.getItem('drago_role') || 'both',
       selectedSlope: 'stih',
+      selectedTrailId: null,
+      mapColorMode: 'snow', // 'snow' | 'ice' | 'fog'
       sheetExpanded: false,
       mapIs3D: true,
       mapLayer: 'sat', // 'sat' | 'topo'
@@ -981,8 +1034,86 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     /* ============================================================
-       REAL 3D MAPLIBRE GL JS MAP (AWS Terrarium + Esri Sat + OSM)
+       REAL 3D MAPLIBRE GL JS MAP (AWS Terrarium + Esri Sat + Per-Trail OSM)
        ============================================================ */
+    function buildEnrichedGeo(report) {
+      const rawGeo = window.__GEO__ || { lifts: { type: 'FeatureCollection', features: [] }, pistes: { type: 'FeatureCollection', features: [] }, peaks: { type: 'FeatureCollection', features: [] }, zones: { type: 'FeatureCollection', features: [] } };
+      const trailMap = Object.fromEntries((report.current.trails || []).map(t => [t.id, t]));
+      const slopeMap = Object.fromEntries((report.current.slopes || []).map(s => [s.id, s]));
+
+      const pistes = {
+        type: 'FeatureCollection',
+        features: (rawGeo.pistes.features || []).map(f => {
+          const tid = f.properties?.trail_id;
+          const tr = trailMap[tid];
+          return {
+            ...f,
+            properties: {
+              ...f.properties,
+              color_snow: tr ? tr.color_snow : '#E3B15A',
+              color_ice:  tr ? tr.color_ice  : '#E3B15A',
+              color_fog:  tr ? tr.color_fog  : '#BDB7A9',
+              status:     tr ? tr.status     : 'warn',
+              snow_feel:  tr ? tr.snow_feel  : '',
+              score:      tr ? tr.score      : 5.0
+            }
+          };
+        })
+      };
+
+      const zColor = (st) => st === 'good' || st === 'ok' ? '#8DCB8F' : st === 'warn' ? '#E3B15A' : '#E2624B';
+      const zones = {
+        type: 'FeatureCollection',
+        features: (rawGeo.zones?.features || []).map(f => {
+          const zid = f.properties?.zone_id;
+          const sl = slopeMap[zid];
+          return {
+            ...f,
+            properties: {
+              ...f.properties,
+              color_snow: sl ? zColor(sl.status) : '#E3B15A',
+              color_ice:  sl ? (sl.ice_score >= 65 ? '#E2624B' : sl.ice_score >= 42 ? '#E3B15A' : '#8DCB8F') : '#E3B15A',
+              color_fog:  sl ? (sl.fog_score >= 70 ? '#BDB7A9' : sl.fog_score >= 48 ? '#E3B15A' : '#8DCB8F') : '#BDB7A9',
+            }
+          };
+        })
+      };
+
+      return { lifts: rawGeo.lifts, pistes, peaks: rawGeo.peaks, zones };
+    }
+
+    function colorPropForMode(mode) {
+      return mode === 'ice' ? 'color_ice' : mode === 'fog' ? 'color_fog' : 'color_snow';
+    }
+
+    function setMapColorMode(mode) {
+      STATE.mapColorMode = mode;
+      document.querySelectorAll('.mm-btn').forEach(b => b.classList.toggle('active', b.dataset.mm === mode));
+      updateMapLegend();
+      if (!mapInstance) return;
+      const prop = colorPropForMode(mode);
+      if (mapInstance.getLayer('pistes-line')) {
+        mapInstance.setPaintProperty('pistes-line', 'line-color', ['get', prop]);
+        mapInstance.setPaintProperty('pistes-glow', 'line-color', ['get', prop]);
+      }
+      if (mapInstance.getLayer('zones-fill')) {
+        mapInstance.setPaintProperty('zones-fill', 'fill-color', ['get', prop]);
+        mapInstance.setPaintProperty('zones-outline', 'line-color', ['get', prop]);
+      }
+    }
+
+    function updateMapLegend() {
+      const el = document.getElementById('mapLegend');
+      if (!el) return;
+      if (STATE.mapColorMode === 'ice') {
+        el.innerHTML = '<span><i class="dot dot-good"></i>М’яко</span><span><i class="dot dot-warn"></i>Наст</span><span><i class="dot dot-bad"></i>Слизько / лід</span>';
+      } else if (STATE.mapColorMode === 'fog') {
+        el.innerHTML = '<span><i class="dot dot-good"></i>Видно</span><span><i class="dot dot-warn"></i>Димка</span><span><i class="dot dot-fog"></i>Молоко</span>';
+      } else {
+        el.innerHTML = '<span><i class="dot dot-good"></i>Добре</span><span><i class="dot dot-warn"></i>Жорсткий наст</span><span><i class="dot dot-bad"></i>Лід / рано / молоко</span>';
+      }
+    }
+
     function init3DMap() {
       const host = document.getElementById('map3d');
       if (!host || mapInstance || typeof maplibregl === 'undefined') return;
@@ -990,10 +1121,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const r = window.__REPORT__;
       const c = r.current;
       const slopes = c.slopes || [];
-      const geo = window.__GEO__ || { lifts: { type: 'FeatureCollection', features: [] }, pistes: { type: 'FeatureCollection', features: [] }, peaks: { type: 'FeatureCollection', features: [] } };
-
-      // Color pistes by resort condition (subtle alpine status palette)
-      const pisteColor = c.ice.score >= 68 ? '#E2624B' : c.scores.overall >= 6.5 ? '#8DCB8F' : '#E3B15A';
+      const geo = buildEnrichedGeo(r);
 
       const style = {
         version: 8,
@@ -1019,6 +1147,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             encoding: 'terrarium',
             maxzoom: 15
           },
+          'drago-zones':  { type: 'geojson', data: geo.zones },
           'drago-pistes': { type: 'geojson', data: geo.pistes },
           'drago-lifts':  { type: 'geojson', data: geo.lifts },
           'drago-peaks':  { type: 'geojson', data: geo.peaks }
@@ -1042,13 +1171,33 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             paint: { 'raster-brightness-max': 0.85, 'raster-saturation': -0.2 }
           },
           {
+            id: 'zones-fill',
+            type: 'fill',
+            source: 'drago-zones',
+            paint: {
+              'fill-color': ['get', 'color_snow'],
+              'fill-opacity': ['case', ['==', ['get', 'zone_id'], STATE.selectedSlope], 0.22, 0.09]
+            }
+          },
+          {
+            id: 'zones-outline',
+            type: 'line',
+            source: 'drago-zones',
+            paint: {
+              'line-color': ['get', 'color_snow'],
+              'line-width': ['case', ['==', ['get', 'zone_id'], STATE.selectedSlope], 1.8, 0.8],
+              'line-opacity': ['case', ['==', ['get', 'zone_id'], STATE.selectedSlope], 0.65, 0.25],
+              'line-dasharray': [3, 3]
+            }
+          },
+          {
             id: 'pistes-glow',
             type: 'line',
             source: 'drago-pistes',
             paint: {
-              'line-color': pisteColor,
-              'line-width': ['interpolate', ['linear'], ['zoom'], 12, 3, 15, 7],
-              'line-opacity': 0.25,
+              'line-color': ['get', 'color_snow'],
+              'line-width': ['interpolate', ['linear'], ['zoom'], 12, 4, 15, 9],
+              'line-opacity': 0.24,
               'line-blur': 3
             }
           },
@@ -1058,15 +1207,28 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             source: 'drago-pistes',
             layout: { 'line-cap': 'round', 'line-join': 'round' },
             paint: {
-              'line-color': [
-                'match', ['get', 'difficulty'],
-                'freeride', '#CFE1E6',
-                'advanced', '#E2624B',
-                pisteColor
-              ],
-              'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1.6, 15, 3.2],
-              'line-opacity': 0.92
+              'line-color': ['get', 'color_snow'],
+              'line-width': ['interpolate', ['linear'], ['zoom'], 12, 2.0, 15, 3.8],
+              'line-opacity': 0.95
             }
+          },
+          {
+            id: 'piste-selected',
+            type: 'line',
+            source: 'drago-pistes',
+            filter: ['==', ['get', 'trail_id'], '__none__'],
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: {
+              'line-color': '#EDEBE5',
+              'line-width': ['interpolate', ['linear'], ['zoom'], 12, 4.5, 15, 6.5],
+              'line-opacity': 1
+            }
+          },
+          {
+            id: 'pistes-hit',
+            type: 'line',
+            source: 'drago-pistes',
+            paint: { 'line-color': '#ffffff', 'line-width': 22, 'line-opacity': 0.01 }
           },
           {
             id: 'lifts-line',
@@ -1074,9 +1236,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             source: 'drago-lifts',
             paint: {
               'line-color': '#EDEBE5',
-              'line-width': 1.8,
+              'line-width': 1.5,
               'line-dasharray': [2.5, 2.5],
-              'line-opacity': 0.85
+              'line-opacity': 0.72
             }
           }
         ],
@@ -1103,7 +1265,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       });
 
       mapInstance.on('load', () => {
-        // Add real Dragobrat slope interactive pins
         slopes.forEach(s => {
           const el = document.createElement('button');
           el.className = `slope-marker ${s.id === STATE.selectedSlope ? 'active' : ''}`;
@@ -1129,11 +1290,45 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             .setLngLat(pk.geometry.coordinates)
             .addTo(mapInstance);
         });
+
+        // Click any individual ski trail on the 3D map!
+        mapInstance.on('click', 'pistes-hit', (e) => {
+          const f = e.features && e.features[0];
+          if (!f) return;
+          const tid = f.properties.trail_id;
+          if (tid) selectTrail(tid, true);
+        });
+
+        // Click any shaded mountain zone polygon!
+        mapInstance.on('click', 'zones-fill', (e) => {
+          const trailHits = mapInstance.queryRenderedFeatures(e.point, { layers: ['pistes-hit'] });
+          if (trailHits && trailHits.length) return;
+          const f = e.features && e.features[0];
+          if (f && f.properties.zone_id) selectSlope(f.properties.zone_id, true);
+        });
+
+        ['pistes-hit', 'zones-fill'].forEach(lyr => {
+          mapInstance.on('mouseenter', lyr, () => { mapInstance.getCanvas().style.cursor = 'pointer'; });
+          mapInstance.on('mouseleave', lyr, () => { mapInstance.getCanvas().style.cursor = ''; });
+        });
       });
+    }
+
+    function updateMapHighlights() {
+      if (!mapInstance || !mapInstance.isStyleLoaded()) return;
+      if (mapInstance.getLayer('piste-selected')) {
+        mapInstance.setFilter('piste-selected', ['==', ['get', 'trail_id'], STATE.selectedTrailId || '__none__']);
+      }
+      if (mapInstance.getLayer('zones-fill')) {
+        mapInstance.setPaintProperty('zones-fill', 'fill-opacity', ['case', ['==', ['get', 'zone_id'], STATE.selectedSlope], 0.22, 0.09]);
+        mapInstance.setPaintProperty('zones-outline', 'line-width', ['case', ['==', ['get', 'zone_id'], STATE.selectedSlope], 1.8, 0.8]);
+        mapInstance.setPaintProperty('zones-outline', 'line-opacity', ['case', ['==', ['get', 'zone_id'], STATE.selectedSlope], 0.65, 0.25]);
+      }
     }
 
     function selectSlope(id, fly = true) {
       STATE.selectedSlope = id;
+      STATE.selectedTrailId = null;
       const slopes = window.__REPORT__.current.slopes || [];
       const s = slopes.find(x => x.id === id) || slopes[0];
       if (!s) return;
@@ -1141,18 +1336,42 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       document.querySelectorAll('.mz-chip').forEach(ch => ch.classList.toggle('active', ch.dataset.sid === id));
       Object.entries(mapMarkers).forEach(([k, obj]) => obj.el.classList.toggle('active', k === id));
 
-      const pill = document.getElementById('mapZoneName');
-      if (pill) pill.textContent = `${s.short_name} · ${s.elevation}`;
-
+      updateMapHighlights();
       renderSlopeSheet(s);
 
       if (fly && mapInstance) {
         mapInstance.flyTo({
           center: [s.lon, s.lat],
-          zoom: s.zoom || 14.5,
+          zoom: s.zoom || 14.4,
           pitch: STATE.mapIs3D ? (s.pitch || 60) : 0,
-          bearing: STATE.mapIs3D ? (s.bearing || -78) : 0,
-          duration: 1100,
+          bearing: STATE.mapIs3D ? (s.bearing || -72) : 0,
+          duration: 1050,
+          essential: true
+        });
+      }
+    }
+
+    function selectTrail(tid, fly = true) {
+      const trails = window.__REPORT__.current.trails || [];
+      const t = trails.find(x => x.id === tid);
+      if (!t) return;
+      STATE.selectedTrailId = tid;
+      STATE.selectedSlope = t.zone_id;
+      STATE.sheetExpanded = true;
+
+      document.querySelectorAll('.mz-chip').forEach(ch => ch.classList.toggle('active', ch.dataset.sid === t.zone_id));
+      Object.entries(mapMarkers).forEach(([k, obj]) => obj.el.classList.toggle('active', k === t.zone_id));
+
+      updateMapHighlights();
+      renderTrailSheet(t);
+      document.getElementById('slopeSheet')?.classList.add('expanded');
+
+      if (fly && mapInstance) {
+        mapInstance.flyTo({
+          center: [t.mid_lon, t.mid_lat],
+          zoom: 15.1,
+          pitch: STATE.mapIs3D ? 60 : 0,
+          duration: 950,
           essential: true
         });
       }
@@ -1219,6 +1438,31 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (!sh || !s) return;
       const cams = window.__REPORT__.webcams || [];
       const cam = s.cam_slug ? cams.find(x => x.slug === s.cam_slug) : cams[0];
+      const zoneTrails = (window.__REPORT__.current.trails || [])
+        .filter(t => t.zone_id === s.id)
+        .sort((a, b) => b.length_m - a.length_m);
+
+      const trailsHtml = zoneTrails.length ? `
+        <div class="trails-head">
+          <span>Траси цієї частини гори (${zoneTrails.length})</span>
+          <span style="font-weight:400;color:var(--text-3);">тап — підсвітити</span>
+        </div>
+        <div class="trails-list">
+          ${zoneTrails.map(t => `
+            <button class="trail-row" onclick="selectTrail('${esc(t.id)}', true)">
+              <div class="trail-row-l">
+                <span class="dot" style="background:${t.color_snow};"></span>
+                <div style="min-width:0;">
+                  <div class="trail-row-name">${esc(t.name)}</div>
+                  <div class="trail-row-sub num">${esc(t.difficulty_ua)} · ${t.length_m} м · ${t.elev_top}→${t.elev_bot} м</div>
+                </div>
+              </div>
+              <div class="trail-row-r">${esc(t.snow_feel)}</div>
+            </button>
+          `).join('')}
+        </div>
+      ` : '';
+
       sh.innerHTML = `
         <div class="sheet-handle-wrap" onclick="toggleSheet()"><div class="sheet-handle"></div></div>
         <div class="sheet-head" onclick="toggleSheet()">
@@ -1233,7 +1477,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         </div>
         <div class="sheet-body">
           <div class="sheet-plain">${esc(s.plain_summary)}</div>
-          <button class="sheet-more-btn" onclick="toggleSheet()">Детальніше: оцінки й жива камера ⌃</button>
+          <button class="sheet-more-btn" onclick="toggleSheet()">Траси (${zoneTrails.length}), оцінки й жива камера ⌃</button>
           <div class="sheet-extra">
             <div class="sheet-metrics">
               <div class="sm-item">
@@ -1253,12 +1497,67 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 <span class="sm-v num">${fmtTemp(s.temp_c)} · ${s.wind_kmh} км/г</span>
               </div>
             </div>
+            ${trailsHtml}
             ${cam ? `
               <div class="sheet-cam" onclick="openLightboxBySlug('${esc(cam.slug)}')">
                 <img src="${esc(cam.local_path || cam.url)}" data-live-url="${esc(cam.url)}" alt="${esc(cam.name)}" />
                 <div class="sheet-cam-cap">
                   <span>${esc(cam.name)}</span>
                   <span class="num">${esc(cam.captured_time)} · ${esc(cam.age_label)}</span>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTrailSheet(t) {
+      const sh = document.getElementById('slopeSheet');
+      if (!sh || !t) return;
+      const parent = (window.__REPORT__.current.slopes || []).find(s => s.id === t.zone_id);
+      const cams = window.__REPORT__.webcams || [];
+      const cam = parent && parent.cam_slug ? cams.find(x => x.slug === parent.cam_slug) : cams[0];
+      sh.innerHTML = `
+        <div class="sheet-handle-wrap" onclick="toggleSheet()"><div class="sheet-handle"></div></div>
+        <button class="back-zone-btn" onclick="selectSlope('${esc(t.zone_id)}', false)">← До зони «${esc(parent ? parent.short_name : t.zone_id)}»</button>
+        <div class="sheet-head" onclick="toggleSheet()">
+          <div>
+            <div class="sheet-title">${esc(t.name)}</div>
+            <div class="sheet-meta num">${esc(t.difficulty_ua)} · ${t.length_m} м · ${t.elev_top}→${t.elev_bot} м (−${t.drop_m} м) · ухил ${t.steep_deg}° · ${esc(t.aspect)}</div>
+          </div>
+          <div class="sheet-status ${statusColorClass(t.status)}">
+            <span class="dot" style="background:${t.color_snow};"></span>
+            <span>${esc(t.snow_feel)}</span>
+          </div>
+        </div>
+        <div class="sheet-body">
+          <div class="sheet-plain">${esc(t.summary)}</div>
+          <div class="sheet-extra" style="display:flex;">
+            <div class="sheet-metrics">
+              <div class="sm-item">
+                <span class="sm-k">Сноуборд · Лижі</span>
+                <span class="sm-v num">Борд ${t.sb_score} · Лижі ${t.ski_score}</span>
+              </div>
+              <div class="sm-item">
+                <span class="sm-k">Ризик льоду тут</span>
+                <span class="sm-v num">${t.ice_score}%</span>
+              </div>
+              <div class="sm-item">
+                <span class="sm-k">Туман на трасі</span>
+                <span class="sm-v">${esc(t.fog_label)}</span>
+              </div>
+              <div class="sm-item">
+                <span class="sm-k">Захист лісом</span>
+                <span class="sm-v">${t.forest ? 'У лісі (тихіше)' : 'Відкритий схил'}</span>
+              </div>
+            </div>
+            ${cam ? `
+              <div class="sheet-cam" onclick="openLightboxBySlug('${esc(cam.slug)}')">
+                <img src="${esc(cam.local_path || cam.url)}" data-live-url="${esc(cam.url)}" alt="${esc(cam.name)}" />
+                <div class="sheet-cam-cap">
+                  <span>Найближча камера: ${esc(cam.name)}</span>
+                  <span class="num">${esc(cam.captured_time)}</span>
                 </div>
               </div>
             ` : ''}
@@ -1670,6 +1969,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           <div id="map3d"></div>
 
           <div class="map-hud-tl">
+            <div class="map-mode-bar" role="tablist" aria-label="Шар карти">
+              <button class="mm-btn active" data-mm="snow" onclick="setMapColorMode('snow')">Стан снігу</button>
+              <button class="mm-btn" data-mm="ice" onclick="setMapColorMode('ice')">Лід</button>
+              <button class="mm-btn" data-mm="fog" onclick="setMapColorMode('fog')">Туман</button>
+            </div>
             <div class="map-zone-chips">
               ${slopes.map(s => `
                 <button class="mz-chip ${s.id === STATE.selectedSlope ? 'active' : ''}" data-sid="${s.id}" onclick="selectSlope('${s.id}', true)">
@@ -1679,6 +1983,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
               `).join('')}
             </div>
           </div>
+
+          <div id="mapLegend" class="map-legend-pill"></div>
 
           <div class="map-hud-tr">
             <button id="btn3D" class="map-ctrl-btn active" onclick="toggleMap3D()" title="Перемкнути 3D / 2D">3D</button>
@@ -1778,6 +2084,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       `;
 
       if (STATE.role !== 'both') updateHeroRoleText();
+      updateMapLegend();
       renderSlopeSheet(slopes.find(x => x.id === STATE.selectedSlope) || slopes[0]);
       renderHourlyStrip();
       renderDaysSection();

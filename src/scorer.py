@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -16,6 +18,18 @@ from .config import (
 
 KYIV_TZ = ZoneInfo(TIMEZONE)
 UA_WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"]
+GEO_PATH = Path(__file__).resolve().parent / "dragobrat_geo.json"
+_GEO_CACHE: dict[str, Any] | None = None
+
+
+def _load_geo_pistes() -> list[dict[str, Any]]:
+    global _GEO_CACHE
+    if _GEO_CACHE is None:
+        if GEO_PATH.exists():
+            _GEO_CACHE = json.loads(GEO_PATH.read_text(encoding="utf-8"))
+        else:
+            _GEO_CACHE = {"pistes": {"features": []}}
+    return _GEO_CACHE.get("pistes", {}).get("features", [])
 
 
 def _clamp(val: float, lo: float, hi: float) -> float:
@@ -619,6 +633,193 @@ def _build_slopes_map(
     return slopes
 
 
+def _score_trails(
+    slopes: list[dict[str, Any]],
+    depth_base_cm: float,
+    depth_top_cm: float,
+    ice_score: int,
+    fog_base: dict[str, Any],
+    fog_top: dict[str, Any],
+    cloud_base_m: int | None,
+    freezing_level_m: int,
+    day_max_gust_top: float,
+    snow_72h_top: float,
+    day_max_temp_base: float,
+) -> list[dict[str, Any]]:
+    """Score every individual real OSM trail on Dragobrat by elevation, steepness, aspect & shelter."""
+    pistes = _load_geo_pistes()
+    slope_by_id = {s["id"]: s for s in slopes}
+    trails: list[dict[str, Any]] = []
+
+    def _status_color(st: str) -> str:
+        return {"good": "#8DCB8F", "ok": "#8DCB8F", "warn": "#E3B15A", "bad": "#E2624B", "milk": "#BDB7A9"}.get(st, "#E3B15A")
+
+    for feat in pistes:
+        pr = feat.get("properties", {})
+        tid = pr.get("trail_id")
+        if not tid:
+            continue
+        zid = pr.get("zone_id", "stih")
+        parent = slope_by_id.get(zid) or slopes[0]
+        e_top = int(pr.get("elev_top", parent["elev_mid"]))
+        e_bot = int(pr.get("elev_bot", parent["elev_mid"] - 80))
+        e_mid = (e_top + e_bot) // 2
+        steep = float(pr.get("steep_deg", 12.0))
+        diff = pr.get("difficulty", "intermediate")
+        diff_ua = pr.get("difficulty_ua", "Червона")
+        length_m = int(pr.get("length_m", 300))
+        drop_m = int(pr.get("drop_m", 60))
+        aspect = pr.get("aspect", "Пн-Сх")
+        forest = bool(pr.get("forest", False))
+
+        # 1. Local ice/crust risk based on steepness, aspect & forest shelter
+        local_ice = float(ice_score)
+        if steep >= 17.0 or diff == "advanced":
+            local_ice += 14.0
+        elif steep >= 14.0:
+            local_ice += 6.0
+        if forest and steep <= 12.5:
+            local_ice -= 14.0
+        if aspect in ("Пд", "Пд-Сх", "Пд-Зх") and ice_score >= 40:
+            local_ice += 6.0
+        elif aspect in ("Пн", "Пн-Сх", "Пн-Зх"):
+            local_ice -= 5.0
+        local_ice_i = int(round(_clamp(local_ice, 5, 88)))
+
+        # 2. Local fog / milk check across trail's actual elevation span (top vs bottom!)
+        ratio_mid = _clamp((e_mid - ELEVATION_BASE_M) / float(ELEVATION_TOP_M - ELEVATION_BASE_M), 0.0, 1.0)
+        fog_sc = fog_base["score"] + (fog_top["score"] - fog_base["score"]) * ratio_mid
+        if cloud_base_m is not None:
+            if e_bot >= cloud_base_m + 30:
+                fog_sc = max(fog_sc, 82.0)
+                fog_label = "Уся траса в молоці"
+            elif e_top >= cloud_base_m + 40 and e_bot <= cloud_base_m - 20:
+                fog_sc = max(fog_sc, 62.0)
+                fog_label = f"Верх вище {cloud_base_m} м у тумані, низ видно"
+            elif e_top <= cloud_base_m - 20:
+                fog_sc = min(fog_sc, 36.0)
+                fog_label = "Нижче хмари — добре видно"
+            else:
+                fog_label = "На межі туману / плоске світло"
+        else:
+            fog_label = "Видимість нормальна" if fog_sc < 45 else "Легка димка"
+
+        if forest:
+            fog_sc = max(8.0, fog_sc - 18.0)
+            if "Уся траса" in fog_label:
+                fog_label = "Туман, але дерева дають контраст"
+        fog_sc_i = int(round(_clamp(fog_sc, 5, 95)))
+
+        # 3. Local snow depth & riding feel
+        local_depth = depth_top_cm if e_mid >= 1520 else depth_base_cm
+        is_wet_bot = e_bot < freezing_level_m - 40 and day_max_temp_base >= 1.5
+        wind_exposed = (not forest) and e_top >= 1560 and day_max_gust_top >= 42
+
+        sc = float(parent["score"])
+        if diff == "freeride":
+            if local_depth < 42:
+                sc = min(sc, 2.2)
+            elif snow_72h_top < 8:
+                sc -= 1.5
+            elif snow_72h_top >= 16 and local_ice_i < 45:
+                sc += 1.4
+        elif diff == "easy" or forest:
+            sc += 0.9 if (fog_top["score"] >= 55 or day_max_gust_top >= 40 or ice_score >= 50) else 0.3
+        elif diff == "advanced" or steep >= 18.0:
+            if local_ice_i >= 60:
+                sc -= 0.9
+
+        if wind_exposed:
+            sc -= 0.5
+        if is_wet_bot:
+            sc -= 0.6
+
+        sc = round(_clamp(sc, 0.5, 10.0), 1)
+        sb_sc = round(_clamp(sc - (0.6 if local_ice_i >= 62 and steep >= 15 else 0.2 if local_ice_i >= 55 else 0.0), 0.5, 10.0), 1)
+        ski_sc = round(_clamp(sc + (0.5 if local_ice_i >= 50 and local_depth >= 24 else 0.0), 0.5, 10.0), 1)
+
+        # Status & concise plain-Ukrainian snow feel
+        if diff == "freeride" and local_depth < 42:
+            status = "bad"
+            snow_feel = "Рано для фрірайду"
+            summary = f"Для позатрасової лінії снігу ще замало (~{local_depth:.0f} см) — під тонким шаром каміння й чорничник."
+        elif local_depth < 18:
+            status = "bad"
+            snow_feel = "Тонкий сніг"
+            summary = f"База ще занадто тонка (~{local_depth:.0f} см), на перегинах можливі лисини."
+        elif fog_sc_i >= 78 and not forest:
+            status = "bad"
+            snow_feel = "У молоці"
+            summary = f"{fog_label}. Вище лінії лісу рельєф не читається; покриття — {'жорсткий наст' if local_ice_i >= 50 else 'щільний сніг'}."
+        elif local_ice_i >= 68:
+            status = "bad" if steep >= 15 else "warn"
+            snow_feel = "Жорстко / лід"
+            summary = (
+                f"На ухилі {steep:.0f}° після відлиги дуже жорстка підкладка ({local_ice_i}%). "
+                + ("Лижі на кантах триматимуть, на борді слизько. " if ski_sc > sb_sc else "")
+                + f"{fog_label}."
+            )
+        elif local_ice_i >= 45:
+            status = "warn"
+            snow_feel = "Жорсткий наст" if not forest else "Щільний, у лісі ок"
+            summary = (
+                f"{'У лісі сніг тримається м’якше й вітер не так здуває' if forest else 'Щільний підмерзлий наст, без свіжого пухляку'}. "
+                + f"{fog_label}."
+            )
+        elif snow_72h_top >= 15 and local_ice_i < 40:
+            status = "good"
+            snow_feel = "Свіжий м'який сніг"
+            summary = f"Кайфове м'яке покриття (+{snow_72h_top:.0f} см за 3 дні), схил {aspect} добре тримає холодний сніг. {fog_label}."
+        elif is_wet_bot:
+            status = "warn"
+            snow_feel = "Внизу мокро / каша"
+            summary = f"Верх траси ({e_top} м) ще тримає, але викат ({e_bot} м) розкисає в мокрий сніг."
+        else:
+            status = "good" if sc >= 6.2 else "warn"
+            snow_feel = "Катальний щільний"
+            summary = f"Рівний робочий сніг без сильного льоду ({e_top} → {e_bot} м). {fog_label}."
+
+        # Colors for the 3 interactive map layers (Snow / Ice / Fog)
+        color_snow = _status_color(status)
+        color_ice = "#E2624B" if local_ice_i >= 65 else "#E3B15A" if local_ice_i >= 42 else "#8DCB8F"
+        color_fog = "#BDB7A9" if fog_sc_i >= 70 else "#E3B15A" if fog_sc_i >= 48 else "#8DCB8F"
+
+        trails.append(
+            {
+                "id": tid,
+                "zone_id": zid,
+                "name": pr.get("name", f"Траса {tid}"),
+                "difficulty": diff,
+                "difficulty_ua": diff_ua,
+                "elev_top": e_top,
+                "elev_bot": e_bot,
+                "drop_m": drop_m,
+                "length_m": length_m,
+                "steep_deg": steep,
+                "aspect": aspect,
+                "forest": forest,
+                "mid_lon": pr.get("mid_lon", parent["lon"]),
+                "mid_lat": pr.get("mid_lat", parent["lat"]),
+                "score": sc,
+                "sb_score": sb_sc,
+                "ski_score": ski_sc,
+                "sb_word": _score_word(sb_sc),
+                "ski_word": _score_word(ski_sc),
+                "ice_score": local_ice_i,
+                "fog_score": fog_sc_i,
+                "fog_label": fog_label,
+                "status": status,
+                "snow_feel": snow_feel,
+                "summary": summary,
+                "color_snow": color_snow,
+                "color_ice": color_ice,
+                "color_fog": color_fog,
+            }
+        )
+
+    return trails
+
+
 def evaluate_moment(
     base_series: list[dict[str, Any]],
     top_series: list[dict[str, Any]],
@@ -1077,6 +1278,20 @@ def evaluate_moment(
         webcams=webcams,
     )
 
+    trails = _score_trails(
+        slopes=slopes,
+        depth_base_cm=depth_base_cm,
+        depth_top_cm=depth_top_cm,
+        ice_score=ice_score,
+        fog_base=fog_base,
+        fog_top=fog_top,
+        cloud_base_m=cloud_base_m if cloud_base_active else None,
+        freezing_level_m=int(round(cur_base["freezing_level_m"])),
+        day_max_gust_top=day_max_gust_top,
+        snow_72h_top=snow_72h_top,
+        day_max_temp_base=day_max_temp_base,
+    )
+
     # Backwards-compatible 3 sectors summary derived from slopes
     by_s = {s["id"]: s for s in slopes}
     sectors = [
@@ -1161,6 +1376,7 @@ def evaluate_moment(
             "freezing_level_m": int(round(cur_base["freezing_level_m"])),
         },
         "slopes": slopes,
+        "trails": trails,
         "sectors": sectors,
         "rider_tips": {
             "snowboard": sb_tip,
