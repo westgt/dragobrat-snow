@@ -1,0 +1,60 @@
+name: Update Dragobrat Snow Dashboard & Notify
+
+on:
+  schedule:
+    # 06:30 UTC (~08:30 Kyiv winter) morning digest + every 3 hours
+    - cron: "30 6 * * *"
+    - cron: "0 0,3,9,12,15,18,21 * * *"
+  workflow_dispatch:
+    inputs:
+      force_notify:
+        description: "Примусово надіслати звіт у Telegram зараз"
+        required: false
+        default: "false"
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dragobrat-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Collect data, score snow/ice/fog, build dashboard & notify
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DASHBOARD_URL: "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+        run: |
+          NOTIFY_MODE="auto"
+          if [ "${{ inputs.force_notify }}" = "true" ]; then
+            NOTIFY_MODE="always"
+          fi
+          python -m src.run_pipeline --docs-dir docs --notify "$NOTIFY_MODE" --dashboard-url "$DASHBOARD_URL"
+
+      - name: Commit updated dashboard & snapshots
+        run: |
+          git config user.name "dragobrat-bot[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/
+          if ! git diff --cached --quiet; then
+            git commit -m "Update Dragobrat snow report $(date -u +'%Y-%m-%d %H:%M UTC')"
+            git push
+          else
+            echo "No changes to commit."
+          fi

@@ -1,0 +1,21 @@
+[
+  {
+    "date": "2026-12-26",
+    "display_date": "26.12",
+    "updated_at_kyiv": "26.12.2026 12:13",
+    "snow_type": "Мало снігу (тонка база)",
+    "snow_emoji": "🪨",
+    "overall": 0.5,
+    "snowboard": 0.5,
+    "ski": 0.5,
+    "freeride": 0.5,
+    "ice_score": 100,
+    "fog_top_score": 72,
+    "fog_base_score": 72,
+    "depth_base_cm": 11.0,
+    "depth_top_cm": 11.0,
+    "snow_24h_top_cm": 0.0,
+    "temp_base_max": -1.4,
+    "temp_top_min": -4.4
+  }
+]
