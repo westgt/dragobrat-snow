@@ -380,6 +380,89 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       height: 100svh; width: 100vw;
     }
     #map3d { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+    #windCanvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 6; opacity: 0.72;
+      transition: opacity 0.25s ease;
+    }
+    #windCanvas.off { opacity: 0; }
+
+    /* Wind Compass Pill */
+    .wind-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 28px; padding: 0 10px; border-radius: 999px;
+      background: var(--glass-strong); backdrop-filter: blur(18px);
+      border: 1px solid var(--line);
+      font-size: 11px; font-weight: 600; color: var(--text); white-space: nowrap;
+    }
+    .wind-arrow {
+      display: inline-flex; transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Difficulty Filter Row */
+    .diff-chips {
+      display: flex; gap: 5px; overflow-x: auto; padding-right: 22px;
+      scrollbar-width: none; -webkit-overflow-scrolling: touch;
+      -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent 100%);
+      mask-image: linear-gradient(90deg, #000 88%, transparent 100%);
+    }
+    .diff-chips::-webkit-scrollbar { display: none; }
+    .df-chip {
+      flex-shrink: 0; height: 26px; padding: 0 10px; border-radius: 999px;
+      background: rgba(13, 14, 13, 0.62); backdrop-filter: blur(14px);
+      border: 1px solid rgba(237,235,229,0.11);
+      font-size: 11px; font-weight: 500; color: var(--text-2);
+      cursor: pointer; transition: 0.14s ease; white-space: nowrap;
+    }
+    .df-chip.active { background: rgba(237,235,229,0.18); color: var(--text); border-color: rgba(237,235,229,0.45); font-weight: 600; }
+
+    .best-find-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      height: 30px; padding: 0 11px; border-radius: 999px;
+      background: rgba(141, 203, 143, 0.16); backdrop-filter: blur(18px);
+      border: 1px solid rgba(141, 203, 143, 0.38);
+      font-size: 11.5px; font-weight: 600; color: var(--good);
+      cursor: pointer; white-space: nowrap; transition: 0.15s ease;
+    }
+    .best-find-btn:hover { background: rgba(141, 203, 143, 0.28); }
+
+    .map-top-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    /* Mobile Dock Stack: Time-Machine Bar neatly above Bottom Sheet (zero overlap!) */
+    .map-dock-stack {
+      position: absolute; left: 12px; right: 12px; bottom: calc(80px + var(--safe-bottom));
+      z-index: 15; display: flex; flex-direction: column; gap: 8px;
+      pointer-events: none;
+    }
+    .map-dock-stack > * { pointer-events: auto; }
+
+    .time-bar {
+      display: flex; align-items: center; gap: 6px;
+      padding: 5px 7px; border-radius: 999px;
+      background: rgba(21, 23, 21, 0.90);
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--line);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      max-width: 100%;
+    }
+    .tm-play {
+      width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+      border: 1px solid rgba(237,235,229,0.2); background: var(--surface-hi);
+      color: var(--text); display: grid; place-items: center; cursor: pointer;
+    }
+    .tm-play.playing { background: var(--text); color: #0D0E0D; border-color: var(--text); }
+    .tm-slots {
+      display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+      flex: 1; min-width: 0;
+    }
+    .tm-slots::-webkit-scrollbar { display: none; }
+    .tm-btn {
+      flex-shrink: 0; height: 28px; padding: 0 10px; border-radius: 999px;
+      border: none; background: transparent; color: var(--text-2);
+      font-size: 11.5px; font-weight: 500; cursor: pointer; white-space: nowrap;
+      transition: 0.14s ease;
+    }
+    .tm-btn.active { background: var(--text); color: #0D0E0D; font-weight: 600; }
 
     /* MapLibre attribution subtle dark styling */
     .maplibregl-ctrl-attrib {
@@ -500,15 +583,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       background: #EDEBE5; color: #0D0E0D; border-color: #EDEBE5;
     }
 
-    /* Bottom Sheet (Mobile: clean collapsed state above dock, expands smoothly) */
+    /* Bottom Sheet (inside map-dock-stack on mobile, floating left sidebar on desktop) */
     .sheet {
-      position: absolute; left: 12px; right: 12px; bottom: calc(82px + var(--safe-bottom)); z-index: 15;
+      position: relative; width: 100%;
       background: rgba(21, 23, 21, 0.92);
       backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
       border: 1px solid var(--line);
       border-radius: 20px;
       padding: 8px 16px 14px;
-      max-height: 68%;
+      max-height: 58svh;
       overflow-y: auto;
       transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
       box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
@@ -748,11 +831,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     .lb-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 
     .toast {
-      position: fixed; top: 18px; left: 50%; transform: translateX(-50%) translateY(-16px);
+      position: fixed; bottom: calc(88px + var(--safe-bottom)); left: 50%; transform: translateX(-50%) translateY(12px);
       z-index: 300; opacity: 0; pointer-events: none;
-      background: var(--surface-hi); border: 1px solid var(--line);
-      color: var(--text); padding: 9px 16px; border-radius: 999px;
-      font-size: 13px; font-weight: 500; transition: 0.2s ease;
+      max-width: calc(100vw - 32px); text-align: center;
+      background: rgba(25, 28, 25, 0.94); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(237,235,229,0.2); box-shadow: 0 10px 28px rgba(0,0,0,0.55);
+      color: var(--text); padding: 9px 15px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 500; transition: 0.2s ease;
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
@@ -797,12 +882,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       .alt-scale { right: 36px; top: 88px; transform: none; height: 190px; }
 
-      .map-section { height: 84vh; }
+      .map-section { height: 86vh; }
       .map-hud-tl { left: 416px; max-width: calc(100% - 490px); }
-      .map-legend-pill { display: inline-flex; }
-      .map-zone-chips { -webkit-mask-image: none; mask-image: none; flex-wrap: wrap; padding-right: 0; }
+      .map-legend-pill { display: inline-flex; bottom: 78px; }
+      .map-zone-chips, .diff-chips { -webkit-mask-image: none; mask-image: none; flex-wrap: wrap; padding-right: 0; }
+      .map-dock-stack { position: static; pointer-events: auto; }
+      .time-bar {
+        position: absolute; left: 416px; right: auto; bottom: 26px; z-index: 14;
+        width: fit-content; max-width: calc(100% - 440px);
+      }
+      .toast { top: auto; bottom: 24px; right: 24px; left: auto; transform: translateY(12px); }
+      .toast.show { transform: translateY(0); }
       .sheet {
-        left: 18px; top: 18px; bottom: auto; right: auto;
+        position: absolute; left: 18px; top: 18px; bottom: auto; right: auto; z-index: 15;
         width: 380px; max-height: calc(100% - 36px);
         border-radius: 20px; padding: 18px;
       }
@@ -820,6 +912,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       }
       .day-card { min-width: 158px; scroll-snap-align: start; flex-shrink: 0; }
       .alt-scale { height: 135px; top: 122px; transform: none; right: 14px; }
+      .map-hud-tl { gap: 5px; max-width: calc(100% - 62px); }
+      .map-hud-tr { gap: 5px; }
+      .map-ctrl-btn { width: 34px; height: 34px; border-radius: 10px; font-size: 10.5px; }
+      .mz-chip { height: 29px; padding: 0 10px; font-size: 11.5px; }
     }
     @media (max-width: 520px) {
       .loc-title { flex-direction: column; gap: 0; align-items: flex-start; line-height: 1.15; }
@@ -890,6 +986,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       layers: '<svg class="ic" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
       cam: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>',
       refresh: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>',
+      play: '<svg class="ic ic-sm" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/></svg>',
+      pause: '<svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" fill="currentColor" stroke="none"/></svg>',
+      arrowUp: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="m12 5 6 7h-4v7h-4v-7H6l6-7z" fill="currentColor" stroke="none"/></svg>',
+      spark: '<svg class="ic ic-sm" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
     };
 
     const STATE = {
@@ -897,6 +997,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       selectedSlope: 'stih',
       selectedTrailId: null,
       mapColorMode: 'snow', // 'snow' | 'ice' | 'fog'
+      diffFilter: 'all',    // 'all' | 'easy' | 'intermediate' | 'advanced' | 'freeride'
+      frameIdx: 0,
+      playingTime: false,
+      windOn: true,
       sheetExpanded: false,
       mapIs3D: true,
       mapLayer: 'sat', // 'sat' | 'topo'
@@ -910,6 +1014,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     let mapInstance = null;
     let mapMarkers = {};
     let currentChart = null;
+    let timePlayTimer = null;
+    let windAnimStarted = false;
 
     function esc(s) {
       return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -1034,12 +1140,37 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     /* ============================================================
-       REAL 3D MAPLIBRE GL JS MAP (AWS Terrarium + Esri Sat + Per-Trail OSM)
+       REAL 3D MAPLIBRE GL JS MAP (Time Machine + Wind Physics + 41 Trails)
        ============================================================ */
-    function buildEnrichedGeo(report) {
+    function getActiveFrame() {
+      const frames = window.__REPORT__.map_frames || [];
+      return frames[STATE.frameIdx] || frames[0] || null;
+    }
+
+    function getLiveSlopes() {
+      const base = window.__REPORT__.current.slopes || [];
+      const fr = getActiveFrame();
+      if (!fr || !fr.zones) return base;
+      return base.map(s => {
+        const z = fr.zones[s.id];
+        return z ? { ...s, ...z } : s;
+      });
+    }
+
+    function getLiveTrails() {
+      const base = window.__REPORT__.current.trails || [];
+      const fr = getActiveFrame();
+      if (!fr || !fr.trails) return base;
+      return base.map(t => {
+        const ft = fr.trails[t.id];
+        return ft ? { ...t, ...ft } : t;
+      });
+    }
+
+    function buildEnrichedGeo() {
       const rawGeo = window.__GEO__ || { lifts: { type: 'FeatureCollection', features: [] }, pistes: { type: 'FeatureCollection', features: [] }, peaks: { type: 'FeatureCollection', features: [] }, zones: { type: 'FeatureCollection', features: [] } };
-      const trailMap = Object.fromEntries((report.current.trails || []).map(t => [t.id, t]));
-      const slopeMap = Object.fromEntries((report.current.slopes || []).map(s => [s.id, s]));
+      const trailMap = Object.fromEntries(getLiveTrails().map(t => [t.id, t]));
+      const slopeMap = Object.fromEntries(getLiveSlopes().map(s => [s.id, s]));
 
       const pistes = {
         type: 'FeatureCollection',
@@ -1082,6 +1213,184 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       return { lifts: rawGeo.lifts, pistes, peaks: rawGeo.peaks, zones };
     }
 
+    function initWindStreamlines() {
+      if (windAnimStarted) return;
+      const canvas = document.getElementById('windCanvas');
+      if (!canvas) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        canvas.classList.add('off');
+        return;
+      }
+      windAnimStarted = true;
+      const ctx = canvas.getContext('2d');
+      let w = 0, h = 0;
+      const resize = () => {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        w = canvas.width = Math.max(1, Math.round(rect.width));
+        h = canvas.height = Math.max(1, Math.round(rect.height));
+      };
+      resize();
+      window.addEventListener('resize', resize);
+
+      const streaks = Array.from({ length: 56 }, () => ({
+        x: Math.random() * (w || 800),
+        y: Math.random() * (h || 600),
+        len: 38 + Math.random() * 54,
+        life: Math.random(),
+        spd: 0.78 + Math.random() * 0.65,
+      }));
+
+      function frame() {
+        if (STATE.windOn && w > 0 && h > 0) {
+          ctx.clearRect(0, 0, w, h);
+          const fr = getActiveFrame();
+          const gust = fr ? fr.gust_top_kmh : (window.__REPORT__.current.metrics.day_max_gust_top_kmh || 20);
+          const windFromDeg = fr ? fr.wind_dir_deg : (window.__REPORT__.current.metrics.wind_dir_deg || 270);
+          const mapBearing = mapInstance ? mapInstance.getBearing() : -68;
+          // Wind blows TO (windFromDeg + 180), adjusted by current 3D map bearing
+          const blowDeg = (windFromDeg + 180 - mapBearing) % 360;
+          const rad = (blowDeg - 90) * Math.PI / 180;
+          const baseSpeed = Math.max(0.65, Math.min(3.6, gust / 16));
+          const dx = Math.cos(rad) * baseSpeed;
+          const dy = Math.sin(rad) * baseSpeed;
+
+          ctx.lineCap = 'round';
+          for (const s of streaks) {
+            s.x += dx * s.spd;
+            s.y += dy * s.spd;
+            s.life += 0.011;
+            if (s.life > 1 || s.x < -100 || s.x > w + 100 || s.y < -100 || s.y > h + 100) {
+              s.x = Math.random() * w;
+              s.y = Math.random() * h;
+              s.life = 0;
+            }
+            const alpha = Math.sin(s.life * Math.PI) * (gust >= 35 ? 0.52 : 0.34);
+            const tailX = s.x - Math.cos(rad) * s.len * (gust >= 35 ? 1.2 : 0.85);
+            const tailY = s.y - Math.sin(rad) * s.len * (gust >= 35 ? 1.2 : 0.85);
+            const grad = ctx.createLinearGradient(tailX, tailY, s.x, s.y);
+            grad.addColorStop(0, 'rgba(214, 232, 240, 0)');
+            grad.addColorStop(1, `rgba(214, 232, 240, ${alpha.toFixed(3)})`);
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = gust >= 40 ? 1.8 : 1.35;
+            ctx.beginPath();
+            ctx.moveTo(tailX, tailY);
+            ctx.lineTo(s.x, s.y);
+            ctx.stroke();
+          }
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function toggleWindOverlay() {
+      STATE.windOn = !STATE.windOn;
+      document.getElementById('btnWind')?.classList.toggle('active', STATE.windOn);
+      document.getElementById('windCanvas')?.classList.toggle('off', !STATE.windOn);
+    }
+
+    function updateWindCompass() {
+      const fr = getActiveFrame();
+      const gust = fr ? fr.gust_top_kmh : window.__REPORT__.current.metrics.day_max_gust_top_kmh;
+      const deg = fr ? fr.wind_dir_deg : (window.__REPORT__.current.metrics.wind_dir_deg || 270);
+      const dirUa = fr ? fr.wind_dir_ua : (window.__REPORT__.current.metrics.wind_dir_ua || 'Зх');
+      const bearing = mapInstance ? mapInstance.getBearing() : -68;
+      const rot = Math.round((deg + 180 - bearing) % 360);
+      const txt = document.getElementById('windPillText');
+      const arr = document.getElementById('windArrow');
+      if (txt) txt.textContent = `${dirUa} · ${Math.round(gust)} км/г`;
+      if (arr) arr.style.transform = `rotate(${rot}deg)`;
+    }
+
+    function setDiffFilter(diff) {
+      STATE.diffFilter = diff;
+      document.querySelectorAll('.df-chip').forEach(b => b.classList.toggle('active', b.dataset.df === diff));
+      if (mapInstance && mapInstance.isStyleLoaded()) {
+        const flt = diff === 'all' ? null : ['==', ['get', 'difficulty'], diff];
+        ['pistes-line', 'pistes-glow', 'pistes-hit'].forEach(l => {
+          if (mapInstance.getLayer(l)) mapInstance.setFilter(l, flt);
+        });
+      }
+      // Refresh active zone sheet so its trail list mirrors the filter
+      if (!STATE.selectedTrailId) {
+        const s = getLiveSlopes().find(x => x.id === STATE.selectedSlope);
+        if (s) renderSlopeSheet(s);
+      }
+    }
+
+    function selectTimeFrame(idx) {
+      const frames = window.__REPORT__.map_frames || [];
+      if (!frames.length) return;
+      STATE.frameIdx = Math.max(0, Math.min(frames.length - 1, idx));
+      document.querySelectorAll('.tm-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.fidx) === STATE.frameIdx));
+
+      const fr = getActiveFrame();
+      const geo = buildEnrichedGeo();
+      if (mapInstance && mapInstance.isStyleLoaded()) {
+        mapInstance.getSource('drago-pistes')?.setData(geo.pistes);
+        mapInstance.getSource('drago-zones')?.setData(geo.zones);
+        // Dynamically adjust 3D sky & fog atmosphere for this time slot!
+        if (fr && mapInstance.setSky) {
+          const foggy = fr.fog_top_score >= 60;
+          mapInstance.setSky({
+            'sky-color': foggy ? '#4B4E4A' : '#18212B',
+            'horizon-color': foggy ? '#9E9B92' : '#2E3430',
+            'fog-color': foggy ? '#B7B3A8' : '#151715',
+            'fog-ground-blend': foggy ? 0.55 : 0.2
+          });
+        }
+      }
+
+      // Update zone marker dots & zone chips
+      const liveSlopes = getLiveSlopes();
+      liveSlopes.forEach(s => {
+        const mk = mapMarkers[s.id];
+        if (mk) mk.el.innerHTML = `<span class="dot ${statusDotClass(s.status)}"></span><span>${esc(s.short_name)}</span>`;
+        const chip = document.querySelector(`.mz-chip[data-sid="${s.id}"] .dot`);
+        if (chip) chip.className = `dot ${statusDotClass(s.status)}`;
+      });
+
+      updateWindCompass();
+
+      // Refresh active sheet
+      if (STATE.selectedTrailId) {
+        const tr = getLiveTrails().find(x => x.id === STATE.selectedTrailId);
+        if (tr) renderTrailSheet(tr);
+      } else {
+        const sl = liveSlopes.find(x => x.id === STATE.selectedSlope) || liveSlopes[0];
+        if (sl) renderSlopeSheet(sl);
+      }
+    }
+
+    function togglePlayTime() {
+      const frames = window.__REPORT__.map_frames || [];
+      if (frames.length < 2) return;
+      STATE.playingTime = !STATE.playingTime;
+      const btn = document.getElementById('tmPlayBtn');
+      if (btn) {
+        btn.classList.toggle('playing', STATE.playingTime);
+        btn.innerHTML = STATE.playingTime ? ICONS.pause : ICONS.play;
+      }
+      if (timePlayTimer) { clearInterval(timePlayTimer); timePlayTimer = null; }
+      if (STATE.playingTime) {
+        timePlayTimer = setInterval(() => {
+          const next = (STATE.frameIdx + 1) % frames.length;
+          selectTimeFrame(next);
+        }, 1500);
+      }
+    }
+
+    function flyToBestSlope() {
+      const fr = getActiveFrame();
+      if (!fr) return;
+      const pick = STATE.role === 'ski' ? fr.best_for_ski : fr.best_for_snowboard;
+      if (!pick) return;
+      if (STATE.diffFilter !== 'all') setDiffFilter('all');
+      selectTrail(pick.trail_id, true);
+      const who = STATE.role === 'ski' ? 'для лиж' : 'для борду';
+      showToast(`Найкраще ${who} (${fr.label}): ${pick.name} · ${pick.score}/10`);
+    }
+
     function colorPropForMode(mode) {
       return mode === 'ice' ? 'color_ice' : mode === 'fog' ? 'color_fog' : 'color_snow';
     }
@@ -1120,8 +1429,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       const r = window.__REPORT__;
       const c = r.current;
-      const slopes = c.slopes || [];
-      const geo = buildEnrichedGeo(r);
+      const slopes = getLiveSlopes();
+      const geo = buildEnrichedGeo();
 
       const style = {
         version: 8,
@@ -1311,6 +1620,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           mapInstance.on('mouseenter', lyr, () => { mapInstance.getCanvas().style.cursor = 'pointer'; });
           mapInstance.on('mouseleave', lyr, () => { mapInstance.getCanvas().style.cursor = ''; });
         });
+
+        mapInstance.on('rotate', updateWindCompass);
+        initWindStreamlines();
+        updateWindCompass();
       });
     }
 
@@ -1329,7 +1642,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function selectSlope(id, fly = true) {
       STATE.selectedSlope = id;
       STATE.selectedTrailId = null;
-      const slopes = window.__REPORT__.current.slopes || [];
+      const slopes = getLiveSlopes();
       const s = slopes.find(x => x.id === id) || slopes[0];
       if (!s) return;
 
@@ -1352,7 +1665,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     function selectTrail(tid, fly = true) {
-      const trails = window.__REPORT__.current.trails || [];
+      const trails = getLiveTrails();
       const t = trails.find(x => x.id === tid);
       if (!t) return;
       STATE.selectedTrailId = tid;
@@ -1436,10 +1749,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function renderSlopeSheet(s) {
       const sh = document.getElementById('slopeSheet');
       if (!sh || !s) return;
+      const fr = getActiveFrame();
+      const timeTag = fr && STATE.frameIdx > 0 ? ` · ${fr.label}` : '';
       const cams = window.__REPORT__.webcams || [];
       const cam = s.cam_slug ? cams.find(x => x.slug === s.cam_slug) : cams[0];
-      const zoneTrails = (window.__REPORT__.current.trails || [])
-        .filter(t => t.zone_id === s.id)
+      const zoneTrails = getLiveTrails()
+        .filter(t => t.zone_id === s.id && (STATE.diffFilter === 'all' || t.difficulty === STATE.diffFilter))
         .sort((a, b) => b.length_m - a.length_m);
 
       const trailsHtml = zoneTrails.length ? `
@@ -1467,7 +1782,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <div class="sheet-handle-wrap" onclick="toggleSheet()"><div class="sheet-handle"></div></div>
         <div class="sheet-head" onclick="toggleSheet()">
           <div>
-            <div class="sheet-title">${esc(s.name)}</div>
+            <div class="sheet-title">${esc(s.name)}${esc(timeTag)}</div>
             <div class="sheet-meta">${esc(s.elevation)} · ${esc(s.lifts)}</div>
           </div>
           <div class="sheet-status ${statusColorClass(s.status)}">
@@ -1515,7 +1830,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function renderTrailSheet(t) {
       const sh = document.getElementById('slopeSheet');
       if (!sh || !t) return;
-      const parent = (window.__REPORT__.current.slopes || []).find(s => s.id === t.zone_id);
+      const fr = getActiveFrame();
+      const timeTag = fr && STATE.frameIdx > 0 ? ` · ${fr.label}` : '';
+      const parent = getLiveSlopes().find(s => s.id === t.zone_id);
       const cams = window.__REPORT__.webcams || [];
       const cam = parent && parent.cam_slug ? cams.find(x => x.slug === parent.cam_slug) : cams[0];
       sh.innerHTML = `
@@ -1523,7 +1840,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <button class="back-zone-btn" onclick="selectSlope('${esc(t.zone_id)}', false)">← До зони «${esc(parent ? parent.short_name : t.zone_id)}»</button>
         <div class="sheet-head" onclick="toggleSheet()">
           <div>
-            <div class="sheet-title">${esc(t.name)}</div>
+            <div class="sheet-title">${esc(t.name)}${esc(timeTag)}</div>
             <div class="sheet-meta num">${esc(t.difficulty_ua)} · ${t.length_m} м · ${t.elev_top}→${t.elev_bot} м (−${t.drop_m} м) · ухил ${t.steep_deg}° · ${esc(t.aspect)}</div>
           </div>
           <div class="sheet-status ${statusColorClass(t.status)}">
@@ -1548,8 +1865,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 <span class="sm-v">${esc(t.fog_label)}</span>
               </div>
               <div class="sm-item">
-                <span class="sm-k">Захист лісом</span>
-                <span class="sm-v">${t.forest ? 'У лісі (тихіше)' : 'Відкритий схил'}</span>
+                <span class="sm-k">Вітер на схилі</span>
+                <span class="sm-v">${esc(t.wind_effect_label || (t.forest ? 'Захищено лісом' : 'Відкритий схил'))}</span>
               </div>
             </div>
             ${cam ? `
@@ -1964,16 +2281,27 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           </div>
         </section>
 
-        <!-- SCREEN 2: FULL-BLEED REAL 3D MAPLIBRE DRAGOBRAT MAP -->
+        <!-- SCREEN 2: FULL-BLEED REAL 3D MAPLIBRE DRAGOBRAT MAP (TIME MACHINE + WIND) -->
         <section id="sec-map" class="map-section">
           <div id="map3d"></div>
+          <canvas id="windCanvas"></canvas>
 
           <div class="map-hud-tl">
-            <div class="map-mode-bar" role="tablist" aria-label="Шар карти">
-              <button class="mm-btn active" data-mm="snow" onclick="setMapColorMode('snow')">Стан снігу</button>
-              <button class="mm-btn" data-mm="ice" onclick="setMapColorMode('ice')">Лід</button>
-              <button class="mm-btn" data-mm="fog" onclick="setMapColorMode('fog')">Туман</button>
+            <div class="map-top-row">
+              <div class="map-mode-bar" role="tablist" aria-label="Шар карти">
+                <button class="mm-btn active" data-mm="snow" onclick="setMapColorMode('snow')">Стан снігу</button>
+                <button class="mm-btn" data-mm="ice" onclick="setMapColorMode('ice')">Лід</button>
+                <button class="mm-btn" data-mm="fog" onclick="setMapColorMode('fog')">Туман</button>
+              </div>
+              <button class="best-find-btn" onclick="flyToBestSlope()" title="Показати найкращий схил зараз">
+                ${ICONS.spark}<span>Топ схил</span>
+              </button>
+              <span class="wind-pill num" title="Напрямок і пориви вітру на 1700 м">
+                <span id="windArrow" class="wind-arrow">${ICONS.arrowUp}</span>
+                <span id="windPillText">${esc(m.wind_dir_ua || 'Зх')} · ${Math.round(m.day_max_gust_top_kmh)} км/г</span>
+              </span>
             </div>
+
             <div class="map-zone-chips">
               ${slopes.map(s => `
                 <button class="mz-chip ${s.id === STATE.selectedSlope ? 'active' : ''}" data-sid="${s.id}" onclick="selectSlope('${s.id}', true)">
@@ -1982,18 +2310,38 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 </button>
               `).join('')}
             </div>
+
+            <div class="diff-chips">
+              <button class="df-chip active" data-df="all" onclick="setDiffFilter('all')">Усі траси</button>
+              <button class="df-chip" data-df="easy" onclick="setDiffFilter('easy')">Сині</button>
+              <button class="df-chip" data-df="intermediate" onclick="setDiffFilter('intermediate')">Червоні</button>
+              <button class="df-chip" data-df="advanced" onclick="setDiffFilter('advanced')">Чорні</button>
+              <button class="df-chip" data-df="freeride" onclick="setDiffFilter('freeride')">Фрірайд</button>
+            </div>
           </div>
 
           <div id="mapLegend" class="map-legend-pill"></div>
 
           <div class="map-hud-tr">
             <button id="btn3D" class="map-ctrl-btn active" onclick="toggleMap3D()" title="Перемкнути 3D / 2D">3D</button>
+            <button id="btnWind" class="map-ctrl-btn active" onclick="toggleWindOverlay()" title="Показати / сховати потоки вітру">${ICONS.wind}</button>
             <button id="btnLayer" class="map-ctrl-btn" onclick="toggleMapLayer()" title="Супутник / Топографічна карта">${ICONS.layers}</button>
             <button id="btnFS" class="map-ctrl-btn" onclick="toggleMapFullscreen()" title="На весь екран">${ICONS.expand}</button>
             <button class="map-ctrl-btn" onclick="resetMapNorth()" title="Скинути ракурс">${ICONS.compass}</button>
           </div>
 
-          <aside id="slopeSheet" class="sheet"></aside>
+          <div class="map-dock-stack">
+            <div class="time-bar" aria-label="Машина часу 3D-карти">
+              <button id="tmPlayBtn" class="tm-play" onclick="togglePlayTime()" title="Анімувати зміну погоди">${ICONS.play}</button>
+              <div class="tm-slots">
+                ${(r.map_frames || []).map((f, idx) => `
+                  <button class="tm-btn ${idx === STATE.frameIdx ? 'active' : ''}" data-fidx="${idx}" onclick="selectTimeFrame(${idx})" title="${esc(f.sublabel)}">${esc(f.label)}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <aside id="slopeSheet" class="sheet"></aside>
+          </div>
         </section>
 
         <!-- SCREENS 3 & 4 -->

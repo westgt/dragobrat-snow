@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from src.scorer import _select_best_day, evaluate_moment
+from src.scorer import _build_map_frames, _select_best_day, evaluate_moment
 
 KYIV = ZoneInfo("Europe/Kyiv")
 
@@ -22,6 +22,7 @@ def _make_series(
     cloud_low: float = 20.0,
     gust_kmh: float = 18.0,
     wind_kmh: float = 10.0,
+    wind_dir_deg: float = 270.0,
     wmo: int = 1,
     overrides: dict[int, dict] | None = None,
 ) -> list[dict]:
@@ -34,6 +35,7 @@ def _make_series(
             "time": dt.strftime("%Y-%m-%dT%H:%M"),
             "dt": dt,
             "temp": temp,
+            "feels_like": temp - 3.0,
             "rh": rh,
             "dew_point": temp - dew_spread,
             "precip_mm": rain_mm + snow_cm,
@@ -46,6 +48,7 @@ def _make_series(
             "vis_m": vis_m,
             "wind_kmh": wind_kmh,
             "gust_kmh": gust_kmh,
+            "wind_dir_deg": wind_dir_deg,
             "freezing_level_m": 1200.0 if temp < 0 else 1900.0,
         }
         if i in overrides:
@@ -189,6 +192,55 @@ def test_per_trail_scoring_differentiates_forest_vs_exposed_freeride():
     assert forest_trails and freeride_trails
     assert max(t["score"] for t in forest_trails) > min(t["score"] for t in freeride_trails)
     assert all(t["color_snow"].startswith("#") and t["color_ice"].startswith("#") and t["color_fog"].startswith("#") for t in trails)
+
+
+def test_windward_scour_vs_leeward_drift_physics():
+    idx = 180
+    ov_snow = {i: {"snow_cm": 0.6} for i in range(idx - 16, idx)}
+    # Strong SW wind (225 deg): open NE slopes are leeward -> snow drift
+    base_sw = _make_series(temp=-3.5, depth_cm=65.0, gust_kmh=46.0, wind_dir_deg=225.0, overrides=ov_snow)
+    top_sw = _make_series(temp=-6.5, depth_cm=85.0, gust_kmh=46.0, wind_dir_deg=225.0, overrides=ov_snow)
+    res_sw = evaluate_moment(base_sw, top_sw, idx)
+
+    # Strong NE wind (45 deg): same open NE slopes are windward -> scour
+    base_ne = _make_series(temp=-3.5, depth_cm=65.0, gust_kmh=46.0, wind_dir_deg=45.0, overrides=ov_snow)
+    top_ne = _make_series(temp=-6.5, depth_cm=85.0, gust_kmh=46.0, wind_dir_deg=45.0, overrides=ov_snow)
+    res_ne = evaluate_moment(base_ne, top_ne, idx)
+
+    ne_trails_sw = [t for t in res_sw["trails"] if not t["forest"] and t["aspect"] == "Пн-Сх"]
+    ne_trails_ne = [t for t in res_ne["trails"] if not t["forest"] and t["aspect"] == "Пн-Сх"]
+    assert ne_trails_sw and ne_trails_ne
+    assert all(t["wind_effect"] == "drift" for t in ne_trails_sw)
+    assert all(t["wind_effect"] == "scour" for t in ne_trails_ne)
+    # Leeward drift slope scores higher and has less wind-scoured ice than windward scour
+    assert ne_trails_sw[0]["score"] > ne_trails_ne[0]["score"]
+    assert ne_trails_sw[0]["ice_score"] < ne_trails_ne[0]["ice_score"]
+
+
+def test_build_map_frames_produces_time_machine_with_best_slopes():
+    # 10 days (240h) starting 2026-01-10 00:00; now = day 5 at 08:00 (idx = 128)
+    base = _make_series(hours=240, temp=-3.5, depth_cm=65.0, gust_kmh=34.0, wind_dir_deg=240.0)
+    top = _make_series(hours=240, temp=-6.5, depth_cm=85.0, gust_kmh=38.0, wind_dir_deg=240.0)
+    now_idx = 128
+    now_kyiv = base[now_idx]["dt"]
+    current = evaluate_moment(base, top, now_idx)
+
+    forecast_days = [current]
+    for offset in range(1, 5):
+        f_idx = now_idx + offset * 24 + 3
+        forecast_days.append(evaluate_moment(base, top, f_idx))
+
+    frames = _build_map_frames(base, top, now_kyiv, current, forecast_days, webcams=[])
+    assert len(frames) == 8
+    assert frames[0]["id"] == "now"
+    assert frames[0]["label"] == "Зараз"
+    for fr in frames:
+        assert fr["best_for_snowboard"] is not None
+        assert fr["best_for_ski"] is not None
+        assert len(fr["zones"]) == 6
+        assert len(fr["trails"]) >= 35
+        assert 0 <= fr["wind_dir_deg"] <= 360
+
 
 
 

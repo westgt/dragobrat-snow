@@ -1,9 +1,8 @@
 # Auto-updater for Dragobrat Snow Tracker (runs via Windows Task Scheduler every 3h)
-# Loads Telegram secrets in memory without printing/storing them, builds docs/, pushes to GitHub Pages.
+# Updates live data & docs/ and pushes to GitHub Pages. Telegram notifications disabled per owner request.
 $ErrorActionPreference = "Continue"
 $repoDir = "D:\dragobrat-snow"
 $logFile = Join-Path $repoDir "auto_update.log"
-$secretsFile = "C:\ClaudeOrchestrator\config\telegram_secrets.env"
 
 function Log($msg) {
     $ts = (Get-Date).ToString("yyyy-MM-dd HH:mm:ss")
@@ -11,26 +10,11 @@ function Log($msg) {
 }
 
 Set-Location $repoDir
-Log "Starting Dragobrat auto-update..."
-
-# Load Telegram credentials silently into process env only
-if (Test-Path $secretsFile) {
-    foreach ($line in Get-Content $secretsFile) {
-        $t = $line.Trim()
-        if (-not $t -or $t.StartsWith("#")) { continue }
-        $idx = $t.IndexOf("=")
-        if ($idx -gt 0) {
-            $k = $t.Substring(0, $idx).Trim()
-            $v = $t.Substring($idx + 1).Trim().Trim('"').Trim("'")
-            if ($k -eq "TELEGRAM_BOT_TOKEN") { $env:TELEGRAM_BOT_TOKEN = $v }
-            if ($k -eq "TELEGRAM_ALLOWED_CHAT_ID" -or $k -eq "TELEGRAM_CHAT_ID") { $env:TELEGRAM_CHAT_ID = $v }
-        }
-    }
-}
+Log "Starting Dragobrat auto-update (no Telegram notifications)..."
 
 try {
     git pull --rebase --autostash origin main 2>&1 | Out-Null
-    $out = python -m src.run_pipeline --docs-dir docs --notify auto --dashboard-url "https://westgt.github.io/dragobrat-snow/" 2>&1
+    $out = python -m src.run_pipeline --docs-dir docs --notify never --dashboard-url "https://westgt.github.io/dragobrat-snow/" 2>&1
     Log ("Pipeline result: " + (($out | Out-String).Trim() -replace "\r?\n", " "))
 
     git add docs/
@@ -45,7 +29,4 @@ try {
     }
 } catch {
     Log ("ERROR: " + $_.Exception.Message)
-} finally {
-    Remove-Item Env:\TELEGRAM_BOT_TOKEN -ErrorAction SilentlyContinue
-    Remove-Item Env:\TELEGRAM_CHAT_ID -ErrorAction SilentlyContinue
 }

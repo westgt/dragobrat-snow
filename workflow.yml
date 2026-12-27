@@ -1,17 +1,10 @@
-name: Update Dragobrat Snow Dashboard & Notify
+name: Update Dragobrat Snow Dashboard
 
 on:
   schedule:
-    # 06:30 UTC (~08:30 Kyiv winter) morning digest + every 3 hours
     - cron: "30 6 * * *"
     - cron: "0 0,3,9,12,15,18,21 * * *"
   workflow_dispatch:
-    inputs:
-      force_notify:
-        description: "Примусово надіслати звіт у Telegram зараз"
-        required: false
-        default: "false"
-        type: boolean
 
 permissions:
   contents: write
@@ -35,17 +28,9 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Collect data, score snow/ice/fog, build dashboard & notify
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          DASHBOARD_URL: "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+      - name: Collect data, score snow/ice/fog & build dashboard
         run: |
-          NOTIFY_MODE="auto"
-          if [ "${{ inputs.force_notify }}" = "true" ]; then
-            NOTIFY_MODE="always"
-          fi
-          python -m src.run_pipeline --docs-dir docs --notify "$NOTIFY_MODE" --dashboard-url "$DASHBOARD_URL"
+          python -m src.run_pipeline --docs-dir docs --notify never --dashboard-url "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
 
       - name: Commit updated dashboard & snapshots
         run: |

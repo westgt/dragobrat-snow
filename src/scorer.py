@@ -18,6 +18,17 @@ from .config import (
 
 KYIV_TZ = ZoneInfo(TIMEZONE)
 UA_WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"]
+COMPASS_UA = ["Пн", "Пн-Сх", "Сх", "Пд-Сх", "Пд", "Пд-Зх", "Зх", "Пн-Зх"]
+ASPECT_DEG = {d: i * 45.0 for i, d in enumerate(COMPASS_UA)}
+
+
+def _deg_to_compass_ua(deg: float) -> str:
+    return COMPASS_UA[int(((deg + 22.5) % 360.0) // 45.0)]
+
+
+def _angle_diff(a: float, b: float) -> float:
+    d = abs((a - b) % 360.0)
+    return 360.0 - d if d > 180.0 else d
 GEO_PATH = Path(__file__).resolve().parent / "dragobrat_geo.json"
 _GEO_CACHE: dict[str, Any] | None = None
 
@@ -77,6 +88,7 @@ def _parse_hourly_series(weather_obj: dict[str, Any]) -> list[dict[str, Any]]:
                 "time": t_str,
                 "dt": dt,
                 "temp": _safe(h.get("temperature_2m", []), i, 0.0),
+                "feels_like": _safe(h.get("apparent_temperature", []), i, _safe(h.get("temperature_2m", []), i, 0.0)),
                 "rh": _safe(h.get("relative_humidity_2m", []), i, 80.0),
                 "dew_point": _safe(h.get("dew_point_2m", []), i, -2.0),
                 "precip_mm": _safe(h.get("precipitation", []), i, 0.0),
@@ -88,7 +100,9 @@ def _parse_hourly_series(weather_obj: dict[str, Any]) -> list[dict[str, Any]]:
                 "cloud_low": _safe(h.get("cloud_cover_low", []), i, 0.0),
                 "vis_m": _safe(h.get("visibility", []), i, 10000.0),
                 "wind_kmh": _safe(h.get("wind_speed_10m", []), i, 0.0),
+                "wind_dir_deg": _safe(h.get("wind_direction_10m", []), i, 270.0),
                 "gust_kmh": _safe(h.get("wind_gusts_10m", []), i, 0.0),
+                "solar_wm2": _safe(h.get("shortwave_radiation", []), i, 0.0),
                 "freezing_level_m": _safe(h.get("freezing_level_height", []), i, 1500.0),
             }
         )
@@ -643,10 +657,11 @@ def _score_trails(
     cloud_base_m: int | None,
     freezing_level_m: int,
     day_max_gust_top: float,
+    wind_dir_deg: float,
     snow_72h_top: float,
     day_max_temp_base: float,
 ) -> list[dict[str, Any]]:
-    """Score every individual real OSM trail on Dragobrat by elevation, steepness, aspect & shelter."""
+    """Score every individual real OSM trail on Dragobrat by elevation, steepness, aspect, wind vector & shelter."""
     pistes = _load_geo_pistes()
     slope_by_id = {s["id"]: s for s in slopes}
     trails: list[dict[str, Any]] = []
@@ -672,7 +687,32 @@ def _score_trails(
         aspect = pr.get("aspect", "Пн-Сх")
         forest = bool(pr.get("forest", False))
 
-        # 1. Local ice/crust risk based on steepness, aspect & forest shelter
+        # Windward vs Leeward physics (wind_dir_deg = direction wind blows FROM)
+        asp_deg = ASPECT_DEG.get(aspect, 45.0)
+        windward_diff = _angle_diff(asp_deg, wind_dir_deg)
+        leeward_diff = _angle_diff(asp_deg, (wind_dir_deg + 180.0) % 360.0)
+
+        if forest:
+            wind_effect = "sheltered"
+            wind_effect_label = "Захищено лісом"
+        elif windward_diff <= 55.0 and day_max_gust_top >= 35.0:
+            wind_effect = "scour"
+            wind_effect_label = "Навітряний — видуває кірку"
+        elif leeward_diff <= 55.0 and day_max_gust_top >= 28.0:
+            if snow_72h_top >= 4.0:
+                wind_effect = "drift"
+                wind_effect_label = "Підвітряний — намітає сніг"
+            else:
+                wind_effect = "lee_calm"
+                wind_effect_label = "Підвітряний — тихіше від вітру"
+        elif day_max_gust_top >= 40.0:
+            wind_effect = "cross"
+            wind_effect_label = "Боковий вітер"
+        else:
+            wind_effect = "calm"
+            wind_effect_label = "Спокійний вітер"
+
+        # 1. Local ice/crust risk based on steepness, aspect, wind scour & forest shelter
         local_ice = float(ice_score)
         if steep >= 17.0 or diff == "advanced":
             local_ice += 14.0
@@ -684,6 +724,10 @@ def _score_trails(
             local_ice += 6.0
         elif aspect in ("Пн", "Пн-Сх", "Пн-Зх"):
             local_ice -= 5.0
+        if wind_effect == "scour":
+            local_ice += 10.0
+        elif wind_effect == "drift":
+            local_ice -= 8.0
         local_ice_i = int(round(_clamp(local_ice, 5, 88)))
 
         # 2. Local fog / milk check across trail's actual elevation span (top vs bottom!)
@@ -729,8 +773,12 @@ def _score_trails(
             if local_ice_i >= 60:
                 sc -= 0.9
 
-        if wind_exposed:
-            sc -= 0.5
+        if wind_effect == "scour":
+            sc -= 0.7
+        elif wind_effect == "drift":
+            sc += 0.6
+        elif wind_exposed:
+            sc -= 0.4
         if is_wet_bot:
             sc -= 0.6
 
@@ -750,26 +798,26 @@ def _score_trails(
         elif fog_sc_i >= 78 and not forest:
             status = "bad"
             snow_feel = "У молоці"
-            summary = f"{fog_label}. Вище лінії лісу рельєф не читається; покриття — {'жорсткий наст' if local_ice_i >= 50 else 'щільний сніг'}."
+            summary = f"{fog_label}. Вище лінії лісу рельєф не читається; {wind_effect_label.lower()}."
         elif local_ice_i >= 68:
             status = "bad" if steep >= 15 else "warn"
             snow_feel = "Жорстко / лід"
             summary = (
-                f"На ухилі {steep:.0f}° після відлиги дуже жорстка підкладка ({local_ice_i}%). "
+                f"На ухилі {steep:.0f}° жорстка підкладка ({local_ice_i}%), {wind_effect_label.lower()}. "
                 + ("Лижі на кантах триматимуть, на борді слизько. " if ski_sc > sb_sc else "")
                 + f"{fog_label}."
             )
         elif local_ice_i >= 45:
             status = "warn"
-            snow_feel = "Жорсткий наст" if not forest else "Щільний, у лісі ок"
+            snow_feel = "Намітає поверх насту" if wind_effect == "drift" else ("Щільний, у лісі ок" if forest else "Жорсткий наст")
             summary = (
-                f"{'У лісі сніг тримається м’якше й вітер не так здуває' if forest else 'Щільний підмерзлий наст, без свіжого пухляку'}. "
+                f"{'У лісі сніг тримається м’якше й тихо від вітру' if forest else wind_effect_label + ' — підмерзлий щільний наст'}. "
                 + f"{fog_label}."
             )
         elif snow_72h_top >= 15 and local_ice_i < 40:
             status = "good"
-            snow_feel = "Свіжий м'який сніг"
-            summary = f"Кайфове м'яке покриття (+{snow_72h_top:.0f} см за 3 дні), схил {aspect} добре тримає холодний сніг. {fog_label}."
+            snow_feel = "Наметений пухляк" if wind_effect == "drift" else "Свіжий м'який сніг"
+            summary = f"Кайфове м'яке покриття (+{snow_72h_top:.0f} см за 3 дні), {wind_effect_label.lower()}. {fog_label}."
         elif is_wet_bot:
             status = "warn"
             snow_feel = "Внизу мокро / каша"
@@ -777,9 +825,8 @@ def _score_trails(
         else:
             status = "good" if sc >= 6.2 else "warn"
             snow_feel = "Катальний щільний"
-            summary = f"Рівний робочий сніг без сильного льоду ({e_top} → {e_bot} м). {fog_label}."
+            summary = f"Рівний робочий сніг ({e_top} → {e_bot} м), {wind_effect_label.lower()}. {fog_label}."
 
-        # Colors for the 3 interactive map layers (Snow / Ice / Fog)
         color_snow = _status_color(status)
         color_ice = "#E2624B" if local_ice_i >= 65 else "#E3B15A" if local_ice_i >= 42 else "#8DCB8F"
         color_fog = "#BDB7A9" if fog_sc_i >= 70 else "#E3B15A" if fog_sc_i >= 48 else "#8DCB8F"
@@ -808,6 +855,8 @@ def _score_trails(
                 "ice_score": local_ice_i,
                 "fog_score": fog_sc_i,
                 "fog_label": fog_label,
+                "wind_effect": wind_effect,
+                "wind_effect_label": wind_effect_label,
                 "status": status,
                 "snow_feel": snow_feel,
                 "summary": summary,
@@ -1278,6 +1327,9 @@ def evaluate_moment(
         webcams=webcams,
     )
 
+    wind_dir_deg = round(cur_top.get("wind_dir_deg", 270.0), 0)
+    wind_dir_ua = _deg_to_compass_ua(wind_dir_deg)
+
     trails = _score_trails(
         slopes=slopes,
         depth_base_cm=depth_base_cm,
@@ -1288,6 +1340,7 @@ def evaluate_moment(
         cloud_base_m=cloud_base_m if cloud_base_active else None,
         freezing_level_m=int(round(cur_base["freezing_level_m"])),
         day_max_gust_top=day_max_gust_top,
+        wind_dir_deg=wind_dir_deg,
         snow_72h_top=snow_72h_top,
         day_max_temp_base=day_max_temp_base,
     )
@@ -1369,6 +1422,9 @@ def evaluate_moment(
             "day_rain_base_mm": day_rain_base,
             "avg_snow_temp_top": avg_snow_temp_top,
             "wind_now_top_kmh": round(cur_top["wind_kmh"], 1),
+            "wind_dir_deg": int(wind_dir_deg),
+            "wind_dir_ua": wind_dir_ua,
+            "feels_like_top": round(cur_top.get("feels_like", cur_top["temp"]), 1),
             "gust_now_top_kmh": round(cur_top["gust_kmh"], 1),
             "day_max_wind_top_kmh": day_max_wind_top,
             "day_max_gust_top_kmh": day_max_gust_top,
@@ -1440,6 +1496,138 @@ def _select_best_day(forecast_days: list[dict[str, Any]]) -> dict[str, Any]:
         "snow_label": fallback["snow_type"]["label"],
         "headline": "Найближчі 5 днів кататись не варто — чекаємо нормального снігу",
     }
+
+
+def _compact_frame(ev: dict[str, Any], frame_id: str, label: str, sublabel: str) -> dict[str, Any]:
+    """Build a lightweight 3D map time-machine snapshot from an evaluated moment."""
+    m = ev["metrics"]
+    trails = ev.get("trails") or []
+    slopes = ev.get("slopes") or []
+
+    def _pick_best(key: str) -> dict[str, Any] | None:
+        if not trails:
+            return None
+        # Prefer actual skiable runs (>= 120m length)
+        cand = [t for t in trails if t["length_m"] >= 120] or trails
+        best = max(cand, key=lambda t: (t[key], -t["ice_score"], 1 if t["forest"] else 0))
+        return {
+            "trail_id": best["id"],
+            "zone_id": best["zone_id"],
+            "name": best["name"],
+            "score": best[key],
+            "snow_feel": best["snow_feel"],
+            "reason": f"{best['name']} ({best[key]}/10 — {best['snow_feel'].lower()}, {best['wind_effect_label'].lower()})",
+        }
+
+    return {
+        "id": frame_id,
+        "label": label,
+        "sublabel": sublabel,
+        "temp_top": m["temp_now_top"],
+        "temp_base": m["temp_now_base"],
+        "gust_top_kmh": m["day_max_gust_top_kmh"],
+        "wind_dir_deg": m.get("wind_dir_deg", 270),
+        "wind_dir_ua": m.get("wind_dir_ua", "Зх"),
+        "cloud_base_m": ev["fog"]["cloud_base_m"],
+        "cloud_base_text": ev["fog"]["cloud_base_text"],
+        "fog_top_score": ev["fog"]["top_1700"]["score"],
+        "snow_24h_top_cm": m["snow_24h_top_cm"],
+        "best_for_snowboard": _pick_best("sb_score"),
+        "best_for_ski": _pick_best("ski_score"),
+        "zones": {
+            s["id"]: {
+                "status": s["status"],
+                "status_label": s["status_label"],
+                "score": s["score"],
+                "sb_score": s["sb_score"],
+                "ski_score": s["ski_score"],
+                "ice_score": s["ice_score"],
+                "ice_word": s["ice_word"],
+                "fog_score": s["fog_score"],
+                "fog_word": s["fog_word"],
+                "wind_kmh": s["wind_kmh"],
+                "wind_word": s["wind_word"],
+                "temp_c": s["temp_c"],
+                "plain_summary": s["plain_summary"],
+            }
+            for s in slopes
+        },
+        "trails": {
+            t["id"]: {
+                "score": t["score"],
+                "sb_score": t["sb_score"],
+                "ski_score": t["ski_score"],
+                "ice_score": t["ice_score"],
+                "fog_score": t["fog_score"],
+                "fog_label": t["fog_label"],
+                "wind_effect": t["wind_effect"],
+                "wind_effect_label": t["wind_effect_label"],
+                "status": t["status"],
+                "snow_feel": t["snow_feel"],
+                "summary": t["summary"],
+                "color_snow": t["color_snow"],
+                "color_ice": t["color_ice"],
+                "color_fog": t["color_fog"],
+            }
+            for t in trails
+        },
+    }
+
+
+def _build_map_frames(
+    base_series: list[dict[str, Any]],
+    top_series: list[dict[str, Any]],
+    now_kyiv: datetime,
+    current: dict[str, Any],
+    forecast_days: list[dict[str, Any]],
+    webcams: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Build 8 time-machine frames: Now + upcoming ski hours (09/11/13/15) + next 3 days."""
+    frames: list[dict[str, Any]] = [
+        _compact_frame(
+            current,
+            frame_id="now",
+            label="Зараз",
+            sublabel=f"{current['metrics']['temp_now_top']:.0f}° · {current['metrics']['wind_dir_ua']} {current['metrics']['day_max_gust_top_kmh']:.0f} км/г",
+        )
+    ]
+
+    # Pick the next upcoming ski day (today if before 14:00, else tomorrow) for 09/11/13/15 intraday slots
+    slot_date = now_kyiv.date() if now_kyiv.hour < 14 else (now_kyiv.date() + timedelta(days=1))
+    slot_prefix = "" if slot_date == now_kyiv.date() else "Завтра "
+    for hr in (9, 11, 13, 15):
+        target = datetime(slot_date.year, slot_date.month, slot_date.day, hr, 0, tzinfo=KYIV_TZ)
+        if target <= now_kyiv + timedelta(minutes=25):
+            continue
+        s_idx = _find_index_at(base_series, target)
+        # Evaluate specifically at this single hour (+ adjacent hour) so hourly fog/wind/temp changes show up!
+        win = [j for j in (s_idx - 1, s_idx, s_idx + 1) if 0 <= j < len(base_series)]
+        ev = evaluate_moment(base_series, top_series, s_idx, webcams=webcams if slot_date == now_kyiv.date() else None, window_hours_day=win)
+        frames.append(
+            _compact_frame(
+                ev,
+                frame_id=f"h_{slot_date.isoformat()}_{hr:02d}",
+                label=f"{slot_prefix}{hr:02d}:00",
+                sublabel=f"{ev['metrics']['temp_now_top']:.0f}° · {ev['metrics']['wind_dir_ua']} {ev['metrics']['day_max_gust_top_kmh']:.0f} км/г",
+            )
+        )
+
+    # Add upcoming multi-day forecast frames (skip slot_date if already covered at 11:00)
+    for d in forecast_days[1:]:
+        if d["date"] == slot_date.isoformat():
+            continue
+        frames.append(
+            _compact_frame(
+                d,
+                frame_id=f"d_{d['date']}",
+                label=f"{d['weekday_ua']} {d['display_date']}",
+                sublabel=f"{d['metrics']['temp_now_top']:.0f}° · +{d['metrics']['day_snow_top_cm']:.0f} см",
+            )
+        )
+        if len(frames) >= 8:
+            break
+
+    return frames[:8]
 
 
 def score_all(collected: dict[str, Any]) -> dict[str, Any]:
@@ -1544,12 +1732,14 @@ def score_all(collected: dict[str, Any]) -> dict[str, Any]:
 
     fresh_cams = [c for c in webcams if c.get("is_fresh")]
     stale_cams = [c for c in webcams if not c.get("is_fresh")]
+    map_frames = _build_map_frames(base_series, top_series, now_kyiv, current, forecast_days, webcams)
 
     return {
         "updated_at_kyiv": now_kyiv.strftime("%d.%m.%Y %H:%M"),
         "updated_iso_kyiv": now_kyiv.isoformat(),
         "current_hour_kyiv": now_kyiv.hour,
         "current": current,
+        "map_frames": map_frames,
         "hourly_today": _build_upcoming_hourly(base_series, top_series, now_idx, hours_count=16),
         "hourly_tomorrow": _build_hourly_strip(base_series, top_series, tomorrow),
         "forecast_days": forecast_days,

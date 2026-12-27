@@ -35,6 +35,7 @@ USER_AGENT = "Mozilla/5.0 (compatible; DragobratSnowTracker/3.0)"
 
 HOURLY_FIELDS = [
     "temperature_2m",
+    "apparent_temperature",
     "relative_humidity_2m",
     "dew_point_2m",
     "precipitation",
@@ -46,7 +47,9 @@ HOURLY_FIELDS = [
     "cloud_cover_low",
     "visibility",
     "wind_speed_10m",
+    "wind_direction_10m",
     "wind_gusts_10m",
+    "shortwave_radiation",
     "freezing_level_height",
 ]
 
