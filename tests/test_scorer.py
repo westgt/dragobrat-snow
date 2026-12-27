@@ -538,6 +538,115 @@ def test_timelapse_archive_prunes_73h_frames_and_saves_fresh_frame(tmp_path):
     assert len(tl2["frames"]["dragobrat_gk"]) == 1
 
 
+def test_gear_buried_crust_overrides_calm_and_keeps_bad():
+    from src.scorer import apply_snow_pie_to_pack_gear
+
+    pie = {
+        "has_buried_crust": True,
+        "buried_crust_date": "23.12",
+        "snow_above_crust_cm": 3,
+    }
+    calm_gear = {"pack": {"title": "Баф + теплий чай / вода", "level": "good", "why": "спокійна погода без екстриму"}}
+    apply_snow_pie_to_pack_gear(calm_gear, pie)
+    assert calm_gear["pack"]["level"] == "warn"
+    assert "23.12" in calm_gear["pack"]["why"]
+    assert "Шолом" in calm_gear["pack"]["title"]
+
+    bad_gear = {"pack": {"title": "Лавинний мінімум + захист", "level": "bad", "why": "пориви 55 км/г"}}
+    apply_snow_pie_to_pack_gear(bad_gear, pie)
+    assert bad_gear["pack"]["level"] == "bad"
+    assert bad_gear["pack"]["title"] == "Лавинний мінімум + захист"
+    assert "похована кірка від 23.12" in bad_gear["pack"]["why"]
+
+
+def test_build_copies_static_sw_stable_no_cdn_and_no_hyphen_minus_temps(tmp_path):
+    import json
+    import re
+    from datetime import timezone
+    from PIL import Image
+    from src.build_site import build_site
+    from src.scorer import KYIV_TZ, score_all
+
+    start = datetime(2026, 1, 10, 0, 0, tzinfo=KYIV_TZ)
+    total_h = 24 * 14
+    times = [(start + timedelta(hours=h)).strftime("%Y-%m-%dT%H:%M") for h in range(total_h)]
+    now_kyiv = datetime(2026, 1, 13, 12, 0, tzinfo=KYIV_TZ)
+
+    def _om(temp: float, depth_m: float):
+        return {
+            "hourly": {
+                "time": times,
+                "temperature_2m": [temp] * total_h,
+                "apparent_temperature": [temp - 3.0] * total_h,
+                "relative_humidity_2m": [72.0] * total_h,
+                "dew_point_2m": [temp - 4.0] * total_h,
+                "precipitation": [0.0] * total_h,
+                "rain": [0.0] * total_h,
+                "snowfall": [0.0] * total_h,
+                "snow_depth": [depth_m] * total_h,
+                "weather_code": [3] * total_h,
+                "cloud_cover": [35.0] * total_h,
+                "cloud_cover_low": [15.0] * total_h,
+                "visibility": [12000.0] * total_h,
+                "wind_speed_10m": [14.0] * total_h,
+                "wind_direction_10m": [270.0] * total_h,
+                "wind_gusts_10m": [22.0] * total_h,
+                "shortwave_radiation": [200.0] * total_h,
+                "freezing_level_height": [900.0] * total_h,
+            },
+            "daily": {
+                "time": [(start + timedelta(days=d)).strftime("%Y-%m-%d") for d in range(14)],
+                "sunrise": [f"{(start + timedelta(days=d)).strftime('%Y-%m-%d')}T08:10" for d in range(14)],
+                "sunset": [f"{(start + timedelta(days=d)).strftime('%Y-%m-%d')}T16:35" for d in range(14)],
+            },
+        }
+
+    collected = {
+        "collected_at_utc": now_kyiv.astimezone(timezone.utc).isoformat(),
+        "collected_at_kyiv": now_kyiv.isoformat(),
+        "daylight": {"is_daylight": True, "daylight_source": "sunrise_sunset"},
+        "weather": {"base_1350": _om(-4.0, 0.50), "top_1700": _om(-7.0, 0.65)},
+        "webcams": [],
+        "news": [],
+    }
+    rep1 = score_all(collected)
+    out1 = tmp_path / "docs1"
+    build_site(out1, rep1)
+
+    # Static assets copied & SW rendered cleanly
+    sw1 = (out1 / "sw.js").read_text(encoding="utf-8")
+    assert "__SW_VERSION__" not in sw1
+    assert (out1 / "vendor" / "maplibre-gl-4.7.1.js").exists()
+    assert (out1 / "vendor" / "chart-4.4.7.umd.min.js").exists()
+    assert (out1 / "fonts" / "fonts.css").exists()
+    with Image.open(out1 / "icons" / "icon-180.png") as im:
+        assert im.size == (180, 180)
+    manifest = json.loads((out1 / "manifest.json").read_text(encoding="utf-8"))
+    sizes = {ic["sizes"] for ic in manifest["icons"]}
+    purposes = {ic["purpose"] for ic in manifest["icons"]}
+    assert "192x192" in sizes and "512x512" in sizes and "maskable" in purposes
+
+    # Zero external CDN links in index.html
+    html_txt = (out1 / "index.html").read_text(encoding="utf-8")
+    for cdn in ("unpkg.com", "jsdelivr.net", "fonts.googleapis.com"):
+        assert cdn not in html_txt, f"Unexpected external CDN link in index.html: {cdn}"
+
+    # Zero hyphen-minus temperatures in latest.json and index.html
+    latest_txt = (out1 / "data" / "latest.json").read_text(encoding="utf-8")
+    bad_minus_re = re.compile(r"(?<![\w\u2212])-\d+(\.\d+)?\s?°")
+    assert not bad_minus_re.search(latest_txt), f"Hyphen-minus temp in latest.json: {bad_minus_re.findall(latest_txt)}"
+    assert not bad_minus_re.search(html_txt), f"Hyphen-minus temp in index.html: {bad_minus_re.findall(html_txt)}"
+
+    # SW_VERSION stays identical across builds with different weather timestamps
+    collected2 = dict(collected, collected_at_kyiv=(now_kyiv + timedelta(hours=3)).isoformat())
+    rep2 = score_all(collected2)
+    out2 = tmp_path / "docs2"
+    build_site(out2, rep2)
+    sw2 = (out2 / "sw.js").read_text(encoding="utf-8")
+    assert sw1 == sw2, "SW_VERSION must not change when only weather data changes"
+
+
+
 
 
 

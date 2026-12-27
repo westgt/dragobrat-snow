@@ -6,4 +6,7 @@ __pycache__/
 .venv/
 venv/
 *.log
+docs/
+.deploy.lock
+.tmp_review/
 

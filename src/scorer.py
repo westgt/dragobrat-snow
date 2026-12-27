@@ -34,6 +34,19 @@ def _deg_to_compass_ua(deg: float) -> str:
     return COMPASS_UA[int(((deg + 22.5) % 360.0) // 45.0)]
 
 
+def fmt_temp(v: float, decimals: int = 0, unit: str = "°C") -> str:
+    """Format temperature with proper typographic minus (−, U+2212) and no negative zero."""
+    val = round(float(v), decimals)
+    if val == 0:
+        val = 0.0
+    num = f"{abs(val):.{decimals}f}"
+    if val < 0:
+        return f"\u2212{num}{unit}"
+    if val > 0:
+        return f"+{num}{unit}"
+    return f"0{unit}" if decimals == 0 else f"0.{'0' * decimals}{unit}"
+
+
 def _angle_diff(a: float, b: float) -> float:
     d = abs((a - b) % 360.0)
     return 360.0 - d if d > 180.0 else d
@@ -593,7 +606,7 @@ def _build_slopes_map(
         elif snow_72h_top >= 15 and local_ice < 45:
             plain_summary = f"Свіжий сніг (+{snow_72h_top:.0f} см за 3 дні) зробив цей схил дуже приємним — кайф і на дошці, і на лижах!"
         else:
-            plain_summary = f"Спокійні робочі умови (~{temp_c}°C, пориви до {local_gust} км/г). {fog_word}."
+            plain_summary = f"Спокійні робочі умови (~{fmt_temp(temp_c, 0)}, пориви до {local_gust} км/г). {fog_word}."
 
         if local_ice >= 70:
             ice_word = "Дуже слизько / лід"
@@ -1521,7 +1534,7 @@ def evaluate_moment(
         )
     elif snow_type_code == "powder":
         tips.append(
-            f"Топові умови під пухляк (+{snow_72h_top:.0f} см за 3 дні при {avg_snow_temp_top:.1f}°C) — супер і для борда, і для лісового фрірайду."
+            f"Топові умови під пухляк (+{snow_72h_top:.0f} см за 3 дні при {fmt_temp(avg_snow_temp_top, 1)}) — супер і для борда, і для лісового фрірайду."
         )
     if fog_top["score"] >= 75 and fog_base["score"] < 70:
         tips.append(
@@ -1866,7 +1879,7 @@ def _build_map_frames(
             current,
             frame_id="now",
             label="Зараз",
-            sublabel=f"{current['metrics']['temp_now_top']:.0f}° · {current['metrics']['wind_dir_ua']} {current['metrics']['day_max_gust_top_kmh']:.0f} км/г",
+            sublabel=f"{fmt_temp(current['metrics']['temp_now_top'], 0, '°')} · {current['metrics']['wind_dir_ua']} {current['metrics']['day_max_gust_top_kmh']:.0f} км/г",
         )
     ]
 
@@ -1895,7 +1908,7 @@ def _build_map_frames(
                 ev,
                 frame_id=f"h_{slot_date.isoformat()}_{hr:02d}",
                 label=f"{slot_prefix}{hr:02d}:00",
-                sublabel=f"{ev['metrics']['temp_now_top']:.0f}° · {ev['metrics']['wind_dir_ua']} {ev['metrics']['day_max_gust_top_kmh']:.0f} км/г",
+                sublabel=f"{fmt_temp(ev['metrics']['temp_now_top'], 0, '°')} · {ev['metrics']['wind_dir_ua']} {ev['metrics']['day_max_gust_top_kmh']:.0f} км/г",
             )
         )
 
@@ -1908,7 +1921,7 @@ def _build_map_frames(
                 d,
                 frame_id=f"d_{d['date']}",
                 label=f"{d['weekday_ua']} {d['display_date']}",
-                sublabel=f"{d['metrics']['temp_now_top']:.0f}° · +{d['metrics']['day_snow_top_cm']:.0f} см",
+                sublabel=f"{fmt_temp(d['metrics']['temp_now_top'], 0, '°')} · +{d['metrics']['day_snow_top_cm']:.0f} см",
             )
         )
         if len(frames) >= 8:
@@ -1942,7 +1955,7 @@ def _build_gear_checklist(ev: dict[str, Any]) -> dict[str, Any]:
     else:
         lay_title = "2 шари + легка мембрана"
         lay_level = "good"
-    lay_why = f"відчувається {feels:.0f}°C · пориви {gust:.0f} км/г"
+    lay_why = f"відчувається {fmt_temp(feels, 0)} · пориви {gust:.0f} км/г"
 
     # 2. Goggles / Lens (from top fog score)
     if fog_sc >= 72:
@@ -2219,9 +2232,35 @@ def _build_snow_stratigraphy(
         "depth_source": depth_source,
         "cam_cache_time_kyiv": current["metrics"].get("cam_cache_time_kyiv"),
         "has_buried_crust": buried_crust is not None,
+        "buried_crust_date": buried_crust["date_label"] if buried_crust is not None else None,
+        "snow_above_crust_cm": max(1, int(round(snow_above_crust))) if buried_crust is not None else 0,
         "summary": summary,
         "layers": layers_top_down,
     }
+
+
+def apply_snow_pie_to_pack_gear(gear: dict[str, Any], snow_pie: dict[str, Any] | None) -> dict[str, Any]:
+    """Reconcile today's Protection/Pack gear card with buried-crust risk from 14-day snow stratigraphy."""
+    if not gear or not snow_pie or not snow_pie.get("has_buried_crust"):
+        return gear
+    pack = gear.get("pack")
+    if not pack:
+        return gear
+    crust_date = snow_pie.get("buried_crust_date") or ""
+    above_cm = int(snow_pie.get("snow_above_crust_cm") or 2)
+    if pack.get("level") == "good":
+        pack["level"] = "warn"
+        pack["title"] = "Шолом + обережно на крутяках"
+        pack["why"] = (
+            f"під ~{above_cm} см лежить кірка від {crust_date} — ризик зриву"
+            if crust_date
+            else f"під ~{above_cm} см лежить похована кірка — ризик зриву"
+        )
+    else:
+        note = f"похована кірка від {crust_date}" if crust_date else "похована кірка"
+        if note not in (pack.get("why") or ""):
+            pack["why"] = f"{pack.get('why', '')} · {note}".strip(" ·")
+    return gear
 
 
 def _find_trip_window(forecast_days: list[dict[str, Any]]) -> dict[str, Any]:
@@ -2378,6 +2417,9 @@ def score_all(collected: dict[str, Any]) -> dict[str, Any]:
     best_day = _select_best_day(forecast_days)
     trip_window = _find_trip_window(forecast_days)
     snow_pie = _build_snow_stratigraphy(base_series, top_series, now_idx, current)
+    apply_snow_pie_to_pack_gear(current["gear"], snow_pie)
+    if forecast_days and forecast_days[0].get("gear") is not current["gear"]:
+        apply_snow_pie_to_pack_gear(forecast_days[0]["gear"], snow_pie)
 
     alerts: list[dict[str, Any]] = []
     upcoming_snow = sum(d["metrics"]["day_snow_top_cm"] for d in forecast_days[1:])

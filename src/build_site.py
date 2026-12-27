@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import shutil
 from pathlib import Path
 from typing import Any
 
 GEO_FILE = Path(__file__).resolve().parent / "dragobrat_geo.json"
+STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 
 
 def update_history(history_path: Path, report: dict[str, Any], max_days: int = 180) -> list[dict[str, Any]]:
@@ -67,11 +70,29 @@ PWA_MANIFEST = {
     "theme_color": "#0D0E0D",
     "icons": [
         {
+            "src": "icons/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any",
+        },
+        {
+            "src": "icons/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any",
+        },
+        {
+            "src": "icons/icon-512-maskable.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable",
+        },
+        {
             "src": "icon.svg",
             "sizes": "any",
             "type": "image/svg+xml",
-            "purpose": "any maskable",
-        }
+            "purpose": "any",
+        },
     ],
 }
 
@@ -88,13 +109,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <title>Драгобрат — Сніг, Лід і 3D-карта</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
-  <link rel="apple-touch-icon" href="icon.svg" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
-  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png" />
+  <link href="fonts/fonts.css" rel="stylesheet" />
+  <link href="vendor/maplibre-gl-4.7.1.css" rel="stylesheet" />
+  <script src="vendor/maplibre-gl-4.7.1.js"></script>
+  <script src="vendor/chart-4.4.7.umd.min.js"></script>
   <style>
     :root {
       --bg: #0D0E0D;
@@ -1085,10 +1104,43 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       margin-top: 6px; font-size: 11px; color: #9CA09A;
     }
 
+    /* Hero Offline / Stale Data Banner (32px, neutral glass, never red/yellow) */
+    .offline-bar {
+      display: none; align-items: center; justify-content: space-between; gap: 10px;
+      min-height: 32px; margin-top: 8px; padding: 4px 12px; border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(237, 235, 229, 0.12);
+      color: var(--text-2); font-size: 12px; font-weight: 500;
+    }
+    .offline-bar.show { display: flex; }
+    .offline-bar-msg { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+    .offline-bar-btn {
+      background: rgba(237, 235, 229, 0.10); border: 1px solid rgba(237, 235, 229, 0.18);
+      border-radius: 999px; padding: 3px 10px; color: var(--text);
+      font-size: 11.5px; font-weight: 600; cursor: pointer; flex-shrink: 0;
+    }
+    .offline-bar-btn:hover { background: rgba(237, 235, 229, 0.18); }
+
+    /* Offline Map Pill (stacked inside .map-hud-tl so never hidden behind mobile bottom sheet) */
+    .map-offline-pill {
+      display: none; width: fit-content; max-width: 100%;
+      padding: 5px 10px; border-radius: 8px;
+      background: rgba(13, 14, 13, 0.84); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(237, 235, 229, 0.14);
+      color: var(--text-2); font-size: 11px; font-weight: 500;
+      line-height: 1.3; pointer-events: none;
+    }
+    .map-offline-pill.show { display: inline-flex; align-items: center; gap: 6px; }
+    .map-offline-fallback {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      background: #1B1C1A; color: var(--text-2); font-size: 14px; font-weight: 500;
+    }
+
     /* 72h Timelapse Player (embedded inside Lead slot) */
     .tl-box {
       background: var(--surface); border: 1px solid var(--line);
-      border-radius: 16px; overflow: hidden; outline: none;
+      border-radius: 16px; overflow: hidden; isolation: isolate; outline: none;
     }
     .tl-box:focus-visible { border-color: rgba(237, 235, 229, 0.35); }
     .tl-tabs {
@@ -1104,9 +1156,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     .tl-tab.active { background: var(--surface-hi); color: var(--text); }
     .tl-count { font-size: 11px; color: #9CA09A; }
     .tl-stage {
-      position: relative; aspect-ratio: 16 / 9; background: #0A0B0A; cursor: pointer; overflow: hidden;
+      position: relative; aspect-ratio: 16 / 9; background: #0A0B0A; cursor: pointer;
+      overflow: hidden; isolation: isolate;
     }
-    .tl-stage img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .tl-stage img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+      transform: scale(1.025);
+    }
     .tl-stage-cap {
       position: absolute; left: 12px; right: 12px; bottom: 10px;
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
@@ -1170,21 +1226,21 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       font-size: 11.5px; color: #A6AAA3; line-height: 1.35;
     }
 
-    /* Editorial News List (hairlines, optional right thumbnail only when media exists) */
+    /* Editorial News List (hairlines, unified meta row above body + optional right thumbnail) */
     .news-col { display: flex; flex-direction: column; }
     .news-row {
       padding: 14px 0;
       border-top: 1px solid var(--line);
-      display: flex; flex-direction: column; gap: 5px;
+      display: flex; flex-direction: column; gap: 6px;
     }
-    .news-row.has-media {
+    .news-main { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .news-row.has-media .news-main {
       display: grid; grid-template-columns: minmax(0, 1fr) 64px; gap: 12px; align-items: start;
     }
     .news-body { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
     .news-row:first-child { border-top: none; padding-top: 0; }
     .news-row.mobile-hidden { display: flex; }
-    .news-row.has-media.mobile-hidden { display: grid; }
-    .news-meta { font-size: 12px; color: #9CA09A; display: flex; justify-content: space-between; gap: 8px; }
+    .news-meta { font-size: 12px; color: #9CA09A; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .news-text { font-size: 13.5px; color: var(--text-2); line-height: 1.46; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     .news-link { font-size: 12px; color: var(--text); opacity: 0.78; margin-top: 2px; width: fit-content; }
     .news-link:hover { opacity: 1; text-decoration: underline; }
@@ -1376,7 +1432,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       }
       .cams-subgrid::-webkit-scrollbar { display: none; }
       .cams-subgrid .cam-tile { flex: 0 0 72%; aspect-ratio: 4 / 3; scroll-snap-align: start; }
-      .news-row.has-media { grid-template-columns: minmax(0, 1fr) 56px; gap: 10px; }
+      .news-row.has-media .news-main { grid-template-columns: minmax(0, 1fr) 56px; gap: 10px; }
       .news-thumb { width: 56px; height: 56px; }
       .news-col:not(.expanded) .news-row.mobile-hidden { display: none; }
       .news-col:not(.expanded) .news-more-btn { display: inline-block; }
@@ -1392,6 +1448,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       .day-card { min-width: 158px; scroll-snap-align: start; flex-shrink: 0; }
       .alt-scale { height: 135px; top: 122px; transform: none; right: 14px; }
       .hero.has-night-row .alt-scale { top: 162px; }
+      .hero.has-offline-bar .alt-scale { top: 166px; }
+      .hero.has-night-row.has-offline-bar .alt-scale { top: 204px; }
       .map-hud-tl { gap: 5px; max-width: calc(100% - 68px); }
       .desktop-diff-row { display: none; }
       .map-hud-tr { gap: 6px; }
@@ -1473,6 +1531,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       playOutline: '<svg class="ic ic-sm" viewBox="0 0 24 24" style="stroke-width:1.5;"><polygon points="7 4 20 12 7 20 7 4"/></svg>',
       pauseOutline: '<svg class="ic ic-sm" viewBox="0 0 24 24" style="stroke-width:1.5;"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg>',
       moon: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
+      cloudOff: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193"/><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/></svg>',
       arrowUp: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="m12 5 6 7h-4v7h-4v-7H6l6-7z" fill="currentColor" stroke="none"/></svg>',
       spark: '<svg class="ic ic-sm" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
       jacket: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>',
@@ -1986,14 +2045,49 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (popLeg) popLeg.innerHTML = html;
     }
 
+    function shortReportDateTime(r) {
+      // Convert "27.12.2026 13:23" -> "27.12 13:23"
+      const raw = String(r?.updated_at_kyiv || '');
+      const m = raw.match(/(\d{2}\.\d{2})\.\d{4}\s+(\d{2}:\d{2})/);
+      return m ? `${m[1]} ${m[2]}` : raw;
+    }
+
+    function applyMapOfflineState(isOffline) {
+      const badge = document.getElementById('mapOfflineBadge');
+      if (badge) badge.classList.toggle('show', !!isOffline);
+      if (!mapInstance) return;
+      try {
+        mapInstance.setPaintProperty('sat-layer', 'raster-opacity', isOffline ? 0.16 : 1);
+        mapInstance.setPaintProperty('topo-layer', 'raster-opacity', isOffline ? 0.16 : 1);
+      } catch (_) {}
+      if (isOffline) {
+        try {
+          mapInstance.setTerrain(null);
+          mapInstance.easeTo({ pitch: 0, duration: 300 });
+        } catch (_) {}
+      } else {
+        try {
+          if (STATE.mapIs3D) {
+            mapInstance.setTerrain({ source: 'terrarium-dem', exaggeration: 1.35 });
+            mapInstance.easeTo({ pitch: 56, duration: 350 });
+          }
+        } catch (_) {}
+      }
+    }
+
     function init3DMap() {
       const host = document.getElementById('map3d');
-      if (!host || mapInstance || typeof maplibregl === 'undefined') return;
+      if (!host || mapInstance) return;
+      if (typeof maplibregl === 'undefined') {
+        host.innerHTML = '<div class="map-offline-fallback">Мапа недоступна офлайн</div>';
+        return;
+      }
 
       const r = window.__REPORT__;
       const c = r.current;
       const slopes = getLiveSlopes();
       const geo = buildEnrichedGeo();
+      const startOffline = !navigator.onLine;
 
       const style = {
         version: 8,
@@ -2026,10 +2120,16 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         },
         layers: [
           {
+            id: 'bg-graphite',
+            type: 'background',
+            paint: { 'background-color': '#1B1C1A' }
+          },
+          {
             id: 'sat-layer',
             type: 'raster',
             source: 'esri-sat',
             paint: {
+              'raster-opacity': startOffline ? 0.16 : 1,
               'raster-saturation': -0.78,
               'raster-brightness-max': 0.62,
               'raster-contrast': 0.18
@@ -2040,7 +2140,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             type: 'raster',
             source: 'osm-topo',
             layout: { visibility: 'none' },
-            paint: { 'raster-brightness-max': 0.85, 'raster-saturation': -0.2 }
+            paint: { 'raster-opacity': startOffline ? 0.16 : 1, 'raster-brightness-max': 0.85, 'raster-saturation': -0.2 }
           },
           {
             id: 'zones-fill',
@@ -2141,7 +2241,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             }
           }
         ],
-        terrain: { source: 'terrarium-dem', exaggeration: 1.35 },
+        terrain: startOffline ? undefined : { source: 'terrarium-dem', exaggeration: 1.35 },
         sky: {
           'sky-color': c.fog.top_1700.score >= 60 ? '#4B4E4A' : '#18212B',
           'horizon-color': c.fog.top_1700.score >= 60 ? '#9E9B92' : '#2E3430',
@@ -2156,11 +2256,20 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         style,
         center: [24.2360, 48.2428],
         zoom: initZoom,
-        pitch: 56,
+        pitch: startOffline ? 0 : 56,
         bearing: -68,
         maxPitch: 75,
         cooperativeGestures: true,
         attributionControl: true
+      });
+      if (startOffline) {
+        const badge = document.getElementById('mapOfflineBadge');
+        if (badge) badge.classList.add('show');
+      }
+      mapInstance.on('error', (ev) => {
+        if (!navigator.onLine || (ev && ev.sourceId === 'esri-sat')) {
+          applyMapOfflineState(true);
+        }
       });
 
       mapInstance.on('load', () => {
@@ -2376,6 +2485,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function fmtTemp(v) {
       const n = Math.round(Number(v));
       return n < 0 ? `−${Math.abs(n)}°` : `${n}°`;
+    }
+    function fmtTemp1(v) {
+      const n = Number(v);
+      const rounded = Math.round(n * 10) / 10;
+      if (Object.is(rounded, -0) || rounded === 0) return '0°C';
+      return rounded < 0 ? `−${Math.abs(rounded).toFixed(1)}°C` : `${rounded.toFixed(1)}°C`;
     }
     function fmtRange(lo, hi) {
       const a = Math.round(Number(lo));
@@ -2705,7 +2820,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <div class="gear-card lvl-${esc(ew.level)}">
           <div class="gear-k">${ICONS.wax}<span>Канти й парафін</span></div>
           <div class="gear-v" id="gearEdgeVal">${esc(ewTitle)}</div>
-          <div class="wax-bar" title="Температура снігу ~${ew.snow_temp}°C">
+          <div class="wax-bar" title="Температура снігу ~${fmtTemp(ew.snow_temp)}C">
             <span class="wax-pin" style="left:${ew.wax_pos}%;"></span>
           </div>
           <div class="gear-why num" id="gearEdgeWhy">${esc(ewWhy)}</div>
@@ -3132,7 +3247,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         wrap.innerHTML = `
           <div class="cam-tile lead ${lead.is_dark ? 'is-dark' : ''}" onclick="openLightboxBySlug('${esc(lead.slug)}')">
             <img src="${esc(lead.local_path || lead.url)}" data-live-url="${esc(lead.url)}" alt="${esc(lead.name)}" loading="lazy"
-                 onerror="this.src='${esc(lead.url)}?t=' + Date.now()" />
+                 onerror="if(!this.dataset.r&&navigator.onLine){this.dataset.r='1';this.src='${esc(lead.url)}?t='+Date.now();}else{this.style.visibility='hidden';}" />
             <div class="cam-scrim"></div>
             <div class="cam-cap">
               <div>
@@ -3320,7 +3435,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         ? freshCams.slice(1, 7).map(cam => `
             <div class="cam-tile ${cam.is_dark ? 'is-dark' : ''}" onclick="openLightboxBySlug('${esc(cam.slug)}')">
               <img src="${esc(cam.local_path || cam.url)}" data-live-url="${esc(cam.url)}" alt="${esc(cam.name)}" loading="lazy"
-                   onerror="this.src='${esc(cam.url)}?t=' + Date.now()" />
+                   onerror="if(!this.dataset.r&&navigator.onLine){this.dataset.r='1';this.src='${esc(cam.url)}?t='+Date.now();}else{this.style.visibility='hidden';}" />
               <div class="cam-scrim"></div>
               <div class="cam-cap">
                 <div>
@@ -3344,7 +3459,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const altTxt = (n.text || '').slice(0, 80);
         const thumbHtml = hasMed ? `
           <div class="news-thumb" onclick="openNewsLightbox('${esc(n.id)}')" role="button" tabindex="0" aria-label="Відкрити фото">
-            <img src="${esc(med.thumb)}" alt="${esc(altTxt)}" loading="lazy" />
+            <img src="${esc(med.thumb)}" alt="" loading="lazy" onerror="this.parentElement.style.display='none'" />
             ${med.kind === 'video' ? `<span class="news-play-circle">${ICONS.playOutline}</span>` : ''}
             ${med.duration ? `<span class="news-dur num">${esc(med.duration)}</span>` : ''}
             ${med.count && med.count > 1 ? `<span class="news-count num">+${med.count - 1}</span>` : ''}
@@ -3352,15 +3467,18 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         ` : '';
         return `
           <article class="news-row ${hasMed ? 'has-media' : ''} ${hiddenCls}">
-            <div class="news-body">
-              <div class="news-meta">
-                <span>${esc(n.channel_title)}</span>
-                <span class="num">${esc(n.display_date)}</span>
-              </div>
-              <div class="news-text">${esc(n.text)}</div>
-              <a class="news-link" href="${esc(n.url)}" target="_blank" rel="noopener">${hasMed && med.kind === 'video' ? 'Відео в Telegram ↗' : 'Читати в Telegram ↗'}</a>
+            <div class="news-meta">
+              <span>${esc(n.channel_title)}</span>
+              <span>·</span>
+              <span class="num">${esc(n.display_date)}</span>
             </div>
-            ${thumbHtml}
+            <div class="news-main">
+              <div class="news-body">
+                <div class="news-text">${esc(n.text)}</div>
+                <a class="news-link" href="${esc(n.url)}" target="_blank" rel="noopener">${hasMed && med.kind === 'video' ? 'Відео в Telegram ↗' : 'Читати в Telegram ↗'}</a>
+              </div>
+              ${thumbHtml}
+            </div>
           </article>
         `;
       }).join('');
@@ -3406,7 +3524,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 <span class="loc-sub num">1350–1700 м</span>
               </div>
               <div class="nav-right">
-                <span class="glass-chip num">
+                <span class="glass-chip num" id="heroFreshnessPill">
                   <span class="dot ${heroIsVeryFresh && !isDaylightCachedHero ? 'dot-live' : 'dot-mute'}"></span>
                   ${heroCamMatched ? `дані ${esc(heroCamMatched.age_label)}` : esc(r.updated_at_kyiv)}
                 </span>
@@ -3423,6 +3541,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
               <button class="role-btn ${STATE.role === 'ski' ? 'active' : ''}" data-role="ski" onclick="setRole('ski')">Друг · Лижі</button>
             </div>
             ${heroNightRowHtml}
+            <div class="offline-bar" id="offlineBar" role="status" aria-live="polite"></div>
           </div>
 
           ${buildAltitudeScaleHtml(c)}
@@ -3477,7 +3596,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 <div class="hud-cell">
                   <div class="hud-k"><span>Вітер · 1700 м</span>${ICONS.wind}</div>
                   <div class="hud-v num">${m.day_max_gust_top_kmh} км/г</div>
-                  <div class="hud-s ${windIsPrimaryAlert ? 'st-bad' : ''}">${m.temp_now_top}°C верх · ${m.temp_now_base}°C низ</div>
+                  <div class="hud-s ${windIsPrimaryAlert ? 'st-bad' : ''}">${fmtTemp1(m.temp_now_top)} верх · ${fmtTemp1(m.temp_now_base)} низ</div>
                 </div>
               </div>
             </div>
@@ -3523,6 +3642,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
               <button class="df-chip" data-df="advanced" onclick="setDiffFilter('advanced')"><i class="df-dot" style="background:#EDEBE5"></i>Чорні</button>
               <button class="df-chip" data-df="freeride" onclick="setDiffFilter('freeride')"><i class="df-dot" style="background:#D4A75A"></i>Фрірайд</button>
             </div>
+
+            <div class="map-offline-pill num" id="mapOfflineBadge">${ICONS.cloudOff}<span>Офлайн · підкладка з кешу · траси й оцінки від ${esc(shortReportDateTime(r))}</span></div>
           </div>
 
           <div id="mapLegend" class="map-legend-pill"></div>
@@ -3723,6 +3844,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       renderSnowPie();
       renderLeadCamSlot();
       initScrollSpy();
+      updateOfflineBanner(false);
 
       // Initialize 3D MapLibre right after first paint & support direct hash navigation (#sec-map)
       if (window.location.hash) {
@@ -3733,6 +3855,53 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         setTimeout(init3DMap, 120);
       }
     }
+
+    let wasOfflineThisSession = !navigator.onLine;
+    function updateOfflineBanner(reconnectedEvent = false) {
+      const bar = document.getElementById('offlineBar');
+      if (!bar) return;
+      const pill = document.getElementById('heroFreshnessPill');
+      if (pill && !pill.dataset.onlineHtml) {
+        pill.dataset.onlineHtml = pill.innerHTML;
+      }
+      const r = window.__REPORT__ || {};
+      const dtShort = shortReportDateTime(r);
+      const timeMatch = dtShort.match(/\d{2}:\d{2}/);
+      const timeOnly = timeMatch ? timeMatch[0] : dtShort;
+      const updatedMs = r.updated_iso_kyiv ? Date.parse(r.updated_iso_kyiv) : NaN;
+      const ageHours = Number.isFinite(updatedMs) ? (Date.now() - updatedMs) / 3600000 : 0;
+
+      if (!navigator.onLine) {
+        wasOfflineThisSession = true;
+        bar.innerHTML = `<span class="offline-bar-msg num">${ICONS.cloudOff}<span>Офлайн · дані від ${esc(dtShort)}</span></span>`;
+        bar.classList.add('show');
+        if (pill) pill.innerHTML = `<span class="dot dot-mute"></span><span>офлайн · ${esc(timeOnly)}</span>`;
+        applyMapOfflineState(true);
+      } else if (reconnectedEvent || wasOfflineThisSession) {
+        bar.innerHTML = `
+          <span class="offline-bar-msg"><span>Зв'язок є</span></span>
+          <button class="offline-bar-btn" onclick="location.reload()">Оновити</button>
+        `;
+        bar.classList.add('show');
+        if (pill && pill.dataset.onlineHtml) pill.innerHTML = pill.dataset.onlineHtml;
+        applyMapOfflineState(false);
+      } else if (ageHours > 4.0) {
+        bar.innerHTML = `
+          <span class="offline-bar-msg num">${ICONS.cloudOff}<span>Дані від ${esc(dtShort)}</span></span>
+          <button class="offline-bar-btn" onclick="location.reload()">Оновити</button>
+        `;
+        bar.classList.add('show');
+        if (pill && pill.dataset.onlineHtml) pill.innerHTML = pill.dataset.onlineHtml;
+      } else {
+        bar.classList.remove('show');
+        if (pill && pill.dataset.onlineHtml) pill.innerHTML = pill.dataset.onlineHtml;
+      }
+      const heroSec = document.getElementById('sec-hero');
+      if (heroSec) heroSec.classList.toggle('has-offline-bar', bar.classList.contains('show'));
+    }
+
+    window.addEventListener('offline', () => updateOfflineBanner(false));
+    window.addEventListener('online', () => updateOfflineBanner(true));
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
@@ -3754,21 +3923,67 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     });
 
     renderApp();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        if (navigator.storage && navigator.storage.persist) {
+          navigator.storage.persist().catch(() => {});
+        }
+      });
+    }
   </script>
 </body>
 </html>
 """
 
 
+def _compute_sw_version(static_dir: Path) -> str:
+    """Stable hash of SW template + static vendor/font/icon manifest (never depends on weather data timestamp)."""
+    h = hashlib.sha1()
+    sw_src = static_dir / "sw.js"
+    if sw_src.exists():
+        h.update(sw_src.read_bytes())
+    for sub in ("vendor", "fonts", "icons"):
+        d = static_dir / sub
+        if d.exists():
+            for p in sorted(d.rglob("*")):
+                if p.is_file():
+                    h.update(str(p.relative_to(static_dir)).encode("utf-8"))
+                    h.update(str(p.stat().st_size).encode("utf-8"))
+    return h.hexdigest()[:8]
+
+
+def _copy_static_assets(docs_dir: Path, static_dir: Path = STATIC_DIR) -> None:
+    """Copy self-hosted vendor JS/CSS, fonts, PNG icons, SVG icon and rendered sw.js into docs/."""
+    if not static_dir.exists():
+        return
+    for sub in ("vendor", "fonts", "icons"):
+        src_sub = static_dir / sub
+        if src_sub.exists():
+            shutil.copytree(src_sub, docs_dir / sub, dirs_exist_ok=True)
+    svg_src = static_dir / "icon.svg"
+    if svg_src.exists():
+        shutil.copy2(svg_src, docs_dir / "icon.svg")
+    else:
+        (docs_dir / "icon.svg").write_text(APP_ICON_SVG, encoding="utf-8")
+
+    sw_src = static_dir / "sw.js"
+    if sw_src.exists():
+        sw_version = _compute_sw_version(static_dir)
+        sw_rendered = sw_src.read_text(encoding="utf-8").replace("__SW_VERSION__", sw_version)
+        (docs_dir / "sw.js").write_text(sw_rendered, encoding="utf-8")
+
+
 def build_site(docs_dir: Path, report: dict[str, Any]) -> None:
-    """Write docs/data/latest.json, docs/data/history.json, PWA assets and docs/index.html."""
+    """Write docs/data/latest.json, docs/data/history.json, static PWA assets, sw.js and docs/index.html."""
     data_dir = docs_dir / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
 
     (data_dir / "latest.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     history = update_history(data_dir / "history.json", report)
 
-    (docs_dir / "icon.svg").write_text(APP_ICON_SVG, encoding="utf-8")
+    _copy_static_assets(docs_dir=docs_dir)
     (docs_dir / "manifest.json").write_text(json.dumps(PWA_MANIFEST, ensure_ascii=False, indent=2), encoding="utf-8")
 
     geo_data = json.loads(GEO_FILE.read_text(encoding="utf-8")) if GEO_FILE.exists() else {"lifts": {"type": "FeatureCollection", "features": []}, "pistes": {"type": "FeatureCollection", "features": []}, "peaks": {"type": "FeatureCollection", "features": []}}
