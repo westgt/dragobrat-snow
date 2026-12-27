@@ -23,7 +23,7 @@ try {
     $pipeExit = $LASTEXITCODE
     Log ("Pipeline (exit $pipeExit): " + (($pipeOut | Out-String).Trim() -replace "\r?\n", " "))
     if ($pipeExit -ne 0) {
-        Log "Pipeline FAILED — skipping deploy_pages.ps1 (previous live site stays intact)."
+        Log "Pipeline FAILED - skipping deploy_pages.ps1 (previous live site stays intact)."
         exit 1
     }
 
