@@ -457,17 +457,29 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     .map-top-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
 
-    /* Layers Popover (Mobile + Desktop clean control panel) */
+    /* Layers Popover (positioned LEFT of right-hand controls so buttons stay clickable + explicit close btn) */
     .layers-pop {
-      position: absolute; top: 58px; right: 14px; z-index: 25;
-      width: 248px; padding: 12px; border-radius: 16px;
-      background: rgba(19, 21, 19, 0.95);
+      position: absolute; top: 56px; right: 58px; z-index: 25;
+      width: min(248px, calc(100vw - 74px)); padding: 12px; border-radius: 16px;
+      background: rgba(19, 21, 19, 0.96);
       backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
-      border: 1px solid rgba(237,235,229,0.16);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+      border: 1px solid rgba(237,235,229,0.18);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
       display: none; flex-direction: column; gap: 11px;
     }
     .layers-pop.open { display: flex; }
+    .lp-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding-bottom: 6px; border-bottom: 1px solid var(--line);
+    }
+    .lp-close {
+      width: 26px; height: 26px; border-radius: 999px;
+      background: rgba(255,255,255,0.08); border: 1px solid var(--line);
+      color: var(--text); font-size: 14px; line-height: 1;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer;
+    }
+    .lp-close:hover { background: rgba(255,255,255,0.16); }
     .lp-sec { display: flex; flex-direction: column; gap: 6px; }
     .lp-k { font-size: 10.5px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.04em; }
     .lp-row { display: flex; gap: 6px; }
@@ -488,9 +500,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
     .ctrl-badge.on { display: block; }
 
-    /* Mobile Single Bottom Island: FAB above + unified Sheet Island (Time-Bar embedded in sheet header) */
+    /* Mobile Single Bottom Island: FAB above + unified Sheet Island (cleared cleanly above .dock) */
     .map-dock-stack {
-      position: absolute; left: 12px; right: 12px; bottom: calc(78px + var(--safe-bottom));
+      position: absolute; left: 12px; right: 12px; bottom: calc(var(--dock-h) + var(--dock-gap) + 18px);
       z-index: 15; display: flex; flex-direction: column; gap: 8px;
       pointer-events: none;
     }
@@ -1962,11 +1974,28 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       document.getElementById('windCanvas')?.classList.toggle('off', !STATE.windOn);
     }
 
-    function toggleLayersPop() {
+    function closeLayersPop() {
+      if (!STATE.layersOpen) return;
+      STATE.layersOpen = false;
+      document.getElementById('layersPop')?.classList.remove('open');
+      document.getElementById('btnLayersPop')?.classList.remove('active');
+    }
+
+    function toggleLayersPop(ev) {
+      if (ev) ev.stopPropagation();
       STATE.layersOpen = !STATE.layersOpen;
       document.getElementById('layersPop')?.classList.toggle('open', STATE.layersOpen);
       document.getElementById('btnLayersPop')?.classList.toggle('active', STATE.layersOpen);
     }
+
+    document.addEventListener('click', (ev) => {
+      if (!STATE.layersOpen) return;
+      const pop = document.getElementById('layersPop');
+      const btn = document.getElementById('btnLayersPop');
+      if (pop && !pop.contains(ev.target) && btn && !btn.contains(ev.target)) {
+        closeLayersPop();
+      }
+    });
 
     function updateWindCompass() {
       const fr = getActiveFrame();
@@ -2447,6 +2476,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       });
 
       mapInstance.on('load', () => {
+        mapInstance.on('click', () => closeLayersPop());
         mapInstance.on('click', 'pistes-hit', (e) => {
           const f = e.features && e.features[0];
           if (!f) return;
@@ -4097,13 +4127,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
           <div class="map-hud-tr">
             <button id="btn3D" class="map-ctrl-btn active" onclick="toggleMap3D()" title="Перемкнути 3D / 2D">3D</button>
-            <button id="btnLayersPop" class="map-ctrl-btn" onclick="toggleLayersPop()" title="Шари, вітер і фільтр трас">
+            <button id="btnLayersPop" class="map-ctrl-btn" onclick="toggleLayersPop(event)" title="Шари, вітер і фільтр трас">
               ${ICONS.layers}<span id="layersBadge" class="ctrl-badge"></span>
             </button>
             <button class="map-ctrl-btn" onclick="resetMapNorth()" title="Скинути ракурс">${ICONS.compass}</button>
           </div>
 
-          <div id="layersPop" class="layers-pop" aria-label="Налаштування карти">
+          <div id="layersPop" class="layers-pop" aria-label="Налаштування карти" onclick="event.stopPropagation()">
+            <div class="lp-head">
+              <div class="lp-k">Шари й фільтри</div>
+              <button class="lp-close" onclick="closeLayersPop()" aria-label="Закрити налаштування">✕</button>
+            </div>
             <div class="lp-sec">
               <div class="lp-k">Підкладка й вітер</div>
               <div class="lp-row">
@@ -4352,6 +4386,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        if (STATE.layersOpen) { closeLayersPop(); return; }
         if (STATE.mapFullscreen) toggleMapFullscreen();
         closeLightbox();
         return;
