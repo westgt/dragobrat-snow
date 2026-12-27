@@ -3,18 +3,25 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta
+import statistics
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
 from .config import (
     BEST_DAY_MIN_SCORE,
+    DAYLIGHT_CACHE_TTL_HOURS,
     ELEVATION_BASE_M,
     ELEVATION_TOP_M,
     FORECAST_DAYS,
     GOOD_DAY_MIN_DEPTH_CM,
+    NIGHT_DARK_LUMA_THRESHOLD,
+    SNOW_CONFIRM_MIN_CAMS,
+    SNOW_CONFIRM_OFF_PCT,
+    SNOW_CONFIRM_ON_PCT,
     TIMEZONE,
+    WEBCAM_FRESH_CAL_HOURS,
 )
 
 KYIV_TZ = ZoneInfo(TIMEZONE)
@@ -870,12 +877,235 @@ def _score_trails(
     return trails
 
 
+def _parse_iso_utc_safe(val: str | None) -> datetime | None:
+    if not val:
+        return None
+    try:
+        dt = datetime.fromisoformat(val.replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc)
+    except Exception:
+        return None
+
+
+def resolve_snow_calibration(
+    webcams: list[dict[str, Any]] | None,
+    daylight_cache: dict[str, Any] | None,
+    top_series: list[dict[str, Any]],
+    now_utc: datetime,
+    is_daylight: bool,
+) -> dict[str, Any]:
+    """Single source of truth for slope-webcam snow calibration (median + hysteresis + Smart Night cache).
+
+    Note: Past hourly Open-Meteo values are model reanalysis rather than an on-site weather station,
+    so cache-invalidation thresholds (rain >= 3mm, >=3 consecutive hours >= +2.5C) are conservative.
+    """
+    now_kyiv = now_utc.astimezone(KYIV_TZ)
+    cams = webcams or []
+
+    # Step 1: Check live daylight readings from verified slope cameras only (slope_snow_cam=True)
+    if is_daylight:
+        valid_slope = [
+            c
+            for c in cams
+            if c.get("is_fresh")
+            and c.get("slope_snow_cam") is True
+            and (c.get("age_hours") if c.get("age_hours") is not None else 0.0) <= WEBCAM_FRESH_CAL_HOURS
+            and c.get("snow_cover_pct") is not None
+            and (c.get("mean_luma") if c.get("mean_luma") is not None else 100.0) >= 45.0
+        ]
+        if len(valid_slope) >= SNOW_CONFIRM_MIN_CAMS:
+            med_pct = round(statistics.median([float(c["snow_cover_pct"]) for c in valid_slope]), 1)
+            prev_confirmed = bool(
+                daylight_cache
+                and not daylight_cache.get("invalidated")
+                and daylight_cache.get("snow_confirmed")
+            )
+            if med_pct >= SNOW_CONFIRM_ON_PCT:
+                confirmed = True
+            elif med_pct < SNOW_CONFIRM_OFF_PCT:
+                confirmed = False
+            else:
+                confirmed = prev_confirmed
+            return {
+                "source": "model+cam" if confirmed else "model",
+                "snow_confirmed": confirmed,
+                "cam_snow_cover_pct": med_pct,
+                "valid_cam_count": len(valid_slope),
+                "cache_valid": False,
+                "captured_at_kyiv": now_kyiv.strftime("%H:%M"),
+                "invalidated": None,
+                "hero_path": daylight_cache.get("hero_path") if daylight_cache else None,
+                "hero_slug": daylight_cache.get("hero_slug") if daylight_cache else None,
+            }
+
+    # Step 2: Night or insufficient live daylight slope cams -> check daylight cache (TTL 18h + weather invalidation)
+    if daylight_cache and not daylight_cache.get("invalidated"):
+        cap_utc = _parse_iso_utc_safe(daylight_cache.get("captured_at_utc"))
+        if cap_utc is not None:
+            age_h = (now_utc - cap_utc).total_seconds() / 3600.0
+            if 0.0 <= age_h <= DAYLIGHT_CACHE_TTL_HOURS:
+                rain_since = 0.0
+                warm_streak = 0
+                max_warm_streak = 0
+                for row in top_series:
+                    r_utc = row["dt"].astimezone(timezone.utc)
+                    if cap_utc < r_utc <= now_utc:
+                        rain_since += float(row.get("rain_mm", 0.0))
+                        if float(row.get("temp", -5.0)) >= 2.5:
+                            warm_streak += 1
+                            max_warm_streak = max(max_warm_streak, warm_streak)
+                        else:
+                            warm_streak = 0
+
+                inv_reason: str | None = None
+                if rain_since >= 3.0:
+                    inv_reason = "rain"
+                elif max_warm_streak >= 3:
+                    inv_reason = "thaw"
+
+                if inv_reason is not None:
+                    return {
+                        "source": "model",
+                        "snow_confirmed": False,
+                        "cam_snow_cover_pct": None,
+                        "valid_cam_count": 0,
+                        "cache_valid": False,
+                        "captured_at_kyiv": daylight_cache.get("captured_at_kyiv"),
+                        "invalidated": {"reason": inv_reason, "at_utc": now_utc.isoformat()},
+                        "hero_path": None,
+                        "hero_slug": None,
+                    }
+
+                confirmed = bool(daylight_cache.get("snow_confirmed"))
+                return {
+                    "source": "model+cam_cached" if confirmed else "model",
+                    "snow_confirmed": confirmed,
+                    "cam_snow_cover_pct": daylight_cache.get("cam_snow_cover_pct"),
+                    "valid_cam_count": len(daylight_cache.get("cam_slugs") or []),
+                    "cache_valid": True,
+                    "captured_at_kyiv": daylight_cache.get("captured_at_kyiv"),
+                    "invalidated": None,
+                    "hero_path": daylight_cache.get("hero_path"),
+                    "hero_slug": daylight_cache.get("hero_slug"),
+                }
+
+    return {
+        "source": "model",
+        "snow_confirmed": False,
+        "cam_snow_cover_pct": None,
+        "valid_cam_count": 0,
+        "cache_valid": False,
+        "captured_at_kyiv": None,
+        "invalidated": daylight_cache.get("invalidated") if daylight_cache else None,
+        "hero_path": None,
+        "hero_slug": None,
+    }
+
+
+def select_hero_state(
+    fresh_cams: list[dict[str, Any]],
+    daylight_cache: dict[str, Any] | None,
+    calibration: dict[str, Any],
+    is_daylight: bool,
+) -> dict[str, Any]:
+    """Choose Hero image & honest badge (Claude Block 3 §2.4 priority table)."""
+    pref_order = ("dragobrat_gk", "oaza", "chaika_base", "dragobrat_center", "zhuravel")
+
+    def _pick_preferred(pool: list[dict[str, Any]]) -> dict[str, Any] | None:
+        if not pool:
+            return None
+        for slug in pref_order:
+            for c in pool:
+                if c.get("slug") == slug:
+                    return c
+        return pool[0]
+
+    if is_daylight:
+        slope_day = [c for c in fresh_cams if c.get("slope_snow_cam") and not c.get("is_dark")]
+        chosen = _pick_preferred(slope_day) or _pick_preferred(fresh_cams)
+        return {
+            "mode": "day_live",
+            "slug": chosen["slug"] if chosen else None,
+            "name": chosen["name"] if chosen else "Драгобрат",
+            "short_name": (chosen.get("short_name") or chosen["name"]) if chosen else "Драгобрат",
+            "src": (chosen.get("local_path") or chosen.get("url")) if chosen else None,
+            "live_url": chosen.get("url") if chosen else None,
+            "badge": None,
+            "can_toggle_live": False,
+            "live_fallback_src": None,
+            "live_fallback_url": None,
+            "live_fallback_time": None,
+        }
+
+    # Night priority #1: Fresh illuminated slope camera (mean_luma >= 35)
+    lit_slope = [
+        c
+        for c in fresh_cams
+        if c.get("slope_snow_cam")
+        and (c.get("age_hours") if c.get("age_hours") is not None else 99.0) <= WEBCAM_FRESH_CAL_HOURS
+        and (c.get("mean_luma") or 0.0) >= NIGHT_DARK_LUMA_THRESHOLD
+    ]
+    if lit_slope:
+        chosen = _pick_preferred(lit_slope)
+        t_str = chosen.get("captured_time") or ""
+        return {
+            "mode": "night_lit",
+            "slug": chosen["slug"],
+            "name": chosen["name"],
+            "short_name": chosen.get("short_name") or chosen["name"],
+            "src": chosen.get("local_path") or chosen.get("url"),
+            "live_url": chosen.get("url"),
+            "badge": f"Ніч · live · {t_str}".strip(" ·"),
+            "can_toggle_live": False,
+            "live_fallback_src": None,
+            "live_fallback_url": None,
+            "live_fallback_time": t_str,
+        }
+
+    # Night priority #2: Valid daylight cache hero snapshot + honest toggle to dark live
+    dark_live = _pick_preferred([c for c in fresh_cams if c.get("slope_snow_cam")]) or _pick_preferred(fresh_cams)
+    if calibration.get("cache_valid") and daylight_cache and daylight_cache.get("hero_path"):
+        cap_t = daylight_cache.get("captured_at_kyiv") or ""
+        return {
+            "mode": "night_daylight_cache",
+            "slug": daylight_cache.get("hero_slug"),
+            "name": daylight_cache.get("hero_name") or "Драгобрат",
+            "short_name": daylight_cache.get("hero_short_name") or daylight_cache.get("hero_name") or "Стіг",
+            "src": daylight_cache["hero_path"],
+            "live_url": None,
+            "badge": f"Денний кадр · {cap_t}".strip(" ·"),
+            "can_toggle_live": dark_live is not None,
+            "live_fallback_src": (dark_live.get("local_path") or dark_live.get("url")) if dark_live else None,
+            "live_fallback_url": dark_live.get("url") if dark_live else None,
+            "live_fallback_time": dark_live.get("captured_time") if dark_live else None,
+        }
+
+    # Night priority #3: No lit cam & no valid daylight cache -> dark live cam with honest badge
+    return {
+        "mode": "night_dark",
+        "slug": dark_live["slug"] if dark_live else None,
+        "name": dark_live["name"] if dark_live else "Драгобрат",
+        "short_name": (dark_live.get("short_name") or dark_live["name"]) if dark_live else "Драгобрат",
+        "src": (dark_live.get("local_path") or dark_live.get("url")) if dark_live else None,
+        "live_url": dark_live.get("url") if dark_live else None,
+        "badge": "Ніч · камери не освітлені",
+        "can_toggle_live": False,
+        "live_fallback_src": None,
+        "live_fallback_url": None,
+        "live_fallback_time": dark_live.get("captured_time") if dark_live else None,
+    }
+
+
 def evaluate_moment(
     base_series: list[dict[str, Any]],
     top_series: list[dict[str, Any]],
     idx: int,
     webcams: list[dict[str, Any]] | None = None,
     window_hours_day: list[int] | None = None,
+    calibration: dict[str, Any] | None = None,
+    depth_offset: tuple[float, float] | None = None,
 ) -> dict[str, Any]:
     """Evaluate Dragobrat snow, ice, fog, 6 interactive slopes & rider profiles at index `idx`."""
     cur_base = base_series[idx]
@@ -921,23 +1151,52 @@ def evaluate_moment(
     depth_top_model_cm = cur_top["snow_depth_cm"]
 
     # Open-Meteo 9km grid averages surrounding valleys with Dragobrat peak.
-    # Cross-check against fresh daylight slope webcams: if cameras clearly show solid white snow cover,
-    # estimate realistic on-piste Dragobrat depth (~2.4x coarse grid) and mark it explicitly.
-    cam_snow_vals = [
-        c["snow_cover_pct"] for c in (webcams or [])
-        if c.get("is_fresh") and c.get("snow_cover_pct") is not None
-    ]
-    cam_snow_avg = round(sum(cam_snow_vals) / len(cam_snow_vals), 1) if cam_snow_vals else None
-    cam_confirms_snow = cam_snow_avg is not None and cam_snow_avg >= 45.0
-
-    if cam_confirms_snow and 5.0 <= depth_top_model_cm < 35.0:
-        depth_base_cm = round(max(depth_base_model_cm * 2.2, 24.0), 1)
-        depth_top_cm = round(max(depth_top_model_cm * 2.6, 30.0), 1)
-        depth_source = "model+cam"
+    # Single source of truth for snow calibration:
+    # - Days 1-2 receive ONLY an additive offset from today's calibrated depth (never multiply forecast snowfall!).
+    # - Current / Day 0 uses resolve_snow_calibration() (median of verified slope cams + hysteresis + night cache).
+    # - Heuristic multipliers (x2.2 / x2.6) are explicitly labeled as camera-based estimates in the UI.
+    cam_cache_time_kyiv: str | None = None
+    if depth_offset is not None and (depth_offset[0] > 0 or depth_offset[1] > 0):
+        cam_snow_avg = calibration.get("cam_snow_cover_pct") if calibration else None
+        cam_confirms_snow = False
+        depth_base_cm = round(max(0.0, depth_base_model_cm + depth_offset[0]), 1)
+        depth_top_cm = round(max(0.0, depth_top_model_cm + depth_offset[1]), 1)
+        depth_source = "model+cam_offset"
+        cam_cache_time_kyiv = calibration.get("captured_at_kyiv") if calibration else None
+    elif calibration is not None:
+        cam_snow_avg = calibration.get("cam_snow_cover_pct")
+        cam_confirms_snow = bool(calibration.get("snow_confirmed"))
+        cam_cache_time_kyiv = calibration.get("captured_at_kyiv")
+        if cam_confirms_snow and 5.0 <= depth_top_model_cm < 35.0:
+            depth_base_cm = round(max(depth_base_model_cm * 2.2, 24.0), 1)
+            depth_top_cm = round(max(depth_top_model_cm * 2.6, 30.0), 1)
+            depth_source = calibration.get("source", "model+cam")
+        else:
+            depth_base_cm = depth_base_model_cm
+            depth_top_cm = depth_top_model_cm
+            depth_source = "model"
     else:
-        depth_base_cm = depth_base_model_cm
-        depth_top_cm = depth_top_model_cm
-        depth_source = "model"
+        # Backward-compatible path for direct evaluate_moment(webcams=...) calls
+        cams = webcams or []
+        has_slope_flag = any("slope_snow_cam" in c for c in cams)
+        cam_snow_vals = [
+            float(c["snow_cover_pct"])
+            for c in cams
+            if c.get("is_fresh")
+            and c.get("snow_cover_pct") is not None
+            and (c.get("slope_snow_cam") is True if has_slope_flag else True)
+        ]
+        cam_snow_avg = round(statistics.median(cam_snow_vals), 1) if cam_snow_vals else None
+        cam_confirms_snow = cam_snow_avg is not None and cam_snow_avg >= SNOW_CONFIRM_ON_PCT
+
+        if cam_confirms_snow and 5.0 <= depth_top_model_cm < 35.0:
+            depth_base_cm = round(max(depth_base_model_cm * 2.2, 24.0), 1)
+            depth_top_cm = round(max(depth_top_model_cm * 2.6, 30.0), 1)
+            depth_source = "model+cam"
+        else:
+            depth_base_cm = depth_base_model_cm
+            depth_top_cm = depth_top_model_cm
+            depth_source = "model"
 
     day_base_rows = [base_series[i] for i in day_indices]
     day_top_rows = [top_series[i] for i in day_indices]
@@ -1332,6 +1591,19 @@ def evaluate_moment(
     wind_dir_deg = round(cur_top.get("wind_dir_deg", 270.0), 0)
     wind_dir_ua = _deg_to_compass_ua(wind_dir_deg)
 
+    # Reconcile freezing_level_m with actual 1350m/1700m downscaled temperatures so 0C never contradicts HUD
+    t_base_now = float(cur_base["temp"])
+    t_top_now = float(cur_top["temp"])
+    raw_freeze_m = int(round(cur_base["freezing_level_m"]))
+    if t_base_now <= 0.0 and t_top_now <= 0.0:
+        est_freeze = int(round(ELEVATION_BASE_M + (t_base_now / 0.0065)))
+        freezing_level_m = max(400, min(raw_freeze_m, est_freeze))
+    elif t_base_now > 0.0 and t_top_now < 0.0:
+        frac = t_base_now / max(0.1, t_base_now - t_top_now)
+        freezing_level_m = int(round(ELEVATION_BASE_M + frac * (ELEVATION_TOP_M - ELEVATION_BASE_M)))
+    else:
+        freezing_level_m = max(ELEVATION_TOP_M, raw_freeze_m)
+
     trails = _score_trails(
         slopes=slopes,
         depth_base_cm=depth_base_cm,
@@ -1340,7 +1612,7 @@ def evaluate_moment(
         fog_base=fog_base,
         fog_top=fog_top,
         cloud_base_m=cloud_base_m if cloud_base_active else None,
-        freezing_level_m=int(round(cur_base["freezing_level_m"])),
+        freezing_level_m=freezing_level_m,
         day_max_gust_top=day_max_gust_top,
         wind_dir_deg=wind_dir_deg,
         snow_72h_top=snow_72h_top,
@@ -1415,6 +1687,7 @@ def evaluate_moment(
             "depth_model_cm": depth_top_model_cm,
             "depth_source": depth_source,
             "cam_snow_cover_pct": cam_snow_avg,
+            "cam_cache_time_kyiv": cam_cache_time_kyiv,
             "snow_24h_base_cm": snow_24h_base,
             "snow_24h_top_cm": snow_24h_top,
             "snow_72h_base_cm": snow_72h_base,
@@ -1432,7 +1705,7 @@ def evaluate_moment(
             "day_max_wind_top_kmh": day_max_wind_top,
             "day_max_gust_top_kmh": day_max_gust_top,
             "max_gust_48h_top_kmh": max_gust_48h_top,
-            "freezing_level_m": int(round(cur_base["freezing_level_m"])),
+            "freezing_level_m": freezing_level_m,
         },
         "slopes": slopes,
         "trails": trails,
@@ -1584,6 +1857,8 @@ def _build_map_frames(
     current: dict[str, Any],
     forecast_days: list[dict[str, Any]],
     webcams: list[dict[str, Any]],
+    calibration: dict[str, Any] | None = None,
+    depth_offset_d12: tuple[float, float] | None = None,
 ) -> list[dict[str, Any]]:
     """Build 8 time-machine frames: Now + upcoming ski hours (09/11/13/15) + next 3 days."""
     frames: list[dict[str, Any]] = [
@@ -1605,7 +1880,16 @@ def _build_map_frames(
         s_idx = _find_index_at(base_series, target)
         # Evaluate specifically at this single hour (+ adjacent hour) so hourly fog/wind/temp changes show up!
         win = [j for j in (s_idx - 1, s_idx, s_idx + 1) if 0 <= j < len(base_series)]
-        ev = evaluate_moment(base_series, top_series, s_idx, webcams=webcams if slot_date == now_kyiv.date() else None, window_hours_day=win)
+        is_same_day = slot_date == now_kyiv.date()
+        ev = evaluate_moment(
+            base_series,
+            top_series,
+            s_idx,
+            webcams=webcams if is_same_day else None,
+            window_hours_day=win,
+            calibration=calibration if is_same_day else None,
+            depth_offset=None if is_same_day else depth_offset_d12,
+        )
         frames.append(
             _compact_frame(
                 ev,
@@ -1921,7 +2205,8 @@ def _build_snow_stratigraphy(
     if total_depth < 20.0:
         summary = f"Загальний шар тонкий (~{total_depth:.0f} см) — під низом земля й каміння, чекаємо снігопаду."
     elif buried_crust is not None:
-        summary = f"Свіжі ~{snow_above_crust:.0f} см лежать поверх кірки від {buried_crust['date_label']} ({buried_crust['event']}) — на крутяках тримай канти."
+        above_label = "Свіжі" if top_layer["kind"] == "powder" else "Вітровий наст"
+        summary = f"{above_label} ~{max(1, int(round(snow_above_crust)))} см лежить поверх кірки від {buried_crust['date_label']} ({buried_crust['event']}) — на крутяках тримай канти."
     elif top_layer["kind"] == "crust":
         summary = f"Зверху відкрита кірка від {top_layer['date_label']} ({top_layer['event']}) без свіжого снігу — буде жорстко й слизько."
     elif top_layer["kind"] == "powder" and top_layer["cm"] >= 10.0:
@@ -1932,6 +2217,7 @@ def _build_snow_stratigraphy(
     return {
         "total_cm": total_depth,
         "depth_source": depth_source,
+        "cam_cache_time_kyiv": current["metrics"].get("cam_cache_time_kyiv"),
         "has_buried_crust": buried_crust is not None,
         "summary": summary,
         "layers": layers_top_down,
@@ -2017,8 +2303,38 @@ def score_all(collected: dict[str, Any]) -> dict[str, Any]:
         sun_by_date[d_iso] = {"sunrise": sr_s, "sunset": ss_s}
 
     now_idx = _find_index_at(base_series, now_kyiv)
-    current = evaluate_moment(base_series, top_series, now_idx, webcams=webcams)
+    now_utc = _parse_iso_utc_safe(collected.get("collected_at_utc")) or now_kyiv.astimezone(timezone.utc)
+    daylight_info = collected.get("daylight") or {
+        "is_daylight": 8 <= now_kyiv.hour <= 16,
+        "daylight_source": "fallback",
+    }
+    is_daylight = bool(daylight_info.get("is_daylight", True))
+    daylight_cache = collected.get("daylight_cache")
+
+    snow_calibration = resolve_snow_calibration(
+        webcams=webcams,
+        daylight_cache=daylight_cache,
+        top_series=top_series,
+        now_utc=now_utc,
+        is_daylight=is_daylight,
+    )
+
+    current = evaluate_moment(
+        base_series,
+        top_series,
+        now_idx,
+        webcams=webcams,
+        calibration=snow_calibration,
+    )
     current["gear"] = _build_gear_checklist(current)
+
+    # Additive offset for Days 1-2 ONLY (never multiply future snowfall; Days 3-9 stay pure model)
+    depth_offset_d12: tuple[float, float] | None = None
+    if snow_calibration.get("snow_confirmed") and not snow_calibration.get("invalidated"):
+        off_base = round(max(0.0, current["metrics"]["depth_base_cm"] - base_series[now_idx]["snow_depth_cm"]), 1)
+        off_top = round(max(0.0, current["metrics"]["depth_top_cm"] - top_series[now_idx]["snow_depth_cm"]), 1)
+        if off_top > 0.0 or off_base > 0.0:
+            depth_offset_d12 = (off_base, off_top)
 
     today = now_kyiv.date()
     tomorrow = today + timedelta(days=1)
@@ -2032,7 +2348,14 @@ def score_all(collected: dict[str, Any]) -> dict[str, Any]:
         else:
             target = datetime(d.year, d.month, d.day, 11, 0, tzinfo=KYIV_TZ)
             d_idx = _find_index_at(base_series, target)
-            day_eval = evaluate_moment(base_series, top_series, d_idx, webcams=None)
+            day_eval = evaluate_moment(
+                base_series,
+                top_series,
+                d_idx,
+                webcams=None,
+                calibration=snow_calibration if offset <= 2 else None,
+                depth_offset=depth_offset_d12 if offset <= 2 else None,
+            )
             day_eval["is_today"] = False
             day_eval["gear"] = _build_gear_checklist(day_eval)
         day_eval["day_idx"] = offset
@@ -2127,21 +2450,61 @@ def score_all(collected: dict[str, Any]) -> dict[str, Any]:
             }
         )
 
-    # Map frames need slopes/trails on forecast_days[1..4], so build them cleanly from base/top series
-    fresh_cams = [c for c in webcams if c.get("is_fresh")]
+    # Sort fresh webcams: illuminated/daylight slope cams first, other lit cams next, dark night cams last
+    def _cam_sort_key(c: dict[str, Any]) -> tuple[int, int, float]:
+        is_dark = bool(c.get("is_dark"))
+        is_slope = bool(c.get("slope_snow_cam"))
+        return (1 if is_dark else 0, 0 if is_slope else 1, -float(c.get("elevation_m") or 0))
+
+    fresh_cams = sorted([c for c in webcams if c.get("is_fresh")], key=_cam_sort_key)
     stale_cams = [c for c in webcams if not c.get("is_fresh")]
+    hero_state = select_hero_state(
+        fresh_cams=fresh_cams,
+        daylight_cache=daylight_cache,
+        calibration=snow_calibration,
+        is_daylight=is_daylight,
+    )
+
+    # Map frames need slopes/trails on forecast_days[1..4], so build them cleanly from base/top series
     map_frame_days: list[dict[str, Any]] = [current]
     for offset in range(1, 5):
         d = today + timedelta(days=offset)
         target = datetime(d.year, d.month, d.day, 11, 0, tzinfo=KYIV_TZ)
         d_idx = _find_index_at(base_series, target)
-        map_frame_days.append(evaluate_moment(base_series, top_series, d_idx, webcams=None))
-    map_frames = _build_map_frames(base_series, top_series, now_kyiv, current, map_frame_days, webcams)
+        map_frame_days.append(
+            evaluate_moment(
+                base_series,
+                top_series,
+                d_idx,
+                webcams=None,
+                calibration=snow_calibration if offset <= 2 else None,
+                depth_offset=depth_offset_d12 if offset <= 2 else None,
+            )
+        )
+    map_frames = _build_map_frames(
+        base_series,
+        top_series,
+        now_kyiv,
+        current,
+        map_frame_days,
+        webcams,
+        calibration=snow_calibration,
+        depth_offset_d12=depth_offset_d12,
+    )
 
     return {
         "updated_at_kyiv": now_kyiv.strftime("%d.%m.%Y %H:%M"),
         "updated_iso_kyiv": now_kyiv.isoformat(),
         "current_hour_kyiv": now_kyiv.hour,
+        "daylight": {
+            "is_daylight": is_daylight,
+            "daylight_source": daylight_info.get("daylight_source", "fallback"),
+            "sunrise_kyiv": daylight_info.get("sunrise_kyiv"),
+            "sunset_kyiv": daylight_info.get("sunset_kyiv"),
+        },
+        "hero_state": hero_state,
+        "snow_calibration": snow_calibration,
+        "timelapse": collected.get("timelapse") or {"cams": [], "frames": {}, "sun_windows": [], "day_ticks": []},
         "current": current,
         "snow_pie": snow_pie,
         "trip_window": trip_window,

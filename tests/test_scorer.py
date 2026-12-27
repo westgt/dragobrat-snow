@@ -321,6 +321,224 @@ def test_gear_checklist_adapts_to_cold_milk_ice_and_role():
     assert gear["pack"]["level"] == "bad"
 
 
+def test_slope_cam_median_ignores_building_cams_and_hysteresis_prevents_flip():
+    from datetime import timezone
+    from src.scorer import resolve_snow_calibration
+
+    now_utc = datetime(2026, 12, 27, 10, 30, tzinfo=timezone.utc)
+    top = _make_series(hours=48, temp=-4.0, depth_cm=10.0)
+    slope_cams = [
+        {"slug": "dragobrat_gk", "is_fresh": True, "age_hours": 0.2, "slope_snow_cam": True, "snow_cover_pct": 69.7, "mean_luma": 130.0},
+        {"slug": "chaika_base", "is_fresh": True, "age_hours": 0.4, "slope_snow_cam": True, "snow_cover_pct": 72.2, "mean_luma": 135.0},
+        {"slug": "zhuravel", "is_fresh": True, "age_hours": 0.1, "slope_snow_cam": True, "snow_cover_pct": 65.2, "mean_luma": 110.0},
+        {"slug": "dragobrat_center", "is_fresh": True, "age_hours": 0.1, "slope_snow_cam": True, "snow_cover_pct": 56.9, "mean_luma": 120.0},
+        {"slug": "oaza", "is_fresh": True, "age_hours": 0.1, "slope_snow_cam": True, "snow_cover_pct": 55.2, "mean_luma": 115.0},
+    ]
+    building_cams = [
+        {"slug": "doppelmayr", "is_fresh": True, "age_hours": 0.1, "slope_snow_cam": False, "snow_cover_pct": 13.4, "mean_luma": 86.0},
+        {"slug": "hotel_pik", "is_fresh": True, "age_hours": 0.1, "slope_snow_cam": False, "snow_cover_pct": 10.3, "mean_luma": 113.0},
+        {"slug": "hata_magnata", "is_fresh": True, "age_hours": 0.1, "slope_snow_cam": False, "snow_cover_pct": 22.5, "mean_luma": 114.0},
+    ]
+    res_only_slope = resolve_snow_calibration(slope_cams, None, top, now_utc, is_daylight=True)
+    res_with_bld = resolve_snow_calibration(slope_cams + building_cams, None, top, now_utc, is_daylight=True)
+    assert res_only_slope["cam_snow_cover_pct"] == 65.2
+    assert res_with_bld["cam_snow_cover_pct"] == 65.2
+    assert res_with_bld["snow_confirmed"] is True
+    assert res_with_bld["source"] == "model+cam"
+
+    # Hysteresis: 47% with previous snow_confirmed=True stays True; 37% drops to False
+    prev_cache = {"snow_confirmed": True, "invalidated": None}
+    mid_cams = [dict(c, snow_cover_pct=47.0) for c in slope_cams[:3]]
+    res_hyst = resolve_snow_calibration(mid_cams, prev_cache, top, now_utc, is_daylight=True)
+    assert res_hyst["snow_confirmed"] is True
+    assert res_hyst["source"] == "model+cam"
+
+    low_cams = [dict(c, snow_cover_pct=37.0) for c in slope_cams[:3]]
+    res_drop = resolve_snow_calibration(low_cams, prev_cache, top, now_utc, is_daylight=True)
+    assert res_drop["snow_confirmed"] is False
+    assert res_drop["source"] == "model"
+
+
+def test_daylight_cache_invalidation_on_rain_and_consecutive_thaw():
+    from datetime import timezone
+    from src.scorer import KYIV_TZ, resolve_snow_calibration
+
+    # Build a 48h series ending at 2026-01-12 00:00 Kyiv (22:00 UTC)
+    start = datetime(2026, 1, 10, 0, 0, tzinfo=KYIV_TZ)
+    cap_kyiv = datetime(2026, 1, 11, 14, 0, tzinfo=KYIV_TZ)
+    now_kyiv = datetime(2026, 1, 11, 22, 0, tzinfo=KYIV_TZ)
+    cap_utc = cap_kyiv.astimezone(timezone.utc)
+    now_utc = now_kyiv.astimezone(timezone.utc)
+
+    cache = {
+        "cam_snow_cover_pct": 64.0,
+        "cam_slugs": ["dragobrat_gk", "oaza", "chaika_base"],
+        "snow_confirmed": True,
+        "captured_at_utc": cap_utc.isoformat(),
+        "captured_at_kyiv": "14:00",
+        "hero_path": "cams/daylight_hero.jpg",
+        "invalidated": None,
+    }
+
+    # Case 1: Clean cold night -> valid cached snow confirmation
+    cold_series = _make_series(hours=48, temp=-5.0, depth_cm=10.0)
+    res_ok = resolve_snow_calibration([], cache, cold_series, now_utc, is_daylight=False)
+    assert res_ok["source"] == "model+cam_cached"
+    assert res_ok["snow_confirmed"] is True
+    assert res_ok["invalidated"] is None
+
+    # Case 2: 3.2 mm rain after cache capture -> invalidated (rain)
+    # Index 39..46 corresponds to Jan 11 15:00..22:00 Kyiv
+    rain_series = _make_series(hours=48, temp=-1.0, depth_cm=10.0, overrides={40: {"rain_mm": 1.6}, 41: {"rain_mm": 1.6}})
+    res_rain = resolve_snow_calibration([], cache, rain_series, now_utc, is_daylight=False)
+    assert res_rain["source"] == "model"
+    assert res_rain["snow_confirmed"] is False
+    assert res_rain["invalidated"]["reason"] == "rain"
+
+    # Case 3: 2 consecutive hours at +3.0C -> NOT invalidated
+    warm2 = _make_series(hours=48, temp=-3.0, depth_cm=10.0, overrides={40: {"temp": 3.0}, 41: {"temp": 3.0}})
+    res_w2 = resolve_snow_calibration([], cache, warm2, now_utc, is_daylight=False)
+    assert res_w2["source"] == "model+cam_cached"
+    assert res_w2["invalidated"] is None
+
+    # Case 4: 3 consecutive hours at +3.0C -> invalidated (thaw)
+    warm3 = _make_series(hours=48, temp=-3.0, depth_cm=10.0, overrides={40: {"temp": 3.0}, 41: {"temp": 3.0}, 42: {"temp": 3.0}})
+    res_w3 = resolve_snow_calibration([], cache, warm3, now_utc, is_daylight=False)
+    assert res_w3["source"] == "model"
+    assert res_w3["invalidated"]["reason"] == "thaw"
+
+
+def test_night_mode_syncs_current_day0_and_additive_d12_while_d3_is_pure_model():
+    from datetime import timezone
+    from src.scorer import KYIV_TZ, score_all
+
+    # Construct minimal Open-Meteo raw structure over 14 days (past 3d + future 10d)
+    start = datetime(2026, 1, 10, 0, 0, tzinfo=KYIV_TZ)
+    total_h = 24 * 14
+    times = [(start + timedelta(hours=h)).strftime("%Y-%m-%dT%H:%M") for h in range(total_h)]
+    now_kyiv = datetime(2026, 1, 13, 21, 0, tzinfo=KYIV_TZ)
+    cap_utc = datetime(2026, 1, 13, 14, 0, tzinfo=KYIV_TZ).astimezone(timezone.utc)
+
+    def _raw_om(temp: float, depth_m: float):
+        return {
+            "hourly": {
+                "time": times,
+                "temperature_2m": [temp] * total_h,
+                "apparent_temperature": [temp - 2.0] * total_h,
+                "relative_humidity_2m": [75.0] * total_h,
+                "dew_point_2m": [temp - 4.0] * total_h,
+                "precipitation": [0.0] * total_h,
+                "rain": [0.0] * total_h,
+                "snowfall": [0.0] * total_h,
+                "snow_depth": [depth_m] * total_h,
+                "weather_code": [3] * total_h,
+                "cloud_cover": [40.0] * total_h,
+                "cloud_cover_low": [20.0] * total_h,
+                "visibility": [12000.0] * total_h,
+                "wind_speed_10m": [12.0] * total_h,
+                "wind_direction_10m": [270.0] * total_h,
+                "wind_gusts_10m": [18.0] * total_h,
+                "shortwave_radiation": [0.0] * total_h,
+                "freezing_level_height": [900.0] * total_h,
+            },
+            "daily": {
+                "time": [(start + timedelta(days=d)).strftime("%Y-%m-%d") for d in range(14)],
+                "sunrise": [f"{(start + timedelta(days=d)).strftime('%Y-%m-%d')}T08:10" for d in range(14)],
+                "sunset": [f"{(start + timedelta(days=d)).strftime('%Y-%m-%d')}T16:35" for d in range(14)],
+            },
+        }
+
+    collected = {
+        "collected_at_utc": now_kyiv.astimezone(timezone.utc).isoformat(),
+        "collected_at_kyiv": now_kyiv.isoformat(),
+        "daylight": {"is_daylight": False, "daylight_source": "sunrise_sunset"},
+        "daylight_cache": {
+            "cam_snow_cover_pct": 65.2,
+            "cam_slugs": ["dragobrat_gk", "oaza", "chaika_base"],
+            "snow_confirmed": True,
+            "captured_at_utc": cap_utc.isoformat(),
+            "captured_at_kyiv": "14:00",
+            "hero_slug": "dragobrat_gk",
+            "hero_name": "ГК «Драгобрат» (Стіг)",
+            "hero_path": "cams/daylight_hero.jpg",
+            "invalidated": None,
+        },
+        "weather": {"base_1350": _raw_om(-3.0, 0.10), "top_1700": _raw_om(-6.0, 0.10)},
+        "webcams": [
+            {"slug": "dragobrat_gk", "name": "ГК Драгобрат", "is_fresh": True, "age_hours": 0.2, "slope_snow_cam": True, "mean_luma": 12.0, "is_dark": True, "elevation_m": 1520, "local_path": "cams/dragobrat_gk.jpg", "url": "https://example.com/1.jpg", "captured_time": "20:50"},
+        ],
+        "news": [],
+    }
+    rep = score_all(collected)
+    # Single source of truth: current == Day 0 == calibrated 30.0 cm
+    assert rep["current"]["metrics"]["depth_source"] == "model+cam_cached"
+    assert rep["current"]["metrics"]["depth_top_cm"] == 30.0
+    assert rep["forecast_days"][0]["metrics"]["depth_top_cm"] == 30.0
+    assert rep["forecast_days"][0]["scores"]["overall"] == rep["current"]["scores"]["overall"]
+    # Days 1-2 receive additive offset (+20 cm -> 30 cm); Day 3 reverts to pure model (10 cm)
+    assert rep["forecast_days"][1]["metrics"]["depth_source"] == "model+cam_offset"
+    assert rep["forecast_days"][1]["metrics"]["depth_top_cm"] == 30.0
+    assert rep["forecast_days"][2]["metrics"]["depth_source"] == "model+cam_offset"
+    assert rep["forecast_days"][3]["metrics"]["depth_source"] == "model"
+    assert rep["forecast_days"][3]["metrics"]["depth_top_cm"] == 10.0
+    # Hero uses daylight cache with honest badge + live toggle
+    assert rep["hero_state"]["mode"] == "night_daylight_cache"
+    assert "14:00" in rep["hero_state"]["badge"]
+    assert rep["hero_state"]["can_toggle_live"] is True
+
+
+def test_timelapse_archive_prunes_73h_frames_and_saves_fresh_frame(tmp_path):
+    from datetime import timezone
+    from io import BytesIO
+    from PIL import Image
+    from src.collector import update_timelapse_archive
+
+    docs_dir = tmp_path / "docs"
+    (docs_dir / "cams").mkdir(parents=True)
+    (docs_dir / "data").mkdir(parents=True)
+    old_dir = docs_dir / "timelapse" / "dragobrat_gk"
+    old_dir.mkdir(parents=True)
+
+    # Create dummy JPEG for fresh cam + stale 73h-old frame
+    buf = BytesIO()
+    Image.new("RGB", (800, 450), color=(210, 220, 230)).save(buf, format="JPEG")
+    jpg_bytes = buf.getvalue()
+    (docs_dir / "cams" / "dragobrat_gk.jpg").write_bytes(jpg_bytes)
+    stale_file = old_dir / "20261224T0900Z.jpg"
+    stale_file.write_bytes(jpg_bytes)
+
+    now_utc = datetime(2026, 12, 27, 10, 30, tzinfo=timezone.utc)
+    stale_utc = (now_utc - timedelta(hours=73)).isoformat()
+    (docs_dir / "data" / "timelapse.json").write_text(
+        '{"frames": {"dragobrat_gk": [{"file": "timelapse/dragobrat_gk/20261224T0900Z.jpg", "t_utc": "' + stale_utc + '", "t_kyiv": "чт 11:00", "is_daylight": true, "mean_luma": 120}]}}',
+        encoding="utf-8",
+    )
+
+    webcams = [
+        {
+            "slug": "dragobrat_gk",
+            "is_fresh": True,
+            "age_hours": 0.2,
+            "local_path": "cams/dragobrat_gk.jpg",
+            "captured_at_utc": now_utc.isoformat(),
+            "mean_luma": 135.0,
+        }
+    ]
+    tl = update_timelapse_archive(webcams, docs_dir, now_utc, is_daylight=True, sun_windows=[])
+    assert not stale_file.exists(), "73h-old timelapse frame must be pruned from disk"
+    gk_frames = tl["frames"]["dragobrat_gk"]
+    assert len(gk_frames) == 1
+    saved_path = docs_dir / gk_frames[0]["file"]
+    assert saved_path.exists()
+    with Image.open(saved_path) as im:
+        assert im.size == (640, 360)
+
+    # Re-running 30 minutes later must NOT duplicate a frame (min gap 120 min)
+    tl2 = update_timelapse_archive(webcams, docs_dir, now_utc + timedelta(minutes=30), is_daylight=True, sun_windows=[])
+    assert len(tl2["frames"]["dragobrat_gk"]) == 1
+
+
+
 
 
 

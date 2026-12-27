@@ -811,7 +811,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       color: var(--text);
     }
     .trip-col.wknd { background: rgba(29, 32, 29, 0.85); }
-    .trip-col.uncertain { opacity: 0.55; }
+    .trip-col.uncertain { opacity: 0.42; }
+    .trip-col.uncertain .trip-bar-fill { filter: saturate(0.55); }
+    .trip-col.uncertain.selected { opacity: 0.88; }
     .trip-col:hover { background: var(--surface-hi); }
     .trip-col.selected {
       background: #232723;
@@ -1008,50 +1010,217 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     .chart-box { position: relative; height: 240px; width: 100%; margin-top: 12px; }
 
     /* ============================================================
-       SCREEN 4 — EDITORIAL CAMERAS & MOUNTAIN DISPATCHES (8 / 4)
+       SCREEN 4 — EDITORIAL CAMERAS, 72H TIMELAPSE & DISPATCHES (8 / 4)
        ============================================================ */
     .media-grid {
       display: grid; grid-template-columns: 8fr 4fr; gap: 24px; align-items: start;
     }
-    .cams-editorial {
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+    .media-grid > * { min-width: 0; }
+    .cams-head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .cams-lead-wrap { margin-bottom: 10px; }
+    .cams-subgrid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
     }
     .cam-tile {
       position: relative; border-radius: 16px; overflow: hidden;
       aspect-ratio: 16 / 10; background: var(--surface); cursor: pointer;
     }
-    .cam-tile.lead { grid-column: 1 / -1; aspect-ratio: 16 / 9; }
-    .cam-tile img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.4s ease; }
+    .cam-tile.lead { aspect-ratio: 16 / 9; }
+    .cam-tile img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.4s ease, opacity 0.25s ease; }
+    .cam-tile.is-dark img { opacity: 0.55; }
     .cam-tile:hover img { transform: scale(1.025); }
     .cam-scrim {
       position: absolute; inset: 0; pointer-events: none;
-      background: linear-gradient(180deg, transparent 50%, rgba(13,14,13,0.82) 100%);
+      background: linear-gradient(180deg, transparent 34%, rgba(13,14,13,0.88) 100%);
     }
     .cam-cap {
       position: absolute; left: 12px; right: 12px; bottom: 10px;
       display: flex; justify-content: space-between; align-items: flex-end; gap: 8px;
     }
-    .cam-name { font-size: 14px; font-weight: 600; color: var(--text); }
-    .cam-elev { font-size: 11px; color: var(--text-2); }
+    .cam-cap > div { min-width: 0; flex: 1; }
+    .cam-name { font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cam-elev { font-size: 11px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .cam-age {
       font-size: 11px; font-weight: 500; color: var(--text);
       padding: 3px 8px; border-radius: 999px;
       background: rgba(13,14,13,0.68); backdrop-filter: blur(12px);
-      display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex-shrink: 0;
     }
 
-    /* Editorial News List (hairlines, zero boxy borders!) */
+    /* Hero Smart Night Mode Badge & Toggle */
+    .hero.fog-dim .hero-bg img { filter: brightness(0.68) saturate(0.84); }
+    .hero-night-row {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .hero-night-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 11px; border-radius: 999px;
+      background: rgba(21, 23, 21, 0.78);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(237, 235, 229, 0.16);
+      font-size: 11.5px; font-weight: 500; color: var(--text);
+    }
+    .hero-night-pill.is-daylight {
+      background: rgba(36, 29, 16, 0.82);
+      border-color: rgba(227, 177, 90, 0.45);
+      color: #F2CE84;
+    }
+    .hero-live-toggle {
+      padding: 5px 11px; border-radius: 999px;
+      background: rgba(237, 235, 229, 0.08);
+      border: 1px solid rgba(237, 235, 229, 0.2);
+      color: var(--text); font-size: 11.5px; font-weight: 600;
+      cursor: pointer; transition: 0.15s ease;
+    }
+    .hero-live-toggle:hover { background: rgba(237, 235, 229, 0.16); }
+
+    /* Trip Strip Model Boundary (between Day 2 and Day 3) */
+    .trip-col.model-boundary {
+      border-left: 1px dashed rgba(237, 235, 229, 0.24);
+      border-top-left-radius: 0; border-bottom-left-radius: 0;
+    }
+    .trip-foot-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+      margin-top: 6px; font-size: 11px; color: #9CA09A;
+    }
+
+    /* 72h Timelapse Player (embedded inside Lead slot) */
+    .tl-box {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 16px; overflow: hidden; outline: none;
+    }
+    .tl-box:focus-visible { border-color: rgba(237, 235, 229, 0.35); }
+    .tl-tabs {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 8px 12px; border-bottom: 1px solid var(--line);
+    }
+    .tl-tab-list { display: flex; gap: 4px; flex-wrap: wrap; }
+    .tl-tab {
+      background: transparent; border: none; border-radius: 999px;
+      padding: 4px 10px; font-size: 12px; font-weight: 600; color: var(--text-2);
+      cursor: pointer; transition: 0.15s ease;
+    }
+    .tl-tab.active { background: var(--surface-hi); color: var(--text); }
+    .tl-count { font-size: 11px; color: #9CA09A; }
+    .tl-stage {
+      position: relative; aspect-ratio: 16 / 9; background: #0A0B0A; cursor: pointer; overflow: hidden;
+    }
+    .tl-stage img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .tl-stage-cap {
+      position: absolute; left: 12px; right: 12px; bottom: 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      pointer-events: none;
+    }
+    .tl-controls {
+      padding: 10px 12px 12px;
+      display: flex; flex-direction: column; gap: 8px;
+      border-top: 1px solid var(--line);
+      background: var(--surface);
+    }
+    .tl-bar-row { display: flex; align-items: center; gap: 10px; }
+    .tl-play-btn {
+      width: 34px; height: 34px; flex-shrink: 0; border-radius: 999px;
+      background: var(--surface-hi); border: 1px solid var(--line);
+      color: var(--text); display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: 0.15s ease;
+    }
+    .tl-play-btn:hover:not(:disabled) { border-color: rgba(237, 235, 229, 0.32); }
+    .tl-play-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .tl-play-btn.playing { background: #EDEBE5; color: #0D0E0D; border-color: #EDEBE5; }
+    .tl-track-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .tl-track {
+      position: relative; height: 18px; border-radius: 999px;
+      background: #111311; border: 1px solid rgba(237, 235, 229, 0.10);
+      overflow: hidden; cursor: pointer;
+    }
+    .tl-day-band {
+      position: absolute; top: 0; bottom: 0;
+      background: rgba(237, 235, 229, 0.13); pointer-events: none;
+    }
+    .tl-empty-span {
+      position: absolute; top: 0; bottom: 0; left: 0;
+      background: repeating-linear-gradient(90deg, transparent 0 4px, rgba(237,235,229,0.04) 4px 8px);
+      border-right: 1px dashed rgba(237, 235, 229, 0.18);
+      pointer-events: none;
+    }
+    .tl-dot {
+      position: absolute; top: 50%; transform: translate(-50%, -50%);
+      width: 7px; height: 7px; border-radius: 999px;
+      background: rgba(237, 235, 229, 0.52); border: none; padding: 0;
+      cursor: pointer; transition: transform 0.12s ease, background 0.12s ease;
+      z-index: 2;
+    }
+    .tl-dot:hover { transform: translate(-50%, -50%) scale(1.35); background: #EDEBE5; }
+    .tl-dot.active {
+      width: 10px; height: 10px; background: #EDEBE5;
+      box-shadow: 0 0 0 2px rgba(13, 14, 13, 0.85); z-index: 3;
+    }
+    .tl-ticks {
+      position: relative; height: 13px; font-size: 10px; color: #9CA09A;
+    }
+    .tl-tick {
+      position: absolute; transform: translateX(-50%); white-space: nowrap;
+    }
+    .tl-tick.dim { opacity: 0.36; }
+    .tl-cur-time {
+      font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap; min-width: 58px; text-align: right;
+    }
+    .tl-accum {
+      font-size: 11.5px; color: #A6AAA3; line-height: 1.35;
+    }
+
+    /* Editorial News List (hairlines, optional right thumbnail only when media exists) */
     .news-col { display: flex; flex-direction: column; }
     .news-row {
       padding: 14px 0;
       border-top: 1px solid var(--line);
       display: flex; flex-direction: column; gap: 5px;
     }
+    .news-row.has-media {
+      display: grid; grid-template-columns: minmax(0, 1fr) 64px; gap: 12px; align-items: start;
+    }
+    .news-body { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
     .news-row:first-child { border-top: none; padding-top: 0; }
-    .news-meta { font-size: 12px; color: var(--text-3); display: flex; justify-content: space-between; gap: 8px; }
-    .news-text { font-size: 14px; color: var(--text-2); line-height: 1.48; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-    .news-link { font-size: 12px; color: var(--text); opacity: 0.78; margin-top: 2px; }
+    .news-row.mobile-hidden { display: flex; }
+    .news-row.has-media.mobile-hidden { display: grid; }
+    .news-meta { font-size: 12px; color: #9CA09A; display: flex; justify-content: space-between; gap: 8px; }
+    .news-text { font-size: 13.5px; color: var(--text-2); line-height: 1.46; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .news-link { font-size: 12px; color: var(--text); opacity: 0.78; margin-top: 2px; width: fit-content; }
     .news-link:hover { opacity: 1; text-decoration: underline; }
+    .news-thumb {
+      position: relative; width: 64px; height: 64px; border-radius: 6px; overflow: hidden;
+      background: var(--surface-hi); cursor: pointer; flex-shrink: 0;
+      border: 1px solid rgba(237, 235, 229, 0.08);
+    }
+    .news-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0.9; transition: opacity 0.15s ease, transform 0.25s ease; }
+    .news-thumb:hover img { opacity: 1; transform: scale(1.04); }
+    .news-play-circle {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: 24px; height: 24px; border-radius: 999px;
+      background: rgba(13, 14, 13, 0.68); backdrop-filter: blur(8px);
+      border: 1px solid rgba(237, 235, 229, 0.35);
+      display: flex; align-items: center; justify-content: center; color: #EDEBE5;
+      pointer-events: none;
+    }
+    .news-play-circle svg { width: 12px; height: 12px; margin-left: 1px; }
+    .news-dur {
+      position: absolute; right: 3px; bottom: 3px;
+      padding: 1px 4px; border-radius: 4px;
+      background: rgba(13, 14, 13, 0.8); color: #EDEBE5;
+      font-size: 9.5px; font-weight: 600; line-height: 1.2;
+    }
+    .news-count {
+      position: absolute; right: 3px; top: 3px;
+      padding: 1px 4px; border-radius: 4px;
+      background: rgba(13, 14, 13, 0.8); color: #EDEBE5;
+      font-size: 9.5px; font-weight: 600; line-height: 1.2;
+    }
+    .news-more-btn {
+      display: none; margin-top: 8px; padding: 6px 0; background: none; border: none;
+      color: var(--text-2); font-size: 12.5px; font-weight: 600; cursor: pointer; text-align: left;
+    }
+    .news-more-btn:hover { color: var(--text); }
 
     details.stale-det {
       margin-top: 14px;
@@ -1198,6 +1367,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     @media (max-width: 959px) {
       .media-grid { grid-template-columns: 1fr; gap: 28px; }
+      .cams-subgrid {
+        display: flex; overflow-x: auto; gap: 10px; padding-bottom: 6px; padding-right: 18px;
+        scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        -webkit-mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+        mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+      }
+      .cams-subgrid::-webkit-scrollbar { display: none; }
+      .cams-subgrid .cam-tile { flex: 0 0 72%; aspect-ratio: 4 / 3; scroll-snap-align: start; }
+      .news-row.has-media { grid-template-columns: minmax(0, 1fr) 56px; gap: 10px; }
+      .news-thumb { width: 56px; height: 56px; }
+      .news-col:not(.expanded) .news-row.mobile-hidden { display: none; }
+      .news-col:not(.expanded) .news-more-btn { display: inline-block; }
       .hourly-row {
         -webkit-mask-image: linear-gradient(to right, #000 86%, transparent 100%);
         mask-image: linear-gradient(to right, #000 86%, transparent 100%);
@@ -1209,6 +1391,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       }
       .day-card { min-width: 158px; scroll-snap-align: start; flex-shrink: 0; }
       .alt-scale { height: 135px; top: 122px; transform: none; right: 14px; }
+      .hero.has-night-row .alt-scale { top: 162px; }
       .map-hud-tl { gap: 5px; max-width: calc(100% - 68px); }
       .desktop-diff-row { display: none; }
       .map-hud-tr { gap: 6px; }
@@ -1220,7 +1403,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       .loc-title { flex-direction: column; gap: 0; align-items: flex-start; line-height: 1.15; }
       .loc-sub { font-size: 11px; }
       .hero-verdict { font-size: 34px; }
-      .cams-editorial { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -1248,16 +1430,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
   <div class="lightbox" id="lightbox" onclick="closeLightbox()">
     <div class="lb-in" onclick="event.stopPropagation()">
-      <img id="lbImg" src="" alt="Камера Драгобрата" />
+      <img id="lbImg" src="" alt="Кадр Драгобрата" />
       <div class="lb-foot">
-        <div>
+        <div style="min-width:0;flex:1;">
           <div id="lbTitle" style="font-weight:600;font-size:15px;"></div>
-          <div id="lbSub" style="font-size:12px;color:var(--text-2);"></div>
+          <div id="lbSub" style="font-size:12px;color:var(--text-2);margin-top:2px;"></div>
         </div>
-        <div style="display:flex;gap:8px;">
-          <button class="glass-chip" onclick="stepLightbox(-1)">Назад</button>
-          <button class="glass-chip" onclick="reloadLightboxLive()">Оновити</button>
-          <button class="glass-chip" onclick="stepLightbox(1)">Далі</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button class="glass-chip" id="lbPrevBtn" onclick="stepLightbox(-1)">Назад</button>
+          <button class="glass-chip" id="lbRefreshBtn" onclick="reloadLightboxLive()">Оновити</button>
+          <a class="glass-chip" id="lbExtLink" href="#" target="_blank" rel="noopener" style="display:none;">Читати в Telegram ↗</a>
+          <button class="glass-chip" id="lbNextBtn" onclick="stepLightbox(1)">Далі</button>
           <button class="glass-chip" onclick="closeLightbox()">Закрити</button>
         </div>
       </div>
@@ -1287,6 +1470,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       refresh: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>',
       play: '<svg class="ic ic-sm" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/></svg>',
       pause: '<svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" fill="currentColor" stroke="none"/></svg>',
+      playOutline: '<svg class="ic ic-sm" viewBox="0 0 24 24" style="stroke-width:1.5;"><polygon points="7 4 20 12 7 20 7 4"/></svg>',
+      pauseOutline: '<svg class="ic ic-sm" viewBox="0 0 24 24" style="stroke-width:1.5;"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg>',
+      moon: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
       arrowUp: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="m12 5 6 7h-4v7h-4v-7H6l6-7z" fill="currentColor" stroke="none"/></svg>',
       spark: '<svg class="ic ic-sm" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
       jacket: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>',
@@ -1316,12 +1502,21 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       chartOpen: false,
       chartMode: 'score', // 'score' | 'weather' | 'fog'
       lightboxIdx: 0,
+      lightboxItems: [],
+      heroShowLiveNight: false,
+      camMode: 'live',     // 'live' | 'timelapse'
+      tlCamSlug: null,
+      tlFrameIdx: 0,
+      tlPlaying: false,
+      tlPreloading: false,
+      newsExpanded: false,
     };
 
     let mapInstance = null;
     let mapMarkers = {};
     let currentChart = null;
     let timePlayTimer = null;
+    let tlPlayTimer = null;
     let windAnimStarted = false;
 
     function esc(s) {
@@ -1435,11 +1630,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           </div>
         `);
       }
+      const hideTop = (fPct !== null && fPct < 16) || (cPct !== null && cPct < 16);
       const hideBot = (fPct !== null && fPct > 84) || (cPct !== null && cPct > 84);
       return `
         <div class="alt-scale" aria-hidden="true">
           <div class="alt-track">
-            <span class="alt-end-top">1750 м</span>
+            ${hideTop ? '' : '<span class="alt-end-top">1750 м</span>'}
             ${hideBot ? '' : '<span class="alt-end-bot">1200 м</span>'}
             ${marks.join('')}
           </div>
@@ -2391,6 +2587,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         `;
       }
 
+      const hasCamOffset = days.length > 3 && days[1]?.metrics?.depth_source === 'model+cam_offset';
+      const footEl = document.getElementById('tripFootRow');
+      if (footEl) {
+        footEl.innerHTML = hasCamOffset
+          ? `<span>Дні 1–2: поправка від сьогоднішньої камери · з Дня 3 — модель 9 км</span><span>Дні 8–10 приглушені</span>`
+          : `<span></span><span>Дні 8–10 приглушені — точність нижча</span>`;
+      }
+
       const strip = document.getElementById('tripStrip');
       if (strip) {
         strip.innerHTML = days.map((d, i) => {
@@ -2401,7 +2605,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           const winStart = inWin && i === tw.start_idx;
           const winEnd = inWin && i === tw.end_idx;
           const dayNum = (d.display_date || '').split('.')[0];
-          const sn = d.metrics.day_snow_top_cm >= 1 ? `+${Math.round(d.metrics.day_snow_top_cm)}` : '';
+          const sn = d.metrics.day_snow_top_cm >= 1 ? `+${Math.round(d.metrics.day_snow_top_cm)}см` : '';
           const cls = [
             'trip-col',
             d.is_weekend ? 'wknd' : '',
@@ -2410,6 +2614,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             inWin ? 'in-win' : '',
             winStart ? 'win-start' : '',
             winEnd ? 'win-end' : '',
+            hasCamOffset && i === 3 ? 'model-boundary' : '',
           ].filter(Boolean).join(' ');
           return `
             <button class="${cls}" onclick="selectDay(${i})" title="${esc(d.weekday_ua)}, ${esc(d.display_date)}: ${sc}/10">
@@ -2430,6 +2635,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const m = sel.metrics;
         const feels = m.feels_like_day_min !== undefined ? m.feels_like_day_min : m.temp_day_top[0];
         const sunTxt = sel.sunrise && sel.sunset ? `${sel.sunrise} – ${sel.sunset}` : '';
+        const srcBadge = m.depth_source === 'model+cam'
+          ? 'оцінка за камерами'
+          : m.depth_source === 'model+cam_cached'
+            ? `по денній камері ${m.cam_cache_time_kyiv || ''}`.trim()
+            : m.depth_source === 'model+cam_offset'
+              ? 'від сьогоднішньої камери'
+              : 'модель 9 км';
         exp.innerHTML = `
           <div class="day-expand-top">
             <div class="day-expand-h">${esc(sel.weekday_ua)}, ${esc(sel.display_date)} · ${esc(sel.snow_type.label)}${sel.is_uncertain ? ' · орієнтовно' : ''}</div>
@@ -2439,8 +2651,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           <div class="day-facts num">
             <span><strong>Борд:</strong> ${sel.scores.snowboard_piste}/10</span>
             <span><strong>Лижі:</strong> ${sel.scores.ski_piste}/10</span>
+            <span><strong>Фрірайд:</strong> ${sel.scores.light_freeride}/10</span>
             <span><strong>1700 м:</strong> ${fmtRange(m.temp_day_top[0], m.temp_day_top[1])} (відч. ${fmtTemp(feels)})</span>
-            <span><strong>Сніг:</strong> ${m.day_snow_top_cm > 0 ? '+' + m.day_snow_top_cm + ' см' : '0 см'}</span>
+            <span><strong>Сніг:</strong> ${m.day_snow_top_cm > 0 ? '+' + m.day_snow_top_cm + ' см' : '0 см'} · база ~${Math.round(m.depth_top_cm)} см (${esc(srcBadge)})</span>
             <span><strong>Лід:</strong> ${sel.ice.score}%</span>
             <span><strong>Вітер:</strong> до ${m.day_max_gust_top_kmh} км/г</span>
           </div>
@@ -2512,7 +2725,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const layers = pie.layers || [];
       const sumCm = Math.max(1, layers.reduce((acc, l) => acc + (l.cm || 1), 0));
       const totalPx = 210;
-      const srcLabel = pie.depth_source === 'model+cam' ? 'по камері + модель' : 'по моделі 1700 м';
+      const srcLabel = pie.depth_source === 'model+cam'
+        ? 'оцінка за камерами'
+        : pie.depth_source === 'model+cam_cached'
+          ? `по денній камері ${pie.cam_cache_time_kyiv || ''}`.trim()
+          : 'по моделі 1700 м';
 
       el.innerHTML = `
         <div class="pie-head">
@@ -2541,7 +2758,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                     <span>${esc(l.name)}</span>
                     ${riskTag}
                   </div>
-                  <div class="pie-meta num">~${l.cm} см · ${esc(l.date_label)} · ${esc(l.event)}</div>
+                  <div class="pie-meta num">~${Math.max(1, Math.round(l.cm))} см · ${esc(l.date_label)} · ${esc(l.event)}</div>
                 </div>
               </div>
             `;
@@ -2661,29 +2878,373 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       }
     }
 
-    function openLightboxBySlug(slug) {
-      const cams = window.__REPORT__.webcams || [];
-      const idx = cams.findIndex(c => c.slug === slug);
-      STATE.lightboxIdx = idx >= 0 ? idx : 0;
+    function openLightbox(items, idx) {
+      if (!items || !items.length) return;
+      STATE.lightboxItems = items;
+      STATE.lightboxIdx = Math.max(0, Math.min(idx || 0, items.length - 1));
       updateLightbox(true);
       document.getElementById('lightbox').classList.add('open');
     }
-    function updateLightbox(forceLive = true) {
+
+    function openLightboxBySlug(slug) {
       const cams = window.__REPORT__.webcams || [];
-      const cam = cams[STATE.lightboxIdx];
-      if (!cam) return;
-      document.getElementById('lbImg').src = forceLive ? `${cam.url}?t=${Date.now()}` : (cam.local_path || cam.url);
-      document.getElementById('lbTitle').textContent = `${cam.name} · ~${cam.elevation_m} м`;
-      document.getElementById('lbSub').textContent = `Кадр: ${cam.captured_at} (${cam.age_label}) · ${cam.visual_label}`;
+      const items = cams.map(c => ({
+        kind: 'cam',
+        src: c.local_path || c.url,
+        liveUrl: c.url,
+        title: `${c.name} · ~${c.elevation_m} м`,
+        meta: `Кадр: ${c.captured_at} (${c.age_label}) · ${c.visual_label}`,
+      }));
+      const idx = cams.findIndex(c => c.slug === slug);
+      openLightbox(items, idx >= 0 ? idx : 0);
     }
+
+    function openNewsLightbox(postId) {
+      const newsWithMedia = (window.__REPORT__.news || []).filter(n => n.media && n.media.full);
+      const items = newsWithMedia.map(n => ({
+        kind: n.media.kind || 'photo',
+        src: n.media.full,
+        title: `${n.channel_title} · ${n.display_date}`,
+        meta: n.text,
+        href: n.url,
+      }));
+      const idx = newsWithMedia.findIndex(n => n.id === postId);
+      openLightbox(items, idx >= 0 ? idx : 0);
+    }
+
+    function openTimelapseLightbox() {
+      const tl = window.__REPORT__.timelapse || {};
+      const slug = STATE.tlCamSlug;
+      const frames = (tl.frames && tl.frames[slug]) || [];
+      if (!frames.length) return;
+      const camInfo = (tl.cams || []).find(c => c.slug === slug);
+      const items = frames.map(f => ({
+        kind: 'timelapse',
+        src: f.file,
+        title: `${camInfo ? camInfo.short : slug} · Таймлапс 72 год`,
+        meta: `${f.t_kyiv}${f.is_daylight ? ' · день' : ' · ніч'}`,
+      }));
+      openLightbox(items, STATE.tlFrameIdx);
+    }
+
+    function updateLightbox(forceLive = true) {
+      const items = STATE.lightboxItems || [];
+      const item = items[STATE.lightboxIdx];
+      if (!item) return;
+      const img = document.getElementById('lbImg');
+      if (item.kind === 'cam' && forceLive && item.liveUrl) {
+        img.src = `${item.liveUrl}?t=${Date.now()}`;
+      } else {
+        img.src = item.src;
+      }
+      img.alt = item.title || 'Кадр Драгобрата';
+      document.getElementById('lbTitle').textContent = item.title || '';
+      document.getElementById('lbSub').textContent = item.meta || '';
+
+      const refBtn = document.getElementById('lbRefreshBtn');
+      const extLink = document.getElementById('lbExtLink');
+      const prevBtn = document.getElementById('lbPrevBtn');
+      const nextBtn = document.getElementById('lbNextBtn');
+      if (refBtn) refBtn.style.display = item.kind === 'cam' ? '' : 'none';
+      if (extLink) {
+        if (item.href) {
+          extLink.href = item.href;
+          extLink.textContent = item.kind === 'video' ? 'Дивитись у Telegram ↗' : 'Читати в Telegram ↗';
+          extLink.style.display = '';
+        } else {
+          extLink.style.display = 'none';
+        }
+      }
+      const multi = items.length > 1;
+      if (prevBtn) prevBtn.style.display = multi ? '' : 'none';
+      if (nextBtn) nextBtn.style.display = multi ? '' : 'none';
+    }
+
     function stepLightbox(dir) {
-      const cams = window.__REPORT__.webcams || [];
-      if (!cams.length) return;
-      STATE.lightboxIdx = (STATE.lightboxIdx + dir + cams.length) % cams.length;
+      const items = STATE.lightboxItems || [];
+      if (items.length <= 1) return;
+      STATE.lightboxIdx = (STATE.lightboxIdx + dir + items.length) % items.length;
       updateLightbox(true);
     }
     function reloadLightboxLive() { updateLightbox(true); showToast('Кадр оновлено'); }
     function closeLightbox() { document.getElementById('lightbox').classList.remove('open'); }
+
+    function toggleHeroNightLive() {
+      const hs = window.__REPORT__.hero_state;
+      if (!hs || !hs.can_toggle_live) return;
+      STATE.heroShowLiveNight = !STATE.heroShowLiveNight;
+      const img = document.getElementById('heroBgImg');
+      const badge = document.getElementById('heroNightBadge');
+      const btn = document.getElementById('heroNightToggle');
+      if (STATE.heroShowLiveNight) {
+        if (img && hs.live_fallback_src) img.src = hs.live_fallback_src;
+        if (badge) badge.textContent = `Ніч · live · ${hs.live_fallback_time || 'зараз'}`;
+        if (btn) btn.textContent = 'Денний кадр';
+      } else {
+        if (img && hs.src) img.src = hs.src;
+        if (badge) badge.textContent = hs.badge || 'Денний кадр';
+        if (btn) btn.textContent = 'Зараз ↗';
+      }
+    }
+
+    function hasAnyTimelapseFrames() {
+      const tl = window.__REPORT__.timelapse || {};
+      const frames = tl.frames || {};
+      return Object.values(frames).some(arr => Array.isArray(arr) && arr.length > 0);
+    }
+
+    function pickInitialTlCam() {
+      const tl = window.__REPORT__.timelapse || {};
+      const cams = tl.cams || [];
+      const frames = tl.frames || {};
+      const heroSlug = window.__REPORT__.hero_state?.slug;
+      if (heroSlug && Array.isArray(frames[heroSlug]) && frames[heroSlug].length) return heroSlug;
+      for (const c of cams) {
+        if (Array.isArray(frames[c.slug]) && frames[c.slug].length) return c.slug;
+      }
+      return cams[0]?.slug || null;
+    }
+
+    function stopTlPlayback() {
+      STATE.tlPlaying = false;
+      if (tlPlayTimer) { clearInterval(tlPlayTimer); tlPlayTimer = null; }
+      const btn = document.getElementById('tlPlayBtn');
+      if (btn) {
+        btn.classList.remove('playing');
+        btn.innerHTML = ICONS.playOutline;
+      }
+    }
+
+    function setCamMode(mode) {
+      if (mode === 'timelapse' && !hasAnyTimelapseFrames()) return;
+      stopTlPlayback();
+      STATE.camMode = mode;
+      if (mode === 'timelapse') {
+        if (!STATE.tlCamSlug) STATE.tlCamSlug = pickInitialTlCam();
+        const frames = (window.__REPORT__.timelapse?.frames || {})[STATE.tlCamSlug] || [];
+        STATE.tlFrameIdx = Math.max(0, frames.length - 1);
+      }
+      document.querySelectorAll('[data-cammode]').forEach(b => b.classList.toggle('active', b.dataset.cammode === mode));
+      const refBtn = document.getElementById('liveCamsRefreshBtn');
+      if (refBtn) refBtn.style.display = mode === 'live' ? '' : 'none';
+      const sub = document.getElementById('camsSub');
+      if (sub) {
+        sub.textContent = mode === 'timelapse'
+          ? 'Кадр кожні ~3 год за 72 год · клік — на весь екран'
+          : 'Тільки актуальні кадри за останні 12 год · клік — на весь екран';
+      }
+      renderLeadCamSlot();
+    }
+
+    function selectTlCam(slug) {
+      stopTlPlayback();
+      STATE.tlCamSlug = slug;
+      const frames = (window.__REPORT__.timelapse?.frames || {})[slug] || [];
+      STATE.tlFrameIdx = Math.max(0, frames.length - 1);
+      renderLeadCamSlot();
+    }
+
+    function setTlFrame(idx) {
+      const frames = (window.__REPORT__.timelapse?.frames || {})[STATE.tlCamSlug] || [];
+      if (!frames.length) return;
+      STATE.tlFrameIdx = Math.max(0, Math.min(idx, frames.length - 1));
+      const f = frames[STATE.tlFrameIdx];
+      const img = document.getElementById('tlStageImg');
+      const timeEl = document.getElementById('tlCurTime');
+      if (img) img.src = f.file;
+      if (timeEl) timeEl.textContent = f.t_kyiv;
+      document.querySelectorAll('.tl-dot').forEach((d, i) => d.classList.toggle('active', i === STATE.tlFrameIdx));
+    }
+
+    function stepTlFrame(dir, skipDarkNight = false) {
+      const frames = (window.__REPORT__.timelapse?.frames || {})[STATE.tlCamSlug] || [];
+      if (frames.length <= 1) return;
+      const hasEnoughLit = skipDarkNight && frames.filter(f => f.is_daylight || (f.mean_luma || 0) >= 35).length >= 2;
+      let next = STATE.tlFrameIdx;
+      for (let step = 0; step < frames.length; step++) {
+        next = (next + dir + frames.length) % frames.length;
+        const cand = frames[next];
+        if (!hasEnoughLit || cand.is_daylight || (cand.mean_luma || 0) >= 35) break;
+      }
+      setTlFrame(next);
+    }
+
+    function scrubTlTrack(ev) {
+      const frames = (window.__REPORT__.timelapse?.frames || {})[STATE.tlCamSlug] || [];
+      const tl = window.__REPORT__.timelapse || {};
+      if (!frames.length) return;
+      const rect = ev.currentTarget.getBoundingClientRect();
+      const pct = Math.max(0, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width)));
+      const tStart = Date.parse(tl.window_start_utc);
+      const tEnd = Date.parse(tl.window_end_utc);
+      const targetMs = tStart + pct * (tEnd - tStart);
+      let bestIdx = 0;
+      let bestDiff = Infinity;
+      frames.forEach((f, i) => {
+        const diff = Math.abs(Date.parse(f.t_utc) - targetMs);
+        if (diff < bestDiff) { bestDiff = diff; bestIdx = i; }
+      });
+      setTlFrame(bestIdx);
+    }
+
+    function toggleTlPlay() {
+      const frames = (window.__REPORT__.timelapse?.frames || {})[STATE.tlCamSlug] || [];
+      if (frames.length < 4) return;
+      if (STATE.tlPlaying) { stopTlPlayback(); return; }
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        stepTlFrame(1);
+        return;
+      }
+      const btn = document.getElementById('tlPlayBtn');
+      if (STATE.tlPreloading) return;
+      STATE.tlPreloading = true;
+      if (btn) btn.style.opacity = '0.6';
+      const loaders = frames.map(f => new Promise(res => {
+        const im = new Image();
+        im.onload = im.onerror = () => res();
+        im.src = f.file;
+      }));
+      Promise.all(loaders).then(() => {
+        STATE.tlPreloading = false;
+        if (btn) btn.style.opacity = '';
+        if (STATE.camMode !== 'timelapse') return;
+        STATE.tlPlaying = true;
+        if (btn) {
+          btn.classList.add('playing');
+          btn.innerHTML = ICONS.pauseOutline;
+        }
+        tlPlayTimer = setInterval(() => stepTlFrame(1, true), 250); // 4 fps, skips dark unlit night frames
+      });
+    }
+
+    function renderLeadCamSlot() {
+      const wrap = document.getElementById('leadCamSlot');
+      if (!wrap) return;
+      const r = window.__REPORT__;
+      const freshCams = r.webcams || [];
+
+      if (STATE.camMode === 'live' || !hasAnyTimelapseFrames()) {
+        const lead = freshCams[0];
+        if (!lead) {
+          wrap.innerHTML = '<div class="sec-sub">Свіжих камер (молодше 12 год) зараз немає.</div>';
+          return;
+        }
+        wrap.innerHTML = `
+          <div class="cam-tile lead ${lead.is_dark ? 'is-dark' : ''}" onclick="openLightboxBySlug('${esc(lead.slug)}')">
+            <img src="${esc(lead.local_path || lead.url)}" data-live-url="${esc(lead.url)}" alt="${esc(lead.name)}" loading="lazy"
+                 onerror="this.src='${esc(lead.url)}?t=' + Date.now()" />
+            <div class="cam-scrim"></div>
+            <div class="cam-cap">
+              <div>
+                <div class="cam-name">${esc(lead.short_name || lead.name)}</div>
+                <div class="cam-elev num">~${lead.elevation_m} м · ${esc(lead.visual_label)}</div>
+              </div>
+              <span class="cam-age num">
+                <span class="dot ${lead.age_hours <= 0.6 ? 'dot-live' : 'dot-mute'}" style="width:6px;height:6px;"></span>
+                ${esc(lead.age_label)}
+              </span>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const tl = r.timelapse || {};
+      const tlCams = tl.cams || [];
+      if (!STATE.tlCamSlug) STATE.tlCamSlug = pickInitialTlCam();
+      const frames = (tl.frames && tl.frames[STATE.tlCamSlug]) || [];
+      if (!frames.length) {
+        STATE.camMode = 'live';
+        renderLeadCamSlot();
+        return;
+      }
+      STATE.tlFrameIdx = Math.max(0, Math.min(STATE.tlFrameIdx, frames.length - 1));
+      const cur = frames[STATE.tlFrameIdx];
+      const tStart = Date.parse(tl.window_start_utc);
+      const tEnd = Date.parse(tl.window_end_utc);
+      const span = Math.max(1, tEnd - tStart);
+
+      // Compute HIGH-CONTRAST daylight bands (night is base #111311)
+      const sunWins = (tl.sun_windows || []).slice().sort((a, b) => Date.parse(a.sunrise_utc) - Date.parse(b.sunrise_utc));
+      const bandsHtml = sunWins.map(w => {
+        const a = Math.max(tStart, Date.parse(w.sunrise_utc));
+        const b = Math.min(tEnd, Date.parse(w.sunset_utc));
+        if (b <= a) return '';
+        const left = ((a - tStart) / span) * 100;
+        const width = ((b - a) / span) * 100;
+        return `<div class="tl-day-band" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%;"></div>`;
+      }).join('');
+
+      // Visually mark unrecorded history before earliest captured frame
+      const firstMs = Date.parse(frames[0].t_utc);
+      const emptyPct = Math.max(0, Math.min(96, ((firstMs - tStart) / span) * 100));
+      const emptySpanHtml = emptyPct > 4
+        ? `<div class="tl-empty-span" style="width:${emptyPct.toFixed(1)}%;"></div>`
+        : '';
+
+      const dotsHtml = frames.map((f, i) => {
+        const pos = Math.max(2, Math.min(98, ((Date.parse(f.t_utc) - tStart) / span) * 100));
+        return `<button class="tl-dot ${i === STATE.tlFrameIdx ? 'active' : ''}" style="left:${pos.toFixed(2)}%;" onclick="event.stopPropagation();setTlFrame(${i})" title="${esc(f.t_kyiv)}" aria-label="${esc(f.t_kyiv)}"></button>`;
+      }).join('');
+
+      const frameDaysSet = new Set(frames.map(f => (f.t_kyiv || '').split(' ')[0]));
+      const ticksHtml = (tl.day_ticks || []).map(tk => {
+        const hasDay = frameDaysSet.has(tk.label);
+        return `<span class="tl-tick num ${hasDay ? '' : 'dim'}" style="left:${tk.pos_pct}%;">${esc(tk.label)}</span>`;
+      }).join('');
+
+      const canPlay = frames.length >= 4;
+      const accumHtml = !canPlay
+        ? `<div class="tl-accum num">Накопичується: ${frames.length} з 24 · новий кадр кожні ~3 год · наступне оновлення ≈ ${esc(tl.next_frame_kyiv || '—')}</div>`
+        : '';
+
+      const camShort = (tlCams.find(c => c.slug === STATE.tlCamSlug) || {}).short || STATE.tlCamSlug;
+
+      wrap.innerHTML = `
+        <div class="tl-box" id="tlPlayerBox" tabindex="0" aria-label="Таймлапс 72 години">
+          <div class="tl-tabs">
+            <div class="tl-tab-list">
+              ${tlCams.map(c => {
+                const cnt = ((tl.frames || {})[c.slug] || []).length;
+                if (!cnt) return '';
+                return `<button class="tl-tab ${c.slug === STATE.tlCamSlug ? 'active' : ''}" onclick="selectTlCam('${esc(c.slug)}')">${esc(c.short)}</button>`;
+              }).join('')}
+            </div>
+            <span class="tl-count num">${frames.length} з 24</span>
+          </div>
+          <div class="tl-stage" onclick="openTimelapseLightbox()">
+            <img id="tlStageImg" src="${esc(cur.file)}" alt="${esc(camShort)} таймлапс" />
+            <div class="cam-scrim"></div>
+            <div class="tl-stage-cap">
+              <span class="cam-name">${esc(camShort)}</span>
+            </div>
+          </div>
+          <div class="tl-controls">
+            <div class="tl-bar-row">
+              <button class="tl-play-btn ${STATE.tlPlaying ? 'playing' : ''}" id="tlPlayBtn" onclick="toggleTlPlay()" ${canPlay ? '' : 'disabled'} aria-label="Відтворити таймлапс">
+                ${STATE.tlPlaying ? ICONS.pauseOutline : ICONS.playOutline}
+              </button>
+              <div class="tl-track-wrap">
+                <div class="tl-track" onclick="scrubTlTrack(event)">
+                  ${bandsHtml}
+                  ${emptySpanHtml}
+                  ${dotsHtml}
+                </div>
+                <div class="tl-ticks">${ticksHtml}</div>
+              </div>
+              <span class="tl-cur-time num" id="tlCurTime">${esc(cur.t_kyiv)}</span>
+            </div>
+            ${accumHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function expandAllNews() {
+      STATE.newsExpanded = true;
+      const col = document.getElementById('newsCol');
+      if (col) col.classList.add('expanded');
+    }
 
     function refreshLiveCams() {
       const ts = Date.now();
@@ -2726,58 +3287,114 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const freshCams = r.webcams || [];
       const staleCams = r.stale_webcams || [];
       const heroCam = pickHeroCam();
+      const hs = r.hero_state || {
+        mode: 'day_live',
+        slug: heroCam?.slug || null,
+        name: heroCam?.name || 'Драгобрат',
+        src: heroCam ? (heroCam.local_path || heroCam.url) : null,
+        live_url: heroCam?.url || null,
+        badge: null,
+        can_toggle_live: false,
+      };
+      STATE.heroShowLiveNight = false;
 
       document.body.dataset.mood = c.mood || 'bluebird';
 
       const heroIsVeryFresh = heroCam && heroCam.age_hours <= 0.6;
       const overallStatus = scoreStatus(c.scores.overall);
 
-      // Honest snow cover phrasing (camera vs coarse Open-Meteo model)
-      const coverMain = m.depth_source === 'model+cam' ? 'Є сніг' : `~${m.depth_top_cm} см`;
+      // Honest snow cover phrasing (unified ~30 cm across Hero, Forecast, and Snow Pie!)
+      const isCamCal = m.depth_source === 'model+cam' || m.depth_source === 'model+cam_cached';
+      const coverMain = isCamCal ? 'Є сніг' : `~${Math.round(m.depth_top_cm)} см`;
       const coverSub = m.depth_source === 'model+cam'
-        ? `по камері ~${m.depth_top_cm} см · модель ${m.depth_model_cm} см`
-        : `за 72 год: +${m.snow_72h_top_cm} см`;
+        ? `~${Math.round(m.depth_top_cm)} см за камерами · модель ${Math.round(m.depth_model_cm)} см`
+        : m.depth_source === 'model+cam_cached'
+          ? `~${Math.round(m.depth_top_cm)} см (камера ${m.cam_cache_time_kyiv || ''}) · модель ${Math.round(m.depth_model_cm)}`.trim()
+          : `за 72 год: +${m.snow_72h_top_cm} см`;
 
       // Only ONE red accent at a time (Claude anti-alarm-fatigue rule!)
       const iceIsPrimaryAlert = c.ice.score >= 65;
       const windIsPrimaryAlert = !iceIsPrimaryAlert && m.day_max_gust_top_kmh >= 50;
 
-      const camsGridHtml = freshCams.length
-        ? freshCams.slice(0, 7).map((cam, idx) => `
-            <div class="cam-tile ${idx === 0 ? 'lead' : ''}" onclick="openLightboxBySlug('${esc(cam.slug)}')">
+      const subCamsHtml = freshCams.length > 1
+        ? freshCams.slice(1, 7).map(cam => `
+            <div class="cam-tile ${cam.is_dark ? 'is-dark' : ''}" onclick="openLightboxBySlug('${esc(cam.slug)}')">
               <img src="${esc(cam.local_path || cam.url)}" data-live-url="${esc(cam.url)}" alt="${esc(cam.name)}" loading="lazy"
                    onerror="this.src='${esc(cam.url)}?t=' + Date.now()" />
               <div class="cam-scrim"></div>
               <div class="cam-cap">
                 <div>
-                  <div class="cam-name">${esc(cam.name)}</div>
+                  <div class="cam-name">${esc(cam.short_name || cam.name)}</div>
                   <div class="cam-elev num">~${cam.elevation_m} м · ${esc(cam.visual_label)}</div>
                 </div>
                 <span class="cam-age num">
-                  <span class="dot ${cam.age_hours <= 0.6 ? 'dot-live' : 'dot-mute'}" style="width:6px;height:6px;"></span>
+                  <span class="dot ${cam.age_hours <= 0.6 && !cam.is_dark ? 'dot-live' : 'dot-mute'}" style="width:6px;height:6px;"></span>
                   ${esc(cam.age_label)}
                 </span>
               </div>
             </div>
           `).join('')
-        : '<div class="sec-sub">Свіжих камер (молодше 12 год) зараз немає.</div>';
+        : '';
 
-      const newsHtml = (r.news || []).slice(0, 5).map(n => `
-        <article class="news-row">
-          <div class="news-meta">
-            <span>${esc(n.channel_title)}</span>
-            <span class="num">${esc(n.display_date)}</span>
+      const newsSlice = (r.news || []).slice(0, 5);
+      const newsHtml = newsSlice.map((n, idx) => {
+        const med = n.media;
+        const hasMed = !!(med && med.thumb);
+        const hiddenCls = idx >= 3 ? 'mobile-hidden' : '';
+        const altTxt = (n.text || '').slice(0, 80);
+        const thumbHtml = hasMed ? `
+          <div class="news-thumb" onclick="openNewsLightbox('${esc(n.id)}')" role="button" tabindex="0" aria-label="Відкрити фото">
+            <img src="${esc(med.thumb)}" alt="${esc(altTxt)}" loading="lazy" />
+            ${med.kind === 'video' ? `<span class="news-play-circle">${ICONS.playOutline}</span>` : ''}
+            ${med.duration ? `<span class="news-dur num">${esc(med.duration)}</span>` : ''}
+            ${med.count && med.count > 1 ? `<span class="news-count num">+${med.count - 1}</span>` : ''}
           </div>
-          <div class="news-text">${esc(n.text)}</div>
-          <a class="news-link" href="${esc(n.url)}" target="_blank" rel="noopener">Читати в Telegram ↗</a>
-        </article>
-      `).join('');
+        ` : '';
+        return `
+          <article class="news-row ${hasMed ? 'has-media' : ''} ${hiddenCls}">
+            <div class="news-body">
+              <div class="news-meta">
+                <span>${esc(n.channel_title)}</span>
+                <span class="num">${esc(n.display_date)}</span>
+              </div>
+              <div class="news-text">${esc(n.text)}</div>
+              <a class="news-link" href="${esc(n.url)}" target="_blank" rel="noopener">${hasMed && med.kind === 'video' ? 'Відео в Telegram ↗' : 'Читати в Telegram ↗'}</a>
+            </div>
+            ${thumbHtml}
+          </article>
+        `;
+      }).join('');
+      const hiddenNewsCount = Math.max(0, newsSlice.length - 3);
+      const tlAvailable = hasAnyTimelapseFrames();
+
+      const isDaylightCachedHero = hs.mode === 'night_daylight_cache';
+      const fogNowOnCached = isDaylightCachedHero && (c.fog.top_1700.vis_km < 1.0 || c.fog.top_1700.score >= 70);
+      const nightBadgeTxt = hs.badge
+        ? (fogNowOnCached ? `${hs.badge} · зараз туман` : hs.badge)
+        : null;
+      const heroNightRowHtml = nightBadgeTxt ? `
+        <div class="hero-night-row">
+          <span class="hero-night-pill ${isDaylightCachedHero ? 'is-daylight' : ''} num">
+            ${isDaylightCachedHero ? ICONS.sun : ICONS.moon}
+            <span id="heroNightBadge">${esc(nightBadgeTxt)}</span>
+          </span>
+          ${hs.can_toggle_live ? `<button class="hero-live-toggle" id="heroNightToggle" onclick="toggleHeroNightLive()">Зараз ↗</button>` : ''}
+        </div>
+      ` : '';
+
+      const heroCamMatched = (hs.slug ? freshCams.find(c => c.slug === hs.slug) : null) || heroCam;
+      const heroShort = hs.short_name || heroCamMatched?.short_name || hs.name || 'Стіг';
+      const heroFootLabel = isDaylightCachedHero
+        ? `${heroShort} · денний ${m.cam_cache_time_kyiv || ''}`.trim()
+        : heroCamMatched
+          ? `${heroShort} · ${heroCamMatched.captured_time}`
+          : 'Камера недоступна';
 
       document.getElementById('app').innerHTML = `
         <!-- SCREEN 1: FULL-BLEED CINEMATIC LIVE CAMERA HERO -->
-        <section id="sec-hero" class="hero">
+        <section id="sec-hero" class="hero ${nightBadgeTxt ? 'has-night-row' : ''} ${fogNowOnCached ? 'fog-dim' : ''}">
           <div class="hero-bg">
-            ${heroCam ? `<img src="${esc(heroCam.local_path || heroCam.url)}" data-live-url="${esc(heroCam.url)}" alt="${esc(heroCam.name)}" />` : ''}
+            ${hs.src ? `<img id="heroBgImg" src="${esc(hs.src)}" ${hs.live_url ? `data-live-url="${esc(hs.live_url)}"` : ''} alt="${esc(hs.name)}" />` : ''}
           </div>
           <div class="hero-scrim"></div>
           <div class="hero-grain"></div>
@@ -2790,8 +3407,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
               </div>
               <div class="nav-right">
                 <span class="glass-chip num">
-                  <span class="dot ${heroIsVeryFresh ? 'dot-live' : 'dot-mute'}"></span>
-                  ${heroCam ? esc(heroCam.age_label) : esc(r.updated_at_kyiv)}
+                  <span class="dot ${heroIsVeryFresh && !isDaylightCachedHero ? 'dot-live' : 'dot-mute'}"></span>
+                  ${heroCamMatched ? `дані ${esc(heroCamMatched.age_label)}` : esc(r.updated_at_kyiv)}
                 </span>
                 <button class="glass-chip" onclick="shareStatus()" aria-label="Поділитись з другом">
                   ${ICONS.share}
@@ -2805,6 +3422,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
               <button class="role-btn ${STATE.role === 'snowboard' ? 'active' : ''}" data-role="snowboard" onclick="setRole('snowboard')">Я · Борд</button>
               <button class="role-btn ${STATE.role === 'ski' ? 'active' : ''}" data-role="ski" onclick="setRole('ski')">Друг · Лижі</button>
             </div>
+            ${heroNightRowHtml}
           </div>
 
           ${buildAltitudeScaleHtml(c)}
@@ -2857,7 +3475,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                   <div class="hud-s">${esc(c.fog.cloud_base_text)}</div>
                 </div>
                 <div class="hud-cell">
-                  <div class="hud-k"><span>Вітер · 1700м</span>${ICONS.wind}</div>
+                  <div class="hud-k"><span>Вітер · 1700 м</span>${ICONS.wind}</div>
                   <div class="hud-v num">${m.day_max_gust_top_kmh} км/г</div>
                   <div class="hud-s ${windIsPrimaryAlert ? 'st-bad' : ''}">${m.temp_now_top}°C верх · ${m.temp_now_base}°C низ</div>
                 </div>
@@ -2867,10 +3485,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             <div class="hero-foot" style="grid-column:1 / -1;">
               <span class="cam-source">
                 ${ICONS.cam}
-                <span>${heroCam ? `${esc(heroCam.name)} · ${esc(heroCam.captured_time)}` : 'Камера недоступна'}</span>
+                <span id="heroCamCredit">${esc(heroFootLabel)}</span>
               </span>
               <a class="scroll-cue" href="#sec-map">
-                <span>3D-карта схилів</span>
+                <span>3D-карта</span>
                 ${ICONS.chevronDown}
               </a>
             </div>
@@ -2984,8 +3602,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 <div class="trip-strip-wrap">
                   <div class="trip-strip" id="tripStrip"></div>
                 </div>
-                <div class="trip-uncertain-note">
-                  <span>Дні 8–10 приглушені — точність нижча</span>
+                <div class="trip-foot-row" id="tripFootRow">
+                  <span></span><span>Дні 8–10 приглушені — точність нижча</span>
                 </div>
                 <div class="day-expand" id="dayExpand"></div>
               </div>
@@ -3043,18 +3661,27 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             </div>
           </section>
 
-          <!-- SCREEN 4: EDITORIAL LIVE CAMERAS + MOUNTAIN DISPATCHES -->
+          <!-- SCREEN 4: EDITORIAL LIVE CAMERAS, 72H TIMELAPSE & MOUNTAIN DISPATCHES -->
           <section id="sec-cams">
             <div class="media-grid">
               <div>
                 <div class="sec-head">
                   <div>
                     <h2 class="sec-h">Живі камери</h2>
-                    <div class="sec-sub">Тільки актуальні кадри за останні 12 год · клік — на весь екран</div>
+                    <div class="sec-sub" id="camsSub">Тільки актуальні кадри за останні 12 год · клік — на весь екран</div>
                   </div>
-                  <button class="glass-chip" onclick="refreshLiveCams()">${ICONS.refresh}<span>Оновити</span></button>
+                  <div class="cams-head-actions">
+                    ${tlAvailable ? `
+                      <div class="seg" role="tablist" aria-label="Режим камер">
+                        <button class="seg-b ${STATE.camMode === 'live' ? 'active' : ''}" data-cammode="live" onclick="setCamMode('live')">Live</button>
+                        <button class="seg-b ${STATE.camMode === 'timelapse' ? 'active' : ''}" data-cammode="timelapse" onclick="setCamMode('timelapse')">72 год</button>
+                      </div>
+                    ` : ''}
+                    <button class="glass-chip" id="liveCamsRefreshBtn" onclick="refreshLiveCams()" style="${STATE.camMode === 'live' ? '' : 'display:none;'}">${ICONS.refresh}<span>Оновити</span></button>
+                  </div>
                 </div>
-                <div class="cams-editorial">${camsGridHtml}</div>
+                <div class="cams-lead-wrap" id="leadCamSlot"></div>
+                ${subCamsHtml ? `<div class="cams-subgrid">${subCamsHtml}</div>` : ''}
                 ${staleCams.length ? `
                   <details class="stale-det">
                     <summary>Приховано ${staleCams.length} неактуальні камери на snih.info ▾</summary>
@@ -3072,7 +3699,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                     <div class="sec-sub">@drahobrat_insider · @snih_official</div>
                   </div>
                 </div>
-                <div class="news-col">${newsHtml || '<div class="sec-sub">Новин поки немає.</div>'}</div>
+                <div class="news-col ${STATE.newsExpanded ? 'expanded' : ''}" id="newsCol">
+                  ${newsHtml || '<div class="sec-sub">Новин поки немає.</div>'}
+                  ${hiddenNewsCount > 0 ? `<button class="news-more-btn" onclick="expandAllNews()">Ще ${hiddenNewsCount} ▾</button>` : ''}
+                </div>
               </div>
             </div>
           </section>
@@ -3091,6 +3721,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       renderGearChecklist(false);
       renderHourlyStrip();
       renderSnowPie();
+      renderLeadCamSlot();
       initScrollSpy();
 
       // Initialize 3D MapLibre right after first paint & support direct hash navigation (#sec-map)
@@ -3107,10 +3738,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (e.key === 'Escape') {
         if (STATE.mapFullscreen) toggleMapFullscreen();
         closeLightbox();
+        return;
       }
-      if (!document.getElementById('lightbox').classList.contains('open')) return;
-      if (e.key === 'ArrowRight') stepLightbox(1);
-      if (e.key === 'ArrowLeft') stepLightbox(-1);
+      if (document.getElementById('lightbox').classList.contains('open')) {
+        if (e.key === 'ArrowRight') stepLightbox(1);
+        if (e.key === 'ArrowLeft') stepLightbox(-1);
+        return;
+      }
+      const tlBox = document.getElementById('tlPlayerBox');
+      if (tlBox && (document.activeElement === tlBox || tlBox.contains(document.activeElement))) {
+        if (e.key === ' ' || e.code === 'Space') { e.preventDefault(); toggleTlPlay(); }
+        if (e.key === 'ArrowRight') { e.preventDefault(); stepTlFrame(1); }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); stepTlFrame(-1); }
+      }
     });
 
     renderApp();
