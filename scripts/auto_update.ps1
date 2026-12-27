@@ -1,4 +1,4 @@
-# Auto-updater for Dragobrat Snow Tracker (runs via Windows Task Scheduler every 3h)
+# Auto-updater for Dragobrat Snow Tracker (runs via Windows Task Scheduler every 1h)
 # Pulls code updates from main, runs pipeline into docs/, and deploys via orphan gh-pages branch.
 # Telegram notifications disabled per owner request (--notify never).
 $ErrorActionPreference = "Continue"

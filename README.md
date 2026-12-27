@@ -24,7 +24,7 @@
 ## Архітектура деплою (`gh-pages` без роздуття `main`)
 - Гілка `main` містить **лише код, тести та незмінну статику (`static/`)**. Тека `docs/` ігнорується в `.gitignore` (`main` не отримує автокомітів і не росте).
 - Публікація сайту відбувається через `scripts/deploy_pages.ps1` із зовнішнього staging-каталогу `D:\dragobrat-snow-pages\` у **orphan-гілку `gh-pages`** (завжди рівно 1 свіжий коміт + gate-перевірки цілісності перед force-push).
-- Автооновлення кожні 3 год: Windows Task Scheduler `DragobratSnowUpdater` → `scripts/auto_update.ps1` (Telegram-сповіщення вимкнено).
+- Автооновлення щогодини (`PT1H`): Windows Task Scheduler `DragobratSnowUpdater` → `scripts/auto_update.ps1` (Telegram-сповіщення вимкнено).
 
 ## Бекап і відновлення `docs/` на новому ПК
 - Щоденний rolling-бекап `docs/data` (останні 7 днів) автоматично зберігається в `D:\dragobrat-snow-backups\data-YYYYMMDD.zip`.
