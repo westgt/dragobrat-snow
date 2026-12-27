@@ -87,13 +87,14 @@ def _human_age_ua(age_hours: float) -> str:
 
 
 def fetch_open_meteo(elevation_m: int) -> tuple[dict[str, Any], datetime | None]:
-    """Fetch hourly weather history + forecast from Open-Meteo for a given elevation."""
+    """Fetch hourly + daily weather history (14d) & forecast (10d) from Open-Meteo for a given elevation."""
     params = urllib.parse.urlencode(
         {
             "latitude": LATITUDE,
             "longitude": LONGITUDE,
             "elevation": elevation_m,
             "hourly": ",".join(HOURLY_FIELDS),
+            "daily": "sunrise,sunset",
             "past_days": PAST_DAYS,
             "forecast_days": FORECAST_DAYS,
             "timezone": TIMEZONE,

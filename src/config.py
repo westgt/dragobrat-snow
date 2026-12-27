@@ -12,8 +12,8 @@ TIMEZONE = "Europe/Kyiv"
 ELEVATION_BASE_M = 1350
 ELEVATION_TOP_M = 1700
 
-PAST_DAYS = 7
-FORECAST_DAYS = 5
+PAST_DAYS = 14
+FORECAST_DAYS = 10
 
 # Minimum overall score (0..10) required to mark a day as "Топ день / Варто їхати"
 BEST_DAY_MIN_SCORE = 6.0

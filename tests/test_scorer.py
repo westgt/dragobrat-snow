@@ -5,7 +5,14 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from src.scorer import _build_map_frames, _select_best_day, evaluate_moment
+from src.scorer import (
+    _build_gear_checklist,
+    _build_map_frames,
+    _build_snow_stratigraphy,
+    _find_trip_window,
+    _select_best_day,
+    evaluate_moment,
+)
 
 KYIV = ZoneInfo("Europe/Kyiv")
 
@@ -240,6 +247,79 @@ def test_build_map_frames_produces_time_machine_with_best_slopes():
         assert len(fr["zones"]) == 6
         assert len(fr["trails"]) >= 35
         assert 0 <= fr["wind_dir_deg"] <= 360
+
+
+def test_snow_stratigraphy_detects_buried_crust_under_fresh_snow():
+    # 15 days (360h); rain/thaw 4 days ago, then 18 cm cold snow in the last 2 days
+    now_idx = 348  # day 14 at 12:00
+    ov_base: dict[int, dict] = {}
+    ov_top: dict[int, dict] = {}
+    for i in range(now_idx - 96, now_idx - 84):
+        ov_base[i] = {"temp": 2.2, "rain_mm": 1.2}
+        ov_top[i] = {"temp": 0.4, "rain_mm": 0.4}
+    for i in range(now_idx - 24, now_idx):
+        ov_base[i] = {"temp": -4.0, "snow_cm": 0.7}
+        ov_top[i] = {"temp": -6.5, "snow_cm": 0.8}
+
+    base = _make_series(hours=360, temp=-3.5, depth_cm=60.0, overrides=ov_base)
+    top = _make_series(hours=360, temp=-6.0, depth_cm=80.0, overrides=ov_top)
+    current = evaluate_moment(base, top, now_idx)
+
+    pie = _build_snow_stratigraphy(base, top, now_idx, current)
+    assert pie["has_buried_crust"] is True
+    assert pie["layers"][0]["kind"] == "powder"
+    assert any(l["kind"] == "crust" and l["risk"] is True for l in pie["layers"])
+    assert "кірк" in pie["summary"].lower()
+
+
+def test_trip_window_finds_best_3day_powder_and_rejects_bad_10days():
+    idx = 180
+    # 10 low-snow days -> honestly rejected
+    bad_base = _make_series(temp=-3.0, depth_cm=10.0)
+    bad_top = _make_series(temp=-5.5, depth_cm=14.0)
+    bad_day = evaluate_moment(bad_base, bad_top, idx)
+    bad_days = [dict(bad_day, day_idx=i, is_uncertain=i >= 7) for i in range(10)]
+    res_bad = _find_trip_window(bad_days)
+    assert res_bad["has_window"] is False
+    assert res_bad["start_idx"] is None
+    assert "10 днів без вікна" in res_bad["headline"]
+
+    # 3 consecutive powder days in the middle (indices 3, 4, 5)
+    ov_top = {i: {"snow_cm": 1.1, "temp": -6.5} for i in range(idx - 20, idx)}
+    ov_base = {i: {"snow_cm": 0.9, "temp": -4.0} for i in range(idx - 20, idx)}
+    good_day = evaluate_moment(
+        _make_series(temp=-4.0, depth_cm=75.0, overrides=ov_base),
+        _make_series(temp=-6.5, depth_cm=95.0, overrides=ov_top),
+        idx,
+    )
+    mixed = list(bad_days)
+    for k in (3, 4, 5):
+        mixed[k] = dict(good_day, day_idx=k, is_uncertain=False)
+    res_good = _find_trip_window(mixed)
+    assert res_good["has_window"] is True
+    assert res_good["start_idx"] == 3
+    assert res_good["end_idx"] == 5
+    assert res_good["length_days"] == 3
+    assert res_good["avg_score"] >= 8.0
+
+
+def test_gear_checklist_adapts_to_cold_milk_ice_and_role():
+    idx = 180
+    ov_base = {i: {"temp": 2.5, "rain_mm": 1.5} for i in range(idx - 36, idx - 28)}
+    ov_top = {i: {"temp": 0.6, "rain_mm": 0.5} for i in range(idx - 36, idx - 28)}
+    base = _make_series(temp=-6.0, depth_cm=70.0, overrides=ov_base)
+    top = _make_series(
+        temp=-13.0, depth_cm=90.0, vis_m=280.0, rh=98.0, dew_spread=0.3, cloud_low=99.0, gust_kmh=54.0, wmo=45, overrides=ov_top
+    )
+    ev = evaluate_moment(base, top, idx)
+    gear = _build_gear_checklist(ev)
+    assert gear["layers"]["level"] == "bad"
+    assert "пуховик" in gear["layers"]["title"].lower()
+    assert gear["goggles"]["lens_hex"] == "#F2C94C"
+    assert gear["edges_wax"]["level"] == "bad"
+    assert gear["edges_wax"]["title_snowboard"] != gear["edges_wax"]["title_ski"]
+    assert gear["pack"]["level"] == "bad"
+
 
 
 

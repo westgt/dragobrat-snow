@@ -754,13 +754,217 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     .seg-b.active { background: var(--text); color: #0D0E0D; font-weight: 600; }
 
     /* ============================================================
-       SCREEN 3 — FORECAST (Apple Weather Calm)
+       SCREEN 3 — FORECAST BENTO (v6.0: Decision -> Details)
        ============================================================ */
     .panel {
       background: var(--surface);
       border: 1px solid var(--line);
       border-radius: 18px;
       padding: 16px;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .forecast-bento {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+      min-width: 0;
+    }
+    .forecast-bento > * { min-width: 0; max-width: 100%; }
+    .fb-trip { order: 1; }
+    .fb-gear { order: 2; display: flex; flex-direction: column; }
+    .fb-hourly { order: 3; display: flex; flex-direction: column; }
+    .fb-pie { order: 4; display: flex; flex-direction: column; }
+    .fb-chart { order: 5; }
+
+    .sec-head-compact {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      gap: 8px 10px; flex-wrap: wrap; margin-bottom: 12px;
+    }
+    .sec-h-sm {
+      font-family: var(--font-display); font-weight: 700; font-size: 20px;
+      letter-spacing: -0.02em; line-height: 1.15;
+    }
+
+    /* 10-Day Trip Window Strip (no scroll even on 390px!) */
+    .trip-banner {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 6px 10px; flex-wrap: wrap;
+      margin-bottom: 11px; font-size: 13px; color: var(--text-2);
+    }
+    .trip-banner-main { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; color: var(--text); }
+    .trip-banner-sub { font-size: 12px; color: #9CA09A; }
+    .trip-strip-wrap { position: relative; padding-top: 2px; min-width: 0; }
+    .trip-strip {
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 2px;
+      position: relative;
+      width: 100%;
+    }
+    .trip-col {
+      position: relative; min-width: 0;
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+      padding: 7px 1px 6px; border-radius: 9px;
+      border: none; background: transparent;
+      cursor: pointer; transition: background 0.14s ease, box-shadow 0.14s ease;
+      color: var(--text);
+    }
+    .trip-col.wknd { background: rgba(29, 32, 29, 0.85); }
+    .trip-col.uncertain { opacity: 0.55; }
+    .trip-col:hover { background: var(--surface-hi); }
+    .trip-col.selected {
+      background: #232723;
+      box-shadow: inset 0 0 0 1.5px rgba(237, 235, 229, 0.55);
+    }
+    .trip-col.in-win {
+      box-shadow: inset 0 1.5px 0 #EDEBE5, inset 0 -1.5px 0 #EDEBE5;
+      border-radius: 0;
+    }
+    .trip-col.win-start { box-shadow: inset 1.5px 1.5px 0 #EDEBE5, inset 0 -1.5px 0 #EDEBE5; border-top-left-radius: 10px; border-bottom-left-radius: 10px; }
+    .trip-col.win-end { box-shadow: inset -1.5px 1.5px 0 #EDEBE5, inset 0 -1.5px 0 #EDEBE5; border-top-right-radius: 10px; border-bottom-right-radius: 10px; }
+    .trip-wd { font-size: 10.5px; font-weight: 600; color: #B4B8B1; line-height: 1; }
+    .trip-dt { font-size: 10.5px; color: #9CA09A; line-height: 1; }
+    .trip-bar-track {
+      width: 9px; height: 40px; border-radius: 99px;
+      background: rgba(237,235,229,0.07);
+      display: flex; align-items: flex-end; overflow: hidden;
+    }
+    .trip-bar-fill { width: 100%; border-radius: 99px; transition: height 0.25s ease; }
+    .trip-sc { font-family: var(--font-display); font-size: 12px; font-weight: 700; line-height: 1; }
+    .trip-snow { font-size: 10px; color: var(--snow); line-height: 1; min-height: 11px; }
+    .trip-uncertain-note {
+      display: flex; justify-content: flex-end; align-items: center; gap: 6px;
+      margin-top: 7px; font-size: 11.5px; color: #9CA09A;
+    }
+
+    /* Selected Day Detail Strip below 10-day bar */
+    .day-expand {
+      margin-top: 10px;
+      background: var(--surface-hi); border: 1px solid var(--line);
+      border-radius: 14px; padding: 12px 13px;
+      display: flex; flex-direction: column; gap: 7px;
+    }
+    .day-expand-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+    .day-expand-h { font-family: var(--font-display); font-size: 15px; font-weight: 700; color: var(--text); }
+    .day-expand-sun { font-size: 12px; color: #9CA09A; display: inline-flex; align-items: center; gap: 5px; }
+    .day-expand-p { font-size: 12.5px; color: #C2C5BE; line-height: 1.42; }
+    .day-facts { display: flex; flex-wrap: wrap; gap: 5px 12px; font-size: 12px; color: #B4B8B1; }
+    .day-facts strong { color: var(--text); font-weight: 600; }
+
+    /* Gear Checklist 2x2 Grid */
+    .gear-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px;
+      width: 100%;
+    }
+    .gear-card {
+      position: relative; overflow: hidden; min-width: 0;
+      background: var(--surface-hi); border: 1px solid var(--line);
+      border-radius: 12px; padding: 11px 11px 11px 14px;
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .gear-card::before {
+      content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0;
+      background: var(--good);
+    }
+    .gear-card.lvl-neutral::before { background: rgba(237, 235, 229, 0.24); }
+    .gear-card.lvl-warn::before { background: var(--warn); }
+    .gear-card.lvl-bad::before { background: var(--bad); }
+    .gear-k {
+      display: flex; align-items: center; gap: 5px;
+      font-size: 10.5px; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase;
+      color: #9CA09A;
+    }
+    .gear-v {
+      font-family: var(--font-display); font-size: 15px; font-weight: 700; line-height: 1.2; color: var(--text);
+      display: flex; align-items: center; gap: 6px;
+      transition: opacity 0.15s ease;
+    }
+    .gear-v.fade { opacity: 0.3; }
+    .gear-why { font-size: 12px; color: #B0B4AD; line-height: 1.35; }
+    .lens-dot {
+      width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+      border: 1px solid rgba(255,255,255,0.35);
+      box-shadow: 0 0 8px rgba(255,255,255,0.18);
+    }
+    .wax-bar {
+      position: relative; height: 4px; border-radius: 99px; margin: 2px 0;
+      background: linear-gradient(90deg, #74A8D8 0%, #BDB7A9 55%, #E3B15A 100%);
+      opacity: 0.85;
+    }
+    .wax-pin {
+      position: absolute; top: 50%; transform: translate(-50%, -50%);
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #EDEBE5; border: 1.5px solid #0D0E0D;
+    }
+    .role-mini {
+      display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px;
+      background: var(--surface-hi); border: 1px solid var(--line);
+    }
+    .rm-b {
+      border: none; background: transparent; color: #B4B8B1;
+      font-size: 11.5px; font-weight: 500; padding: 4px 9px; border-radius: 999px; cursor: pointer;
+    }
+    .rm-b.active { background: var(--text); color: #0D0E0D; font-weight: 600; }
+
+    /* Snowpack Stratigraphy ("Пиріг снігу" — solid seamless geological cross-section) */
+    .pie-head {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+      margin-bottom: 12px;
+    }
+    .pie-total { text-align: right; flex-shrink: 0; }
+    .pie-total-v { font-family: var(--font-display); font-size: 24px; font-weight: 700; line-height: 1; color: var(--text); }
+    .pie-total-s { font-size: 11.5px; color: #9CA09A; margin-top: 2px; }
+    .pie-body { display: flex; flex-direction: column; gap: 0; }
+    .pie-row {
+      display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 12px; align-items: stretch;
+    }
+    .pie-col {
+      width: 68px; position: relative; min-height: 100%;
+      border-bottom: 1px solid #0D0E0D;
+      animation: pieRise 0.35s ease backwards;
+    }
+    .pie-row:first-child .pie-col { border-top-left-radius: 9px; border-top-right-radius: 9px; }
+    .pie-row:last-child .pie-col { border-bottom-left-radius: 9px; border-bottom-right-radius: 9px; border-bottom: none; }
+    @keyframes pieRise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    @media (prefers-reduced-motion: reduce) { .pie-col { animation: none; } }
+    .pie-kind-powder {
+      background-color: #EDEBE5;
+      background-image: radial-gradient(rgba(13,14,13,0.18) 0.9px, transparent 0.9px);
+      background-size: 6px 6px;
+    }
+    .pie-kind-packed {
+      background-color: #B4AEA0;
+      background-image: repeating-linear-gradient(0deg, rgba(13,14,13,0.08) 0 1px, transparent 1px 6px);
+    }
+    .pie-kind-crust {
+      background-color: #CFE1E6;
+      background-image: repeating-linear-gradient(-45deg, rgba(255,255,255,0.45) 0 3px, transparent 3px 8px);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.95), inset 3px 0 0 #D97059;
+    }
+    .pie-kind-base {
+      background-color: #5E6A6E;
+      background-image: repeating-linear-gradient(45deg, rgba(13,14,13,0.28) 0 4px, transparent 4px 8px);
+    }
+    .pie-row.is-risk .pie-col::after {
+      content: ""; position: absolute; left: 100%; width: 12px; top: 50%;
+      border-top: 1px dashed rgba(217,112,89,0.75);
+    }
+    .pie-info { display: flex; flex-direction: column; justify-content: center; gap: 1px; min-width: 0; padding: 3px 0; }
+    .pie-name {
+      font-family: var(--font-display); font-size: 13px; font-weight: 600; color: var(--text);
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap; line-height: 1.2;
+    }
+    .pie-risk-tag {
+      font-family: var(--font-body); font-size: 10px; font-weight: 600;
+      padding: 1px 6px; border-radius: 999px;
+      background: rgba(217, 112, 89, 0.16); color: #E28570;
+      border: 1px solid rgba(217, 112, 89, 0.35);
+    }
+    .pie-meta { font-size: 11.5px; color: #A6AAA3; line-height: 1.25; }
+    .pie-summary {
+      margin-top: auto; padding-top: 11px; border-top: 1px solid var(--line);
+      font-size: 12.5px; font-weight: 600; color: var(--text); line-height: 1.42; white-space: normal;
     }
 
     /* Hourly Strip */
@@ -768,59 +972,37 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px;
       scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
       scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+      min-width: 0; width: 100%;
     }
     .h-cell {
-      scroll-snap-align: start; min-width: 74px; flex-shrink: 0;
-      padding: 11px 8px; border-radius: 14px;
+      scroll-snap-align: start; min-width: 78px; flex-shrink: 0;
+      padding: 10px 7px; border-radius: 14px;
       background: transparent; border: 1px solid transparent;
-      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
     }
     .h-cell.now { background: var(--surface-hi); border-color: var(--line); }
-    .h-time { font-size: 12px; color: var(--text-2); font-weight: 500; }
-    .h-temp { font-family: var(--font-display); font-size: 18px; font-weight: 600; color: var(--text); }
-    .h-sub { font-size: 11px; color: var(--text-3); }
-    .vis-bar { width: 42px; height: 3px; border-radius: 99px; background: var(--line); overflow: hidden; }
+    .h-icon { color: var(--text-2); display: inline-flex; align-items: center; justify-content: center; }
+    .h-icon svg { width: 20px; height: 20px; display: block; }
+    .h-time { font-size: 11.5px; color: var(--text-2); font-weight: 500; }
+    .h-temp { font-family: var(--font-display); font-size: 17px; font-weight: 600; color: var(--text); }
+    .h-sub { font-size: 10.5px; color: var(--text-3); }
+    .vis-bar { width: 40px; height: 3px; border-radius: 99px; background: var(--line); overflow: hidden; }
     .vis-fill { height: 100%; border-radius: 99px; background: var(--text-2); }
     .vis-fill.milk { background: var(--fog); }
 
-    /* 5-Day Cards */
-    .best-line {
-      font-size: 14px; color: var(--text-2);
-      display: flex; align-items: center; gap: 8px;
-      margin-bottom: 14px;
-    }
-    .days-grid {
-      display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px;
-    }
-    .day-card {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 16px; padding: 14px;
-      display: flex; flex-direction: column; gap: 8px;
-      cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease;
-    }
-    .day-card:hover { border-color: rgba(237,235,229,0.25); }
-    .day-card.active { background: var(--surface-hi); border-color: rgba(237,235,229,0.38); }
-    .day-top { display: flex; justify-content: space-between; align-items: baseline; }
-    .day-name { font-size: 14px; font-weight: 600; }
-    .day-score { font-family: var(--font-display); font-size: 28px; font-weight: 700; line-height: 1; color: var(--text); }
-    .day-badge {
-      display: inline-flex; align-items: center; gap: 5px; width: fit-content;
-      font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
-      background: rgba(141, 203, 143, 0.14); color: var(--good);
-    }
-    .day-word { font-size: 13px; color: var(--text-2); }
-    .day-meta { font-size: 12px; color: var(--text-3); margin-top: auto; }
-
-    .day-expand {
-      margin-top: 12px;
+    /* Collapsed 24-day Chart Drawer */
+    .chart-toggle-btn {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
       background: var(--surface); border: 1px solid var(--line);
-      border-radius: 16px; padding: 16px;
-      display: flex; flex-direction: column; gap: 8px;
+      border-radius: 14px; padding: 12px 16px;
+      color: var(--text-2); font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: border-color 0.15s ease, color 0.15s ease;
     }
+    .chart-toggle-btn:hover { border-color: rgba(237,235,229,0.26); color: var(--text); }
+    .chart-drawer { display: none; margin-top: 10px; }
+    .chart-drawer.open { display: block; }
     .day-expand-h { font-family: var(--font-display); font-size: 18px; font-weight: 700; }
     .day-expand-p { font-size: 14px; color: var(--text-2); }
-    .day-facts { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--text-2); padding-top: 4px; }
 
     /* Chart */
     .chart-box { position: relative; height: 240px; width: 100%; margin-top: 12px; }
@@ -993,10 +1175,34 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       .sheet-more-btn { display: none !important; }
       .sheet-handle-wrap { display: none; }
       .container { padding: 52px 36px 32px; gap: 56px; }
+      .forecast-bento {
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: 20px;
+        align-items: stretch;
+      }
+      .fb-trip { grid-column: span 7; order: 1; display: flex; flex-direction: column; }
+      .fb-gear { grid-column: span 5; order: 2; }
+      .fb-gear .gear-grid { flex: 1; grid-auto-rows: 1fr; }
+      .fb-pie { grid-column: span 5; order: 3; }
+      .fb-hourly { grid-column: span 7; order: 4; }
+      .fb-hourly .hourly-row { flex: 1; align-items: stretch; }
+      .fb-hourly .h-cell {
+        flex: 1; min-width: 70px; justify-content: center; gap: 7px; padding: 14px 6px;
+        background: rgba(255,255,255,0.015); border-color: rgba(255,255,255,0.045);
+      }
+      .fb-hourly .h-cell.now { background: var(--surface-hi); border-color: rgba(237,235,229,0.22); }
+      .fb-chart { grid-column: span 12; order: 5; }
+      .trip-bar-track { width: 12px; height: 48px; }
+      .trip-col { padding: 10px 3px 8px; }
     }
 
     @media (max-width: 959px) {
       .media-grid { grid-template-columns: 1fr; gap: 28px; }
+      .hourly-row {
+        -webkit-mask-image: linear-gradient(to right, #000 86%, transparent 100%);
+        mask-image: linear-gradient(to right, #000 86%, transparent 100%);
+        padding-right: 20px;
+      }
       .days-grid {
         display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
         padding-bottom: 6px; -webkit-overflow-scrolling: touch;
@@ -1083,6 +1289,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       pause: '<svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" fill="currentColor" stroke="none"/></svg>',
       arrowUp: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="m12 5 6 7h-4v7h-4v-7H6l6-7z" fill="currentColor" stroke="none"/></svg>',
       spark: '<svg class="ic ic-sm" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+      jacket: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>',
+      goggles: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M2 10a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v2a5 5 0 0 1-5 5h-1.6a2 2 0 0 1-1.7-.94l-.8-1.26a1 1 0 0 0-1.8 0l-.8 1.26a2 2 0 0 1-1.7.94H7a5 5 0 0 1-5-5v-2z"/></svg>',
+      wax: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>',
+      pack: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M8 21v-5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v5"/></svg>',
+      sunUp: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 2v4"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="M16 18a4 4 0 0 0-8 0"/></svg>',
     };
 
     const STATE = {
@@ -1102,6 +1313,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       mapFullscreen: false,
       hourlyDay: 'today',
       selectedDayIdx: 0,
+      chartOpen: false,
       chartMode: 'score', // 'score' | 'weather' | 'fog'
       lightboxIdx: 0,
     };
@@ -1161,9 +1373,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function setRole(role) {
       STATE.role = role;
       localStorage.setItem('drago_role', role);
-      document.querySelectorAll('.role-btn').forEach(b => b.classList.toggle('active', b.dataset.role === role));
+      document.querySelectorAll('.role-btn, .rm-b').forEach(b => b.classList.toggle('active', b.dataset.role === role));
       updateHeroRoleText();
       renderDaysSection();
+      renderGearChecklist(true);
     }
 
     function updateHeroRoleText() {
@@ -2117,30 +2330,32 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       `;
     }
 
-    function setHourlyDay(which) {
-      STATE.hourlyDay = which;
-      document.querySelectorAll('[data-hday]').forEach(b => b.classList.toggle('active', b.dataset.hday === which));
-      renderHourlyStrip();
-    }
-
     function renderHourlyStrip() {
       const r = window.__REPORT__;
-      const items = STATE.hourlyDay === 'today' ? (r.hourly_today || []) : (r.hourly_tomorrow || []);
+      const days = r.forecast_days || [];
+      const sel = days[STATE.selectedDayIdx] || days[0];
+      const items = (sel && sel.hourly_strip && sel.hourly_strip.length)
+        ? sel.hourly_strip
+        : (STATE.selectedDayIdx === 0 ? (r.hourly_today || []) : (r.hourly_tomorrow || []));
+      const sub = document.getElementById('hourlySub');
+      if (sub && sel) {
+        sub.textContent = `на ${sel.weekday_ua}, ${sel.display_date} · 1700 м · видимість і сніг`;
+      }
       const el = document.getElementById('hourlyRow');
       if (!el) return;
       el.innerHTML = items.map(h => {
-        const isNow = STATE.hourlyDay === 'today' && !!h.is_now;
+        const isNow = STATE.selectedDayIdx === 0 && !!h.is_now;
         const visPct = Math.max(10, Math.min(100, Math.round((h.vis_top_km / 10) * 100)));
         return `
           <div class="h-cell ${isNow ? 'now' : ''}">
             <div class="h-time num">${isNow ? 'Зараз' : esc(h.hour)}</div>
-            <div style="color:var(--text-2);">${weatherSvgIcon(h)}</div>
+            <div class="h-icon">${weatherSvgIcon(h)}</div>
             <div class="h-temp num">${fmtTemp(h.temp_top)}</div>
             <div class="h-sub num">${h.snow_cm > 0 ? `+${h.snow_cm} см` : `${h.gust_top_kmh} км/г`}</div>
             <div class="vis-bar" title="Видимість ${h.vis_top_km} км">
               <div class="vis-fill ${h.fog_top_score >= 65 ? 'milk' : ''}" style="width:${visPct}%"></div>
             </div>
-            <div class="h-sub num">${h.fog_top_score >= 70 ? 'молоко' : `вид. ${h.vis_top_km} км`}</div>
+            <div class="h-sub num">${h.fog_top_score >= 70 ? 'молоко' : `${h.vis_top_km} км`}</div>
           </div>
         `;
       }).join('');
@@ -2149,54 +2364,200 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function selectDay(idx) {
       STATE.selectedDayIdx = idx;
       renderDaysSection();
+      renderGearChecklist(false);
+      renderHourlyStrip();
+    }
+
+    function scoreBarColor(sc) {
+      if (sc >= 6.0) return '#8DCB8F';
+      if (sc >= 4.2) return '#E3B15A';
+      return '#D97059';
     }
 
     function renderDaysSection() {
       const r = window.__REPORT__;
       const days = r.forecast_days || [];
       const sel = days[STATE.selectedDayIdx] || days[0];
-      const hasGood = r.best_day && r.best_day.has_good_day;
+      const tw = r.trip_window || { has_window: false, headline: r.best_day?.headline || '' };
 
-      const grid = document.getElementById('daysGrid');
-      if (grid) {
-        grid.innerHTML = days.map((d, i) => {
-          const isTop = hasGood && d.date === r.best_day.date;
+      const ban = document.getElementById('tripBanner');
+      if (ban) {
+        ban.innerHTML = `
+          <span class="trip-banner-main">
+            <span class="dot ${tw.has_window ? 'dot-good' : 'dot-mute'}"></span>
+            <span class="${tw.has_window ? 'st-good' : ''}">${esc(tw.headline)}</span>
+          </span>
+          ${tw.closest_note ? `<span class="trip-banner-sub num">${esc(tw.closest_note)}</span>` : ''}
+        `;
+      }
+
+      const strip = document.getElementById('tripStrip');
+      if (strip) {
+        strip.innerHTML = days.map((d, i) => {
           const isSel = i === STATE.selectedDayIdx;
           const sc = STATE.role === 'snowboard' ? d.scores.snowboard_piste : STATE.role === 'ski' ? d.scores.ski_piste : d.scores.overall;
-          const word = STATE.role === 'snowboard' ? d.plain.sb_word : STATE.role === 'ski' ? d.plain.ski_word : (sc >= 6.5 ? 'Добре' : sc >= 4.2 ? 'З нюансами' : 'Слабко');
+          const pct = Math.max(10, Math.min(100, Math.round((sc / 10) * 100)));
+          const inWin = tw.has_window && i >= tw.start_idx && i <= tw.end_idx;
+          const winStart = inWin && i === tw.start_idx;
+          const winEnd = inWin && i === tw.end_idx;
+          const dayNum = (d.display_date || '').split('.')[0];
+          const sn = d.metrics.day_snow_top_cm >= 1 ? `+${Math.round(d.metrics.day_snow_top_cm)}` : '';
+          const cls = [
+            'trip-col',
+            d.is_weekend ? 'wknd' : '',
+            d.is_uncertain ? 'uncertain' : '',
+            isSel ? 'selected' : '',
+            inWin ? 'in-win' : '',
+            winStart ? 'win-start' : '',
+            winEnd ? 'win-end' : '',
+          ].filter(Boolean).join(' ');
           return `
-            <div class="day-card ${isSel ? 'active' : ''}" onclick="selectDay(${i})">
-              <div class="day-top">
-                <span class="day-name">${esc(d.weekday_ua)}, ${esc(d.display_date)}</span>
-                <span class="dot ${statusDotClass(scoreStatus(sc))}"></span>
-              </div>
-              <div class="day-score num">${sc}<span style="font-size:14px;font-weight:500;color:var(--text-3);">/10</span></div>
-              ${isTop ? '<span class="day-badge">Топ дня</span>' : ''}
-              <div class="day-word">${esc(word)} · ${esc(d.snow_type.label)}</div>
-              <div class="day-meta num">${fmtRange(d.metrics.temp_day_top[0], d.metrics.temp_day_top[1])}${d.metrics.day_snow_top_cm > 0 ? ` · +${d.metrics.day_snow_top_cm} см` : ''}</div>
-            </div>
+            <button class="${cls}" onclick="selectDay(${i})" title="${esc(d.weekday_ua)}, ${esc(d.display_date)}: ${sc}/10">
+              <span class="trip-wd">${esc(d.weekday_ua)}</span>
+              <span class="trip-dt num">${esc(dayNum)}</span>
+              <span class="trip-bar-track">
+                <span class="trip-bar-fill" style="height:${pct}%;background:${scoreBarColor(sc)};"></span>
+              </span>
+              <span class="trip-sc num">${sc.toFixed(1)}</span>
+              <span class="trip-snow num">${sn}</span>
+            </button>
           `;
         }).join('');
       }
 
       const exp = document.getElementById('dayExpand');
       if (exp && sel) {
-        const nextSnowDay = days.find(x => x.metrics.day_snow_top_cm >= 3.0);
-        const snowOutlook = nextSnowDay
-          ? `Найближчий помітний сніг: ${nextSnowDay.weekday_ua}, ${nextSnowDay.display_date} (+${nextSnowDay.metrics.day_snow_top_cm} см).`
-          : 'За найближчі 5 днів помітних снігопадів модель поки не бачить.';
+        const m = sel.metrics;
+        const feels = m.feels_like_day_min !== undefined ? m.feels_like_day_min : m.temp_day_top[0];
+        const sunTxt = sel.sunrise && sel.sunset ? `${sel.sunrise} – ${sel.sunset}` : '';
         exp.innerHTML = `
-          <div class="day-expand-h">${esc(sel.weekday_ua)}, ${esc(sel.display_date)} · Деталі дня</div>
-          <div class="day-expand-p">${esc(sel.ice.reasons[0])}. ${esc(snowOutlook)}</div>
+          <div class="day-expand-top">
+            <div class="day-expand-h">${esc(sel.weekday_ua)}, ${esc(sel.display_date)} · ${esc(sel.snow_type.label)}${sel.is_uncertain ? ' · орієнтовно' : ''}</div>
+            ${sunTxt ? `<div class="day-expand-sun num">${ICONS.sunUp}<span>${esc(sunTxt)}</span></div>` : ''}
+          </div>
+          <div class="day-expand-p">${esc(sel.ice.reasons[0])}.</div>
           <div class="day-facts num">
-            <span><strong>Борд:</strong> ${sel.scores.snowboard_piste}/10 (${esc(sel.plain.sb_word)})</span>
-            <span><strong>Лижі:</strong> ${sel.scores.ski_piste}/10 (${esc(sel.plain.ski_word)})</span>
-            <span><strong>Лід:</strong> ${sel.ice.score}% (${esc(sel.ice.label)})</span>
-            <span><strong>Туман:</strong> ${esc(sel.fog.cloud_base_text)}</span>
-            <span><strong>Вітер:</strong> до ${sel.metrics.day_max_gust_top_kmh} км/г</span>
+            <span><strong>Борд:</strong> ${sel.scores.snowboard_piste}/10</span>
+            <span><strong>Лижі:</strong> ${sel.scores.ski_piste}/10</span>
+            <span><strong>1700 м:</strong> ${fmtRange(m.temp_day_top[0], m.temp_day_top[1])} (відч. ${fmtTemp(feels)})</span>
+            <span><strong>Сніг:</strong> ${m.day_snow_top_cm > 0 ? '+' + m.day_snow_top_cm + ' см' : '0 см'}</span>
+            <span><strong>Лід:</strong> ${sel.ice.score}%</span>
+            <span><strong>Вітер:</strong> до ${m.day_max_gust_top_kmh} км/г</span>
           </div>
         `;
       }
+    }
+
+    function renderGearChecklist(animateRole = false) {
+      const r = window.__REPORT__;
+      const days = r.forecast_days || [];
+      const sel = days[STATE.selectedDayIdx] || days[0];
+      const g = (sel && sel.gear) || r.current.gear;
+      const sub = document.getElementById('gearSub');
+      if (sub && sel) {
+        sub.textContent = `на ${sel.weekday_ua}, ${sel.display_date} · 1700 м`;
+      }
+      const grid = document.getElementById('gearGrid');
+      if (!grid || !g) return;
+
+      const ew = g.edges_wax;
+      const ewTitle = STATE.role === 'snowboard' ? ew.title_snowboard : STATE.role === 'ski' ? ew.title_ski : ew.title_both;
+      const ewWhy = STATE.role === 'snowboard' ? ew.why_snowboard : STATE.role === 'ski' ? ew.why_ski : ew.why_both;
+
+      if (animateRole) {
+        const edgeVal = document.getElementById('gearEdgeVal');
+        const edgeWhy = document.getElementById('gearEdgeWhy');
+        if (edgeVal && edgeWhy) {
+          edgeVal.classList.add('fade');
+          setTimeout(() => {
+            edgeVal.textContent = ewTitle;
+            edgeWhy.textContent = ewWhy;
+            edgeVal.classList.remove('fade');
+          }, 120);
+          return;
+        }
+      }
+
+      grid.innerHTML = `
+        <div class="gear-card lvl-${esc(g.layers.level)}">
+          <div class="gear-k">${ICONS.jacket}<span>Шар одягу</span></div>
+          <div class="gear-v">${esc(g.layers.title)}</div>
+          <div class="gear-why num">${esc(g.layers.why)}</div>
+        </div>
+        <div class="gear-card lvl-${esc(g.goggles.level)}">
+          <div class="gear-k">${ICONS.goggles}<span>Маска / лінза</span></div>
+          <div class="gear-v"><span class="lens-dot" style="background:${esc(g.goggles.lens_hex)};"></span><span>${esc(g.goggles.title)}</span></div>
+          <div class="gear-why">${esc(g.goggles.why)}</div>
+        </div>
+        <div class="gear-card lvl-${esc(ew.level)}">
+          <div class="gear-k">${ICONS.wax}<span>Канти й парафін</span></div>
+          <div class="gear-v" id="gearEdgeVal">${esc(ewTitle)}</div>
+          <div class="wax-bar" title="Температура снігу ~${ew.snow_temp}°C">
+            <span class="wax-pin" style="left:${ew.wax_pos}%;"></span>
+          </div>
+          <div class="gear-why num" id="gearEdgeWhy">${esc(ewWhy)}</div>
+        </div>
+        <div class="gear-card lvl-${esc(g.pack.level)}">
+          <div class="gear-k">${ICONS.pack}<span>Захист / рюкзак</span></div>
+          <div class="gear-v">${esc(g.pack.title)}</div>
+          <div class="gear-why num">${esc(g.pack.why)}</div>
+        </div>
+      `;
+    }
+
+    function renderSnowPie() {
+      const pie = window.__REPORT__.snow_pie;
+      const el = document.getElementById('snowPieBox');
+      if (!el || !pie) return;
+      const layers = pie.layers || [];
+      const sumCm = Math.max(1, layers.reduce((acc, l) => acc + (l.cm || 1), 0));
+      const totalPx = 210;
+      const srcLabel = pie.depth_source === 'model+cam' ? 'по камері + модель' : 'по моделі 1700 м';
+
+      el.innerHTML = `
+        <div class="pie-head">
+          <div>
+            <h2 class="sec-h-sm">Пиріг снігу · 14 днів</h2>
+            <div class="sec-sub">Верх = найновіше · низ = старий наст</div>
+          </div>
+          <div class="pie-total">
+            <div class="pie-total-v num">~${Math.round(pie.total_cm)} см</div>
+            <div class="pie-total-s">${esc(srcLabel)}</div>
+          </div>
+        </div>
+        <div class="pie-body">
+          ${layers.map((l, idx) => {
+            const minH = Math.max(26, Math.round((l.cm / sumCm) * totalPx));
+            const delay = (layers.length - 1 - idx) * 60;
+            const riskTag = l.risk
+              ? '<span class="pie-risk-tag">ризик зриву</span>'
+              : (l.kind === 'crust' ? '<span class="pie-risk-tag">слизький шар</span>' : '');
+            return `
+              <div class="pie-row ${l.risk ? 'is-risk' : ''}">
+                <div class="pie-col pie-kind-${esc(l.kind)}" style="min-height:${minH}px;animation-delay:${delay}ms;"></div>
+                <div class="pie-info">
+                  <div class="pie-name">
+                    ${l.risk ? '<span class="dot dot-warn"></span>' : ''}
+                    <span>${esc(l.name)}</span>
+                    ${riskTag}
+                  </div>
+                  <div class="pie-meta num">~${l.cm} см · ${esc(l.date_label)} · ${esc(l.event)}</div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        <div class="pie-summary">${esc(pie.summary)}</div>
+      `;
+    }
+
+    function toggleChartDrawer() {
+      STATE.chartOpen = !STATE.chartOpen;
+      const dr = document.getElementById('chartDrawer');
+      const lb = document.getElementById('chartToggleLbl');
+      if (dr) dr.classList.toggle('open', STATE.chartOpen);
+      if (lb) lb.textContent = STATE.chartOpen ? 'Сховати графік 24 дні' : 'Показати графік 24 дні (історія + прогноз)';
+      if (STATE.chartOpen) renderChart(STATE.chartMode);
     }
 
     function renderChart(mode) {
@@ -2215,6 +2576,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const tickCol = '#6C706A';
 
       if (mode === 'score') {
+        const maxSnow = Math.max(10, Math.ceil(Math.max(...days.map(d => d.metrics.day_snow_top_cm || 0), 1) / 5) * 5);
         currentChart = new Chart(ctx, {
           type: 'bar',
           data: {
@@ -2245,8 +2607,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             plugins: { legend: { labels: { color: '#A4A79F', boxWidth: 10, font: { size: 11 } } } },
             scales: {
               x: { ticks: { color: tickCol }, grid: { color: gridCol } },
-              yS: { position: 'left', min: 0, max: 10, ticks: { color: tickCol }, grid: { color: gridCol } },
-              yP: { position: 'right', min: 0, ticks: { color: tickCol, callback: v => v + ' см' }, grid: { drawOnChartArea: false } }
+              yS: { position: 'left', min: 0, max: 10, ticks: { stepSize: 2, color: tickCol }, grid: { color: gridCol } },
+              yP: { position: 'right', min: 0, max: maxSnow, ticks: { stepSize: maxSnow / 5, color: tickCol, callback: v => v + ' см' }, grid: { drawOnChartArea: false } }
             }
           }
         });
@@ -2607,47 +2969,77 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         <!-- SCREENS 3 & 4 -->
         <div class="container">
-          <!-- SCREEN 3: FORECAST -->
+          <!-- SCREEN 3: FORECAST BENTO (Decision -> Details: Trip Window, Gear, Snow Pie, Hourly, Chart) -->
           <section id="sec-forecast">
-            <div class="sec-head">
-              <div>
-                <h2 class="sec-h">Погодинно</h2>
-                <div class="sec-sub">Температура на 1700 м, сніг і смужка видимості (молоко)</div>
+            <div class="forecast-bento">
+              <!-- (1) 10-DAY TRIP WINDOW HUNTER -->
+              <div class="panel fb-trip">
+                <div class="sec-head-compact">
+                  <div>
+                    <h2 class="sec-h">Коли брати квитки</h2>
+                    <div class="sec-sub">10 днів вперед · клік по дню оновлює чеклист і погодинний прогноз</div>
+                  </div>
+                </div>
+                <div id="tripBanner" class="trip-banner"></div>
+                <div class="trip-strip-wrap">
+                  <div class="trip-strip" id="tripStrip"></div>
+                </div>
+                <div class="trip-uncertain-note">
+                  <span>Дні 8–10 приглушені — точність нижча</span>
+                </div>
+                <div class="day-expand" id="dayExpand"></div>
               </div>
-              <div class="seg">
-                <button class="seg-b active" data-hday="today" onclick="setHourlyDay('today')">Сьогодні</button>
-                <button class="seg-b" data-hday="tomorrow" onclick="setHourlyDay('tomorrow')">Завтра</button>
+
+              <!-- (2) SMART ALPINE GEAR CHECKLIST (2x2) -->
+              <div class="panel fb-gear">
+                <div class="sec-head-compact">
+                  <div>
+                    <h2 class="sec-h-sm">Що брати на гору</h2>
+                    <div class="sec-sub" id="gearSub">на сьогодні · 1700 м</div>
+                  </div>
+                  <div class="role-mini" role="tablist" aria-label="Снаряга під роль">
+                    <button class="rm-b ${STATE.role === 'both' ? 'active' : ''}" data-role="both" onclick="setRole('both')">Разом</button>
+                    <button class="rm-b ${STATE.role === 'snowboard' ? 'active' : ''}" data-role="snowboard" onclick="setRole('snowboard')">Борд</button>
+                    <button class="rm-b ${STATE.role === 'ski' ? 'active' : ''}" data-role="ski" onclick="setRole('ski')">Лижі</button>
+                  </div>
+                </div>
+                <div class="gear-grid" id="gearGrid"></div>
               </div>
-            </div>
-            <div class="panel">
-              <div class="hourly-row" id="hourlyRow"></div>
-            </div>
 
-            <div class="sec-head" style="margin-top:32px;">
-              <div>
-                <h2 class="sec-h">Прогноз на 5 днів</h2>
-                <div class="sec-sub">Позначка «Топ дня» з'являється лише від 6.0/10 і за достатньої бази снігу</div>
+              <!-- (3) HOURLY STRIP (synced with selected day) -->
+              <div class="panel fb-hourly">
+                <div class="sec-head-compact">
+                  <div>
+                    <h2 class="sec-h-sm">Погодинно</h2>
+                    <div class="sec-sub" id="hourlySub">Температура на 1700 м, сніг і видимість</div>
+                  </div>
+                </div>
+                <div class="hourly-row" id="hourlyRow"></div>
               </div>
-            </div>
 
-            <div class="best-line">
-              <span class="dot ${b.has_good_day ? 'dot-good' : 'dot-mute'}"></span>
-              <span class="${b.has_good_day ? 'st-good' : ''}">${esc(b.headline)}</span>
-            </div>
+              <!-- (4) 14-DAY SNOWPACK STRATIGRAPHY ("Пиріг снігу") -->
+              <div class="panel fb-pie" id="snowPieBox"></div>
 
-            <div class="days-grid" id="daysGrid"></div>
-            <div class="day-expand" id="dayExpand"></div>
-
-            <div class="panel" style="margin-top:16px;">
-              <div class="sec-head" style="margin-bottom:4px;">
-                <div style="font-weight:600;font-size:15px;">Динаміка</div>
-                <div class="seg">
-                  <button class="seg-b active" data-cmode="score" onclick="renderChart('score')">5 днів</button>
-                  <button class="seg-b" data-cmode="weather" onclick="renderChart('weather')">T° і сніг</button>
-                  <button class="seg-b" data-cmode="fog" onclick="renderChart('fog')">Туман і вітер</button>
+              <!-- (5) COLLAPSED 24-DAY CHART DRAWER -->
+              <div class="fb-chart">
+                <button class="chart-toggle-btn" onclick="toggleChartDrawer()">
+                  <span id="chartToggleLbl">Показати графік 24 дні (історія + прогноз)</span>
+                  ${ICONS.chevronDown}
+                </button>
+                <div class="chart-drawer" id="chartDrawer">
+                  <div class="panel">
+                    <div class="sec-head" style="margin-bottom:4px;">
+                      <div style="font-weight:600;font-size:15px;">Динаміка</div>
+                      <div class="seg">
+                        <button class="seg-b active" data-cmode="score" onclick="renderChart('score')">10 днів</button>
+                        <button class="seg-b" data-cmode="weather" onclick="renderChart('weather')">T° і сніг</button>
+                        <button class="seg-b" data-cmode="fog" onclick="renderChart('fog')">Туман і вітер</button>
+                      </div>
+                    </div>
+                    <div class="chart-box"><canvas id="forecastChart"></canvas></div>
+                  </div>
                 </div>
               </div>
-              <div class="chart-box"><canvas id="forecastChart"></canvas></div>
             </div>
           </section>
 
@@ -2695,9 +3087,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (STATE.role !== 'both') updateHeroRoleText();
       updateMapLegend();
       renderSlopeSheet(slopes.find(x => x.id === STATE.selectedSlope) || slopes[0]);
-      renderHourlyStrip();
       renderDaysSection();
-      renderChart(STATE.chartMode);
+      renderGearChecklist(false);
+      renderHourlyStrip();
+      renderSnowPie();
       initScrollSpy();
 
       // Initialize 3D MapLibre right after first paint & support direct hash navigation (#sec-map)

@@ -12,6 +12,7 @@ from .config import (
     BEST_DAY_MIN_SCORE,
     ELEVATION_BASE_M,
     ELEVATION_TOP_M,
+    FORECAST_DAYS,
     GOOD_DAY_MIN_DEPTH_CM,
     TIMEZONE,
 )
@@ -945,6 +946,7 @@ def evaluate_moment(
     day_min_temp_base = min(r["temp"] for r in day_base_rows)
     day_max_temp_top = max(r["temp"] for r in day_top_rows)
     day_min_temp_top = min(r["temp"] for r in day_top_rows)
+    feels_like_day_min = round(min(r.get("feels_like", r["temp"]) for r in day_top_rows), 1)
     day_rain_base = round(sum(r["rain_mm"] for r in day_base_rows), 1)
     day_snow_top = round(sum(r["snow_cm"] for r in day_top_rows), 1)
 
@@ -1425,6 +1427,7 @@ def evaluate_moment(
             "wind_dir_deg": int(wind_dir_deg),
             "wind_dir_ua": wind_dir_ua,
             "feels_like_top": round(cur_top.get("feels_like", cur_top["temp"]), 1),
+            "feels_like_day_min": feels_like_day_min,
             "gust_now_top_kmh": round(cur_top["gust_kmh"], 1),
             "day_max_wind_top_kmh": day_max_wind_top,
             "day_max_gust_top_kmh": day_max_gust_top,
@@ -1630,21 +1633,398 @@ def _build_map_frames(
     return frames[:8]
 
 
+def _build_gear_checklist(ev: dict[str, Any]) -> dict[str, Any]:
+    """Build deterministic 4-card alpine gear checklist for a single day (layers, goggles, edges/wax, pack)."""
+    m = ev["metrics"]
+    ice_sc = ev["ice"]["score"]
+    fog_sc = ev["fog"]["top_1700"]["score"]
+    gust = float(m["day_max_gust_top_kmh"])
+    feels = float(m.get("feels_like_day_min", m.get("feels_like_top", m["temp_now_top"])))
+    t_top_hi = float(m["temp_day_top"][1])
+    t_top_lo = float(m["temp_day_top"][0])
+    snow_code = ev["snow_type"]["code"]
+    rain_base = float(m.get("day_rain_base_mm", 0.0))
+
+    # 1. Layers (from apparent temperature & wind at 1700 m)
+    if feels <= -15.0:
+        lay_title = "3 шари + пуховик"
+        lay_level = "bad"
+    elif feels <= -9.0:
+        lay_title = "Термо + фліс + мембрана"
+        lay_level = "warn"
+    elif rain_base >= 1.0 or t_top_hi >= 0.5:
+        lay_title = "Легке термо + водостійка мембрана"
+        lay_level = "warn"
+    else:
+        lay_title = "2 шари + легка мембрана"
+        lay_level = "good"
+    lay_why = f"відчувається {feels:.0f}°C · пориви {gust:.0f} км/г"
+
+    # 2. Goggles / Lens (from top fog score)
+    if fog_sc >= 72:
+        gog_title = "Жовта / прозора S0–S1"
+        gog_hex = "#F2C94C"
+        gog_level = "warn"
+        gog_why = "молоко на верху — потрібен максимум контрасту"
+    elif fog_sc >= 45:
+        gog_title = "Рожева / жовта S1"
+        gog_hex = "#E892A2"
+        gog_level = "warn"
+        gog_why = "туман / плоске світло на відкритих схилах"
+    elif fog_sc >= 25:
+        gog_title = "Універсальна S1–S2"
+        gog_hex = "#D5A86E"
+        gog_level = "neutral"
+        gog_why = "мінлива хмарність, комфортна видимість"
+    else:
+        gog_title = "Дзеркальна S2–S3"
+        gog_hex = "#8FB5CC"
+        gog_level = "neutral"
+        gog_why = "ясно й відблиски на снігу"
+
+    # 3. Edges & Wax (role-aware text for snowboard vs ski + snow temp wax bar)
+    t_snow = round((t_top_lo + t_top_hi) / 2.0, 1)
+    if t_snow <= -8.0:
+        wax_label = "Холодний парафін (−8…−16°)"
+        wax_pos = 18
+    elif t_snow <= -2.0:
+        wax_label = "Універсальний (−2…−8°)"
+        wax_pos = 52
+    else:
+        wax_label = "Теплий / вологий (0…−2°)"
+        wax_pos = 84
+
+    if ice_sc >= 60:
+        ed_level = "bad"
+        ed_title_both = "Гострі канти обов'язкові"
+        ed_title_sb = "Підточи канти під лід"
+        ed_title_ski = "Гострі канти + контроль"
+        ed_why_both = f"лід {ice_sc}% · {wax_label}"
+        ed_why_sb = f"на дошці крутяки слизькі ({ice_sc}%) · {wax_label}"
+        ed_why_ski = f"лижі триматимуть на свіжих кантах · {wax_label}"
+    elif ice_sc >= 38:
+        ed_level = "warn"
+        ed_title_both = "Перевір канти перед виїздом"
+        ed_title_sb = "Живі канти + універс. парафін"
+        ed_title_ski = "Робочі канти для насту"
+        ed_why_both = f"жорсткий наст ({ice_sc}%) · {wax_label}"
+        ed_why_sb = f"підмерзлий наст на Стозі · {wax_label}"
+        ed_why_ski = f"впевнений тримак по трасах · {wax_label}"
+    elif snow_code == "powder":
+        ed_level = "good"
+        ed_title_both = "Парафін на ковзання"
+        ed_title_sb = "Зсунь кріпи трохи назад"
+        ed_title_ski = "Ширші лижі + свіжий парафін"
+        ed_why_both = f"свіжий м'який сніг · {wax_label}"
+        ed_why_sb = f"пухляк не буде топити ніс · {wax_label}"
+        ed_why_ski = f"краще спливання в м'якому · {wax_label}"
+    else:
+        ed_level = "good"
+        ed_title_both = "Стандартна підготовка"
+        ed_title_sb = "Звичайні канти й парафін"
+        ed_title_ski = "Звичайні канти й парафін"
+        ed_why_both = f"без критичного льоду · {wax_label}"
+        ed_why_sb = f"нормальний тримак на трасі · {wax_label}"
+        ed_why_ski = f"комфортне ковзання · {wax_label}"
+
+    # 4. Protection & Pack
+    if gust >= 45 or feels <= -13:
+        pk_title = "Балаклава + теплі рукавиці"
+        pk_level = "bad"
+        pk_why = f"на хребті обвітрить ({gust:.0f} км/г) · бери термос"
+    elif ice_sc >= 55 or snow_code == "low_snow":
+        pk_title = "Шолом + захист куприка/колін"
+        pk_level = "warn"
+        pk_why = "жорстка підкладка або тонкий сніг на перегинах"
+    elif snow_code == "powder" and m["depth_top_cm"] >= 50:
+        pk_title = "Рюкзак + запасні рукавиці"
+        pk_level = "good"
+        pk_why = "можна заїжджати в ліс, тримай зв'язок з другом"
+    else:
+        pk_title = "Баф + теплий чай / вода"
+        pk_level = "good"
+        pk_why = "спокійна погода без екстриму"
+
+    return {
+        "layers": {"title": lay_title, "why": lay_why, "level": lay_level},
+        "goggles": {"title": gog_title, "why": gog_why, "level": gog_level, "lens_hex": gog_hex},
+        "edges_wax": {
+            "title_both": ed_title_both,
+            "title_snowboard": ed_title_sb,
+            "title_ski": ed_title_ski,
+            "why_both": ed_why_both,
+            "why_snowboard": ed_why_sb,
+            "why_ski": ed_why_ski,
+            "level": ed_level,
+            "wax_label": wax_label,
+            "wax_pos": wax_pos,
+            "snow_temp": t_snow,
+        },
+        "pack": {"title": pk_title, "why": pk_why, "level": pk_level},
+    }
+
+
+def _build_snow_stratigraphy(
+    base_series: list[dict[str, Any]],
+    top_series: list[dict[str, Any]],
+    now_idx: int,
+    current: dict[str, Any],
+) -> dict[str, Any]:
+    """Reconstruct 14-day snowpack stratigraphy ('Пиріг снігу') from past weather events."""
+    cur_date = base_series[now_idx]["dt"].date()
+    start_date = cur_date - timedelta(days=13)
+    total_depth = round(float(current["metrics"]["depth_top_cm"]), 1)
+    depth_source = current["metrics"].get("depth_source", "model")
+
+    # Group past 14 days into daily weather buckets (oldest -> newest)
+    by_day: dict[Any, dict[str, Any]] = {}
+    for i in range(0, now_idx + 1):
+        b = base_series[i]
+        t = top_series[i]
+        d = b["dt"].date()
+        if d < start_date:
+            continue
+        rec = by_day.setdefault(
+            d,
+            {
+                "date": d,
+                "snow_top": 0.0,
+                "rain_base": 0.0,
+                "max_t_base": -99.0,
+                "max_t_top": -99.0,
+                "min_t_top": 99.0,
+                "max_gust": 0.0,
+            },
+        )
+        rec["snow_top"] += t["snow_cm"]
+        rec["rain_base"] += b["rain_mm"]
+        rec["max_t_base"] = max(rec["max_t_base"], b["temp"])
+        rec["max_t_top"] = max(rec["max_t_top"], t["temp"])
+        rec["min_t_top"] = min(rec["min_t_top"], t["temp"])
+        rec["max_gust"] = max(rec["max_gust"], t["gust_kmh"])
+
+    days_ordered = [by_day[d] for d in sorted(by_day.keys())]
+    raw_layers: list[dict[str, Any]] = []  # bottom (oldest) -> top (newest)
+
+    recent_snow_sum = sum(d["snow_top"] for d in days_ordered)
+    base_rem = max(0.0, total_depth - recent_snow_sum)
+    if base_rem >= 3.0 or not days_ordered:
+        raw_layers.append(
+            {
+                "kind": "base",
+                "name": "Підмерзла основа",
+                "cm": max(round(base_rem, 1), 4.0 if total_depth >= 4 else total_depth),
+                "date_label": f"до {start_date.strftime('%d.%m')}",
+                "event": "старий наст",
+                "risk": False,
+            }
+        )
+
+    for d in days_ordered:
+        age_days = (cur_date - d["date"]).days
+        d_lbl = d["date"].strftime("%d.%m")
+        had_rain = d["rain_base"] >= 0.8
+        had_thaw = d["max_t_base"] >= 1.2 or d["max_t_top"] >= 0.2
+        snow = round(d["snow_top"], 1)
+
+        # Rain or strong thaw followed by freeze creates a crust horizon
+        if had_rain or (had_thaw and d["min_t_top"] <= -1.0):
+            ev_txt = f"дощ {d['rain_base']:.1f} мм" if had_rain else f"відлига +{d['max_t_base']:.0f}°"
+            if raw_layers and raw_layers[-1]["kind"] == "crust":
+                raw_layers[-1]["date_label"] = d_lbl
+                raw_layers[-1]["event"] = ev_txt
+            else:
+                raw_layers.append(
+                    {
+                        "kind": "crust",
+                        "name": "Крижана кірка",
+                        "cm": 2.5 if had_rain else 2.0,
+                        "date_label": d_lbl,
+                        "event": ev_txt,
+                        "risk": False,
+                    }
+                )
+
+        if snow >= 1.5:
+            is_fresh_cold = age_days <= 3 and d["max_t_top"] <= -1.0 and d["max_gust"] < 50.0
+            kind = "powder" if is_fresh_cold else "packed"
+            name = "Свіжий пухляк" if kind == "powder" else ("Вітровий наст" if d["max_gust"] >= 45 else "Ущільнений сніг")
+            ev_txt = "холодний снігопад" if kind == "powder" else (f"вітер {d['max_gust']:.0f} км/г" if d["max_gust"] >= 45 else "осілий сніг")
+            if raw_layers and raw_layers[-1]["kind"] == kind:
+                raw_layers[-1]["cm"] = round(raw_layers[-1]["cm"] + snow, 1)
+                raw_layers[-1]["date_label"] = d_lbl
+            else:
+                raw_layers.append(
+                    {
+                        "kind": kind,
+                        "name": name,
+                        "cm": snow,
+                        "date_label": d_lbl,
+                        "event": ev_txt,
+                        "risk": False,
+                    }
+                )
+
+    if not raw_layers:
+        raw_layers.append(
+            {
+                "kind": "base",
+                "name": "Тонка база",
+                "cm": max(total_depth, 1.0),
+                "date_label": cur_date.strftime("%d.%m"),
+                "event": "без свіжих опадів",
+                "risk": False,
+            }
+        )
+
+    # Keep at most 5 clearest layers (collapse oldest non-crust layers into base)
+    while len(raw_layers) > 5:
+        merged = False
+        for idx_l in range(len(raw_layers) - 1):
+            if raw_layers[idx_l]["kind"] != "crust" and raw_layers[idx_l + 1]["kind"] != "crust":
+                raw_layers[idx_l]["cm"] = round(raw_layers[idx_l]["cm"] + raw_layers[idx_l + 1]["cm"], 1)
+                raw_layers.pop(idx_l + 1)
+                merged = True
+                break
+        if not merged:
+            raw_layers[0]["cm"] = round(raw_layers[0]["cm"] + raw_layers[1]["cm"], 1)
+            raw_layers.pop(1)
+
+    # Scale non-crust layers proportionally so total height matches realistic total_depth
+    crust_sum = sum(l["cm"] for l in raw_layers if l["kind"] == "crust")
+    other_sum = sum(l["cm"] for l in raw_layers if l["kind"] != "crust")
+    if total_depth > 0 and other_sum > 0:
+        target_other = max(1.0, total_depth - min(crust_sum, total_depth * 0.25))
+        scale = target_other / other_sum
+        for l in raw_layers:
+            if l["kind"] != "crust":
+                l["cm"] = max(1.0, round(l["cm"] * scale, 1))
+            else:
+                l["cm"] = round(min(l["cm"], max(1.5, total_depth * 0.12)), 1)
+
+    # Reverse to TOP (today, index 0) -> BOTTOM (-14 days) for geological cross-section rendering
+    layers_top_down = list(reversed(raw_layers))
+
+    # Flag buried crust risk: crust layer with fresh/wind snow sitting on top of it
+    buried_crust: dict[str, Any] | None = None
+    snow_above_crust = 0.0
+    for idx_l, l in enumerate(layers_top_down):
+        if l["kind"] == "crust":
+            if idx_l > 0 and snow_above_crust >= 1.0:
+                l["risk"] = True
+                buried_crust = l
+            break
+        snow_above_crust += l["cm"]
+
+    # Human 1-line summary
+    top_layer = layers_top_down[0]
+    if total_depth < 20.0:
+        summary = f"Загальний шар тонкий (~{total_depth:.0f} см) — під низом земля й каміння, чекаємо снігопаду."
+    elif buried_crust is not None:
+        summary = f"Свіжі ~{snow_above_crust:.0f} см лежать поверх кірки від {buried_crust['date_label']} ({buried_crust['event']}) — на крутяках тримай канти."
+    elif top_layer["kind"] == "crust":
+        summary = f"Зверху відкрита кірка від {top_layer['date_label']} ({top_layer['event']}) без свіжого снігу — буде жорстко й слизько."
+    elif top_layer["kind"] == "powder" and top_layer["cm"] >= 10.0:
+        summary = f"Зверху ~{top_layer['cm']:.0f} см м'якого свіжого снігу без кірки — приємне м'яке катання."
+    else:
+        summary = f"Однорідний щільний сніг (~{total_depth:.0f} см) без свіжої льодової кірки — стабільне робоче покриття."
+
+    return {
+        "total_cm": total_depth,
+        "depth_source": depth_source,
+        "has_buried_crust": buried_crust is not None,
+        "summary": summary,
+        "layers": layers_top_down,
+    }
+
+
+def _find_trip_window(forecast_days: list[dict[str, Any]]) -> dict[str, Any]:
+    """Scan 10-day forecast for the best consecutive 2-3 day ski trip window."""
+    if not forecast_days:
+        return {"has_window": False, "headline": "Немає даних прогнозу", "closest_note": ""}
+
+    best_candidate: dict[str, Any] | None = None
+    best_rank = -1.0
+
+    for win_len in (3, 2):
+        for i in range(0, len(forecast_days) - win_len + 1):
+            chunk = forecast_days[i : i + win_len]
+            avg_sc = round(sum(d["scores"]["overall"] for d in chunk) / win_len, 1)
+            min_sc = min(d["scores"]["overall"] for d in chunk)
+            min_depth = min(d["metrics"]["depth_top_cm"] for d in chunk)
+            has_low = any(d["snow_type"]["code"] == "low_snow" for d in chunk)
+            if avg_sc < BEST_DAY_MIN_SCORE or min_sc < 4.8 or min_depth < GOOD_DAY_MIN_DEPTH_CM or has_low:
+                continue
+            # Slightly prefer 3-day windows and near-term confident days (days 1..7)
+            uncertain_cnt = sum(1 for d in chunk if d.get("is_uncertain"))
+            rank = avg_sc + (0.25 if win_len == 3 else 0.0) - (0.35 * uncertain_cnt)
+            if rank > best_rank:
+                best_rank = rank
+                snow_sum = round(sum(d["metrics"]["day_snow_top_cm"] for d in chunk), 1)
+                lbl = f"{chunk[0]['weekday_ua']}–{chunk[-1]['weekday_ua']}"
+                dates_lbl = f"{chunk[0]['display_date']}–{chunk[-1]['display_date']}"
+                best_candidate = {
+                    "has_window": True,
+                    "start_idx": i,
+                    "end_idx": i + win_len - 1,
+                    "length_days": win_len,
+                    "label": lbl,
+                    "dates_label": dates_lbl,
+                    "avg_score": avg_sc,
+                    "total_snow_cm": snow_sum,
+                    "headline": f"Найкраще вікно · {lbl} ({dates_lbl}) · {avg_sc}/10",
+                    "closest_day_idx": i,
+                    "closest_note": f"+{snow_sum:.0f} см снігу за вікно" if snow_sum >= 2 else "стабільні катальні умови",
+                }
+
+    if best_candidate is not None:
+        return best_candidate
+
+    # Honest fallback: no 2-3 day window passes >= 6.0 & depth >= 30 cm
+    closest_idx = max(range(len(forecast_days)), key=lambda idx_d: forecast_days[idx_d]["scores"]["overall"])
+    cd = forecast_days[closest_idx]
+    return {
+        "has_window": False,
+        "start_idx": None,
+        "end_idx": None,
+        "length_days": 0,
+        "label": None,
+        "dates_label": None,
+        "avg_score": cd["scores"]["overall"],
+        "total_snow_cm": round(sum(d["metrics"]["day_snow_top_cm"] for d in forecast_days), 1),
+        "headline": f"{len(forecast_days)} днів без вікна ≥ {BEST_DAY_MIN_SCORE:.1f} — краще почекати",
+        "closest_day_idx": closest_idx,
+        "closest_note": f"найближче до порогу: {cd['weekday_ua']} {cd['display_date']}, {cd['scores']['overall']}/10",
+    }
+
+
 def score_all(collected: dict[str, Any]) -> dict[str, Any]:
-    """Run full Dragobrat assessment: current + hourly strips + 5-day planner + charts + alerts."""
+    """Run full Dragobrat assessment: current + hourly strips + 10-day trip planner + snow stratigraphy + gear."""
     now_kyiv = datetime.fromisoformat(collected["collected_at_kyiv"]).astimezone(KYIV_TZ)
     base_series = _parse_hourly_series(collected["weather"]["base_1350"])
     top_series = _parse_hourly_series(collected["weather"]["top_1700"])
     webcams = collected.get("webcams", [])
 
+    # Parse daily sunrise / sunset times by ISO date
+    sun_by_date: dict[str, dict[str, str]] = {}
+    daily_raw = collected["weather"]["base_1350"].get("daily") or {}
+    d_times = daily_raw.get("time") or []
+    d_sr = daily_raw.get("sunrise") or []
+    d_ss = daily_raw.get("sunset") or []
+    for k, d_iso in enumerate(d_times):
+        sr_s = str(d_sr[k])[-5:] if k < len(d_sr) and d_sr[k] else "08:05"
+        ss_s = str(d_ss[k])[-5:] if k < len(d_ss) and d_ss[k] else "16:40"
+        sun_by_date[d_iso] = {"sunrise": sr_s, "sunset": ss_s}
+
     now_idx = _find_index_at(base_series, now_kyiv)
     current = evaluate_moment(base_series, top_series, now_idx, webcams=webcams)
+    current["gear"] = _build_gear_checklist(current)
 
     today = now_kyiv.date()
     tomorrow = today + timedelta(days=1)
 
     forecast_days: list[dict[str, Any]] = []
-    for offset in range(5):
+    for offset in range(FORECAST_DAYS):
         d = today + timedelta(days=offset)
         if offset == 0:
             day_eval = dict(current)
@@ -1654,10 +2034,27 @@ def score_all(collected: dict[str, Any]) -> dict[str, Any]:
             d_idx = _find_index_at(base_series, target)
             day_eval = evaluate_moment(base_series, top_series, d_idx, webcams=None)
             day_eval["is_today"] = False
-        day_eval["hourly_strip"] = _build_hourly_strip(base_series, top_series, d)
+            day_eval["gear"] = _build_gear_checklist(day_eval)
+        day_eval["day_idx"] = offset
+        day_eval["is_weekend"] = d.weekday() >= 5
+        day_eval["is_uncertain"] = offset >= 7
+        sun = sun_by_date.get(day_eval["date"], {"sunrise": "08:05", "sunset": "16:40"})
+        day_eval["sunrise"] = sun["sunrise"]
+        day_eval["sunset"] = sun["sunset"]
+        day_eval["hourly_strip"] = (
+            _build_upcoming_hourly(base_series, top_series, now_idx, hours_count=12)
+            if offset == 0
+            else _build_hourly_strip(base_series, top_series, d)
+        )
+        # Drop heavy trails/slopes arrays from future days to keep latest.json lightweight & fast
+        if offset > 0:
+            day_eval.pop("trails", None)
+            day_eval.pop("slopes", None)
         forecast_days.append(day_eval)
 
     best_day = _select_best_day(forecast_days)
+    trip_window = _find_trip_window(forecast_days)
+    snow_pie = _build_snow_stratigraphy(base_series, top_series, now_idx, current)
 
     alerts: list[dict[str, Any]] = []
     upcoming_snow = sum(d["metrics"]["day_snow_top_cm"] for d in forecast_days[1:])
@@ -1730,15 +2127,25 @@ def score_all(collected: dict[str, Any]) -> dict[str, Any]:
             }
         )
 
+    # Map frames need slopes/trails on forecast_days[1..4], so build them cleanly from base/top series
     fresh_cams = [c for c in webcams if c.get("is_fresh")]
     stale_cams = [c for c in webcams if not c.get("is_fresh")]
-    map_frames = _build_map_frames(base_series, top_series, now_kyiv, current, forecast_days, webcams)
+    map_frame_days: list[dict[str, Any]] = [current]
+    for offset in range(1, 5):
+        d = today + timedelta(days=offset)
+        target = datetime(d.year, d.month, d.day, 11, 0, tzinfo=KYIV_TZ)
+        d_idx = _find_index_at(base_series, target)
+        map_frame_days.append(evaluate_moment(base_series, top_series, d_idx, webcams=None))
+    map_frames = _build_map_frames(base_series, top_series, now_kyiv, current, map_frame_days, webcams)
 
     return {
         "updated_at_kyiv": now_kyiv.strftime("%d.%m.%Y %H:%M"),
         "updated_iso_kyiv": now_kyiv.isoformat(),
         "current_hour_kyiv": now_kyiv.hour,
         "current": current,
+        "snow_pie": snow_pie,
+        "trip_window": trip_window,
+        "sun_today": sun_by_date.get(today.isoformat(), {"sunrise": "08:05", "sunset": "16:40"}),
         "map_frames": map_frames,
         "hourly_today": _build_upcoming_hourly(base_series, top_series, now_idx, hours_count=16),
         "hourly_tomorrow": _build_hourly_strip(base_series, top_series, tomorrow),
