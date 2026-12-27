@@ -66,8 +66,8 @@ PWA_MANIFEST = {
     "description": "Жива панорама, 3D-карта схилів, сніг, лід і туман на Драгобраті",
     "start_url": "./",
     "display": "standalone",
-    "background_color": "#0D0E0D",
-    "theme_color": "#0D0E0D",
+    "background_color": "#0B0F14",
+    "theme_color": "#0B0F14",
     "icons": [
         {
             "src": "icons/icon-192.png",
@@ -102,7 +102,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0D0E0D" />
+  <meta name="theme-color" content="#0B0F14" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Драгобрат" />
@@ -116,21 +116,24 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <script src="vendor/chart-4.4.7.umd.min.js"></script>
   <style>
     :root {
-      --bg: #0D0E0D;
-      --surface: #151715;
-      --surface-hi: #1D201D;
-      --line: #2A2E2A;
-      --line-soft: rgba(237, 235, 229, 0.10);
-      --glass: rgba(13, 14, 13, 0.58);
-      --glass-strong: rgba(21, 23, 21, 0.84);
-      --text: #EDEBE5;
-      --text-2: #A4A79F;
-      --text-3: #6C706A;
-      --good: #8DCB8F;
-      --warn: #E3B15A;
-      --bad: #E2624B;
-      --fog: #BDB7A9;
-      --snow: #CFE1E6;
+      /* v10.0 Deep Alpine Night Palette (#0B0F14) */
+      --bg: #0B0F14;
+      --surface: #121820;
+      --surface-hi: #1A222D;
+      --line: #26313E;
+      --line-soft: rgba(238, 244, 246, 0.11);
+      --glass: rgba(11, 15, 20, 0.64);
+      --glass-strong: rgba(18, 24, 32, 0.88);
+      --text: #EEF4F6;
+      --text-2: #9FB0BE;
+      --text-3: #667785;
+      --good: #6FD698;
+      --warn: #F0B85A;
+      --bad: #FF6A4D;
+      --fog: #B8C4CC;
+      --snow: #B8E6FF;
+      --freeze: #5EC8FF;
+      --forest-fill: #20372C;
       --mood-tint: transparent;
       --font-display: "Inter Tight", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
       --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -140,10 +143,32 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       --dock-gap: max(10px, var(--safe-bottom));
     }
 
-    body[data-mood="fog"]      { --mood-tint: rgba(189, 183, 169, 0.08); }
-    body[data-mood="ice"]      { --mood-tint: rgba(226, 98, 75, 0.07); }
-    body[data-mood="powder"]   { --mood-tint: rgba(207, 225, 230, 0.09); }
-    body[data-mood="bluebird"] { --mood-tint: rgba(141, 203, 143, 0.06); }
+    /* High-contrast daylight "На схилі" theme (readable in bright mountain sunlight & ski goggles) */
+    body[data-theme="slope"] {
+      --bg: #F2F4F5;
+      --surface: #FFFFFF;
+      --surface-hi: #E6ECF0;
+      --line: #D2DCE3;
+      --line-soft: rgba(11, 15, 20, 0.10);
+      --glass: rgba(242, 244, 245, 0.84);
+      --glass-strong: rgba(255, 255, 255, 0.94);
+      --text: #0B0F14;
+      --text-2: #43505C;
+      --text-3: #6C7A86;
+      --good: #1A7F44;
+      --warn: #B86B00;
+      --bad: #CE331B;
+      --fog: #5D6A75;
+      --snow: #156B94;
+      --freeze: #0077C2;
+      --forest-fill: #B8D4C2;
+    }
+
+    body[data-mood="fog"]      { --mood-tint: rgba(184, 196, 204, 0.10); }
+    body[data-mood="ice"]      { --mood-tint: rgba(255, 106, 77, 0.08); }
+    body[data-mood="powder"]   { --mood-tint: rgba(184, 230, 255, 0.11); }
+    body[data-mood="bluebird"] { --mood-tint: rgba(94, 200, 255, 0.08); }
+    body[data-theme="slope"]   { --mood-tint: rgba(94, 200, 255, 0.08); }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html {
@@ -320,20 +345,20 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     /* Hero Bottom Grid (Mobile stacked, Desktop 560px left + 400px right glass HUD) */
     .hero-bottom {
-      display: flex; flex-direction: column; gap: 16px;
-      padding-top: 24px;
+      display: flex; flex-direction: column; gap: 11px;
+      padding-top: 8px;
     }
-    .hero-main-col { display: flex; flex-direction: column; gap: 10px; max-width: 580px; }
+    .hero-main-col { display: flex; flex-direction: column; gap: 6px; max-width: 580px; }
     .hero-eyebrow {
       font-size: 12px; font-weight: 500; color: var(--text-2);
       display: flex; align-items: center; gap: 8px; letter-spacing: 0.02em; text-transform: uppercase;
     }
     .hero-verdict {
       font-family: var(--font-display);
-      font-weight: 700;
-      font-size: 38px;
-      line-height: 1.04;
-      letter-spacing: -0.03em;
+      font-weight: 600;
+      font-size: 22px;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
       color: var(--text);
       transition: opacity 0.2s ease;
     }
@@ -499,6 +524,287 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       display: none;
     }
     .ctrl-badge.on { display: block; }
+
+    /* v10.0 Living Alpine Cross-Section Hero + Kinetic Verdict + Atmosphere Canvas */
+    #heroAtmoCanvas {
+      position: absolute; inset: 0; z-index: 2; pointer-events: none;
+      width: 100%; height: 100%; opacity: 0.9;
+    }
+    .hero-kword {
+      font-family: var(--font-display);
+      font-size: clamp(38px, 11vw, 72px);
+      font-weight: 800; line-height: 0.94; letter-spacing: -0.04em;
+      text-transform: uppercase;
+      color: var(--text);
+      margin-bottom: 6px;
+      animation: kwordSettle 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes kwordSettle {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .hero-kword, .ridge-cloud-anim { animation: none !important; }
+    }
+    .ridge-card {
+      position: relative; z-index: 4; overflow: hidden;
+      width: 100%; max-width: 1200px; margin: 8px auto 4px;
+      border-radius: 18px;
+      background: rgba(11, 15, 20, 0.56);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(238, 244, 246, 0.14);
+      padding: 9px 12px 7px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
+    }
+    body[data-theme="slope"] .ridge-card {
+      background: rgba(255, 255, 255, 0.86);
+      border-color: rgba(11, 15, 20, 0.12);
+      box-shadow: 0 10px 28px rgba(11, 15, 20, 0.10);
+    }
+    .ridge-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      flex-wrap: nowrap; margin-bottom: 5px; font-size: 11.5px; min-height: 18px;
+    }
+    .ridge-readout {
+      flex: 1; min-width: 0;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      font-weight: 600; color: var(--text); line-height: 1.3;
+    }
+    .ridge-hint { font-size: 10px; color: var(--text-2); white-space: nowrap; flex-shrink: 0; }
+    @media (max-width: 520px) { .ridge-hint { display: none; } }
+    .ridge-stage {
+      position: relative; width: 100%; height: 132px;
+      touch-action: none; cursor: ns-resize; user-select: none;
+      border-radius: 10px; overflow: hidden;
+    }
+    @media (min-width: 960px) { .ridge-stage { height: 204px; } }
+    #ridgeSvg { width: 100%; height: 100%; display: block; overflow: hidden; }
+    .ridge-cloud-anim {
+      animation: cloudDrift 16s ease-in-out infinite alternate;
+      transform-box: fill-box;
+    }
+    .ridge-cloud-fill { fill: url(#ridgeCloudGrad); }
+    body[data-theme="slope"] .ridge-cloud-fill { fill: url(#ridgeCloudGradSlope); }
+    .ridge-wind-pill {
+      position: absolute; top: 6px; left: 6px; z-index: 2;
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 7px; border-radius: 999px;
+      font-size: 10px; font-weight: 600; line-height: 1.25;
+      background: rgba(11, 15, 20, 0.72); border: 1px solid rgba(238, 244, 246, 0.16);
+      color: var(--text-2); pointer-events: none;
+    }
+    body[data-theme="slope"] .ridge-wind-pill {
+      background: rgba(255, 255, 255, 0.88); border-color: rgba(11, 15, 20, 0.14); color: var(--text);
+    }
+    @keyframes cloudDrift {
+      from { transform: translateX(-8px); opacity: 0.86; }
+      to   { transform: translateX(8px); opacity: 0.98; }
+    }
+    .ridge-overlay {
+      position: absolute; inset: 0; pointer-events: none;
+    }
+    .ridge-lm {
+      position: absolute; transform: translate(-50%, -50%);
+      background: none; border: none; padding: 4px;
+      display: flex; flex-direction: column; align-items: center;
+      pointer-events: auto; cursor: pointer; z-index: 2;
+    }
+    .ridge-lm.non-click { pointer-events: none; cursor: default; }
+    .ridge-lm-dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      border: 1.5px solid var(--bg);
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.32), 0 2px 6px rgba(0,0,0,0.45);
+      transition: transform 0.14s ease;
+      flex-shrink: 0;
+    }
+    .ridge-lm:hover .ridge-lm-dot { transform: scale(1.35); }
+    .ridge-lm-lbl {
+      position: absolute; white-space: nowrap;
+      font-size: 10px; font-weight: 600; line-height: 1.15;
+      color: var(--text);
+      background: rgba(11, 15, 20, 0.66);
+      padding: 1px 4px; border-radius: 4px;
+      pointer-events: none;
+    }
+    .ridge-lm-lbl.above { bottom: 13px; }
+    .ridge-lm-lbl.below { top: 12px; color: var(--text-2); }
+    .ridge-lm-lbl.align-l { left: 0px; transform: none; }
+    .ridge-lm-lbl.align-r { right: 0px; transform: none; }
+    .ridge-lm-lbl.desk-only { display: none; }
+    @media (min-width: 760px) {
+      .ridge-lm-lbl.desk-only { display: block; }
+      .ridge-lm-lbl { font-size: 11px; }
+    }
+    .ridge-pill {
+      position: absolute; right: 6px; transform: translateY(-50%);
+      padding: 2px 7px; border-radius: 999px;
+      font-size: 10px; font-weight: 600; line-height: 1.25;
+      white-space: nowrap; pointer-events: none; z-index: 2;
+      background: rgba(11, 15, 20, 0.80);
+      border: 1px solid rgba(238, 244, 246, 0.20);
+      color: var(--text);
+    }
+    .ridge-pill.freeze {
+      left: 6px; right: auto;
+      border-color: rgba(94, 200, 255, 0.48);
+      color: var(--freeze);
+    }
+    .ridge-pill.cloud {
+      transform: translateY(-100%);
+      margin-top: -4px;
+      background: rgba(18, 24, 32, 0.86);
+      border-color: rgba(205, 218, 228, 0.48);
+      color: #EEF4F6;
+    }
+    .ridge-pill.tree {
+      left: 46%; right: auto; transform: translate(-50%, -50%);
+      background: rgba(32, 55, 44, 0.86);
+      border-color: rgba(111, 214, 152, 0.30);
+      color: var(--text-2);
+      font-size: 9.5px;
+    }
+    body[data-theme="slope"] .ridge-lm-lbl {
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--text);
+    }
+    body[data-theme="slope"] .ridge-pill {
+      background: rgba(255, 255, 255, 0.92);
+      border-color: rgba(11, 15, 20, 0.16);
+      color: var(--text);
+    }
+    body[data-theme="slope"] .ridge-pill.cloud {
+      background: rgba(255, 255, 255, 0.94);
+      border-color: rgba(93, 106, 117, 0.42);
+      color: #1F2A33;
+    }
+    body[data-theme="slope"] .ridge-pill.freeze { color: var(--freeze); border-color: rgba(0, 119, 194, 0.42); }
+    body[data-theme="slope"] .ridge-pill.tree { background: rgba(184, 212, 194, 0.90); color: #193827; }
+    .ridge-scrub-badge {
+      position: absolute; left: 6px; transform: translateY(-50%);
+      padding: 2px 8px; border-radius: 999px;
+      background: var(--text); color: var(--bg);
+      font-size: 10.5px; font-weight: 700; pointer-events: none;
+      opacity: 0; transition: opacity 0.15s ease;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.4);
+      z-index: 3;
+    }
+    .ridge-stage.scrubbing .ridge-scrub-badge { opacity: 1; }
+    .ridge-lm-btn { cursor: pointer; }
+    .ridge-lm-btn:hover circle { r: 6; }
+
+    /* Sun-glare "На схилі" overrides for dark-baked panels */
+    body[data-theme="slope"] .hero-bg { background: #E3ECF2; }
+    body[data-theme="slope"] .hero-bg img { filter: brightness(1.06) contrast(0.95) saturate(0.85) blur(1.5px); opacity: 0.34; }
+    body[data-theme="slope"] .hero-scrim {
+      background: linear-gradient(180deg, rgba(242,244,245,0.84) 0%, rgba(242,244,245,0.58) 45%, rgba(242,244,245,0.96) 100%);
+    }
+    body[data-theme="slope"] .hero-grain { opacity: 0.015; }
+    body[data-theme="slope"] .dock {
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 8px 26px rgba(11, 15, 20, 0.14);
+    }
+    body[data-theme="slope"] .sheet-island,
+    body[data-theme="slope"] .layers-pop,
+    body[data-theme="slope"] .toast,
+    body[data-theme="slope"] .time-bar,
+    body[data-theme="slope"] .sheet,
+    body[data-theme="slope"] .sheet.expanded {
+      background: rgba(255, 255, 255, 0.95);
+      color: var(--text);
+      box-shadow: 0 10px 30px rgba(11, 15, 20, 0.15);
+    }
+    body[data-theme="slope"] .glass-chip,
+    body[data-theme="slope"] .role-switch,
+    body[data-theme="slope"] .hud-cell,
+    body[data-theme="slope"] .dr-card,
+    body[data-theme="slope"] .map-ctrl-btn,
+    body[data-theme="slope"] .wind-pill,
+    body[data-theme="slope"] .df-chip,
+    body[data-theme="slope"] .best-find-btn {
+      background: rgba(255, 255, 255, 0.88);
+      border-color: rgba(11, 15, 20, 0.14);
+      color: var(--text);
+    }
+    body[data-theme="slope"] .best-find-btn { color: var(--good); border-color: rgba(26, 127, 68, 0.35); }
+    body[data-theme="slope"] .role-btn.active,
+    body[data-theme="slope"] .mm-btn.active,
+    body[data-theme="slope"] .tm-btn.active,
+    body[data-theme="slope"] .pie-tab.active,
+    body[data-theme="slope"] .sector-btn.active,
+    body[data-theme="slope"] .seg-b.active,
+    body[data-theme="slope"] .rm-b.active {
+      background: #0B0F14; color: #F2F4F5;
+    }
+    body[data-theme="slope"] .slope-marker {
+      background: rgba(255, 255, 255, 0.92); color: #0B0F14;
+      border-color: rgba(11, 15, 20, 0.18); text-shadow: none;
+    }
+    body[data-theme="slope"] .slope-marker.active {
+      background: #0B0F14; color: #F2F4F5; border-color: #0B0F14;
+    }
+    body[data-theme="slope"] .map-offline-pill,
+    body[data-theme="slope"] .map-legend-pill {
+      background: rgba(255, 255, 255, 0.92); color: var(--text-2);
+    }
+    body[data-theme="slope"] .trip-col.wknd { background: rgba(11, 15, 20, 0.04); }
+    body[data-theme="slope"] .trip-col.selected {
+      background: var(--surface-hi);
+      box-shadow: inset 0 0 0 1.5px rgba(11, 15, 20, 0.45);
+    }
+    body[data-theme="slope"] .trip-bar-track { background: rgba(11, 15, 20, 0.08); }
+    body[data-theme="slope"] .trip-wd,
+    body[data-theme="slope"] .trip-dt,
+    body[data-theme="slope"] .day-expand-p,
+    body[data-theme="slope"] .day-facts,
+    body[data-theme="slope"] .gear-why,
+    body[data-theme="slope"] .pie-meta { color: var(--text-2); }
+    body[data-theme="slope"] .gear-k,
+    body[data-theme="slope"] .trip-banner-sub,
+    body[data-theme="slope"] .news-meta { color: var(--text-3); }
+    body[data-theme="slope"] .sheet-handle { background: rgba(11, 15, 20, 0.24); }
+    body[data-theme="slope"] .sheet-cam-cap,
+    body[data-theme="slope"] .cam-age { background: rgba(11, 15, 20, 0.78); color: #EEF4F6; }
+    body[data-theme="slope"] .cam-name { color: #EEF4F6; }
+    body[data-theme="slope"] .cam-elev { color: #C2D0DA; }
+    body[data-theme="slope"] .trail-row:hover { background: #DCE4EA; }
+    body[data-theme="slope"] .offline-bar,
+    body[data-theme="slope"] .hero-night-pill {
+      background: rgba(255, 255, 255, 0.88);
+      border-color: rgba(11, 15, 20, 0.14);
+      color: var(--text);
+    }
+    body[data-theme="slope"] .hero-night-pill.is-daylight {
+      background: rgba(255, 245, 224, 0.94);
+      border-color: rgba(184, 107, 0, 0.35);
+      color: #8A4F00;
+    }
+    body[data-theme="slope"] .hero-live-toggle {
+      background: rgba(11, 15, 20, 0.08);
+      border-color: rgba(11, 15, 20, 0.18);
+      color: var(--text);
+    }
+    body[data-theme="slope"] .df-chip[data-df="advanced"] .df-dot {
+      background: #1A222D !important;
+    }
+
+    /* Apple Maps 3-stop Sheet: collapsed state (82% map visible!) + 3D Trail Flythrough button */
+    .sheet.collapsed .sheet-body { display: none; }
+    .sheet.collapsed { padding-bottom: 8px; }
+    .sheet-handle-wrap { touch-action: none; }
+    .fly-trail-btn {
+      margin-top: 8px; display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 13px; border-radius: 999px; cursor: pointer;
+      background: rgba(94, 200, 255, 0.14); border: 1px solid rgba(94, 200, 255, 0.36);
+      color: var(--text); font-size: 12px; font-weight: 600;
+      transition: 0.15s ease;
+    }
+    .fly-trail-btn.flying {
+      background: rgba(255, 106, 77, 0.18); border-color: rgba(255, 106, 77, 0.45);
+    }
+    .fly-trail-btn:hover { filter: brightness(1.1); }
+    .theme-btn {
+      width: 32px; height: 32px; padding: 0; justify-content: center;
+    }
 
     /* Mobile Single Bottom Island: FAB above + unified Sheet Island (cleared cleanly above .dock) */
     .map-dock-stack {
@@ -771,9 +1077,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       letter-spacing: -0.02em; line-height: 1.2;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .sheet.expanded .sheet-title { white-space: normal; }
+    .sheet.expanded .sheet-title,
+    .sheet.is-trail .sheet-title { white-space: normal; }
     .sheet-meta { font-size: 11.5px; color: var(--text-2); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .sheet.expanded .sheet-meta { white-space: normal; }
+    .sheet.expanded .sheet-meta,
+    .sheet.is-trail .sheet-meta { white-space: normal; }
+    .sheet.is-trail .sheet-head { flex-direction: column; align-items: flex-start; gap: 5px; }
     .sheet-status {
       display: inline-flex; align-items: center; gap: 5px;
       font-size: 12px; font-weight: 600; white-space: nowrap; flex-shrink: 0;
@@ -895,9 +1204,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       color: var(--text);
     }
     .trip-col.wknd { background: rgba(29, 32, 29, 0.85); }
-    .trip-col.uncertain { opacity: 0.42; }
-    .trip-col.uncertain .trip-bar-fill { filter: saturate(0.55); }
-    .trip-col.uncertain.selected { opacity: 0.88; }
+    .trip-col.uncertain { opacity: 0.68; }
+    body[data-theme="slope"] .trip-col.uncertain { opacity: 0.78; }
+    .trip-col.uncertain .trip-bar-fill { filter: saturate(0.75); }
+    .trip-col.uncertain.selected { opacity: 0.96; }
     .trip-col:hover { background: var(--surface-hi); }
     .trip-col.selected {
       background: #232723;
@@ -1440,8 +1750,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         display: grid; grid-template-columns: minmax(0, 580px) 410px;
         justify-content: space-between; align-items: end; gap: 32px;
       }
-      .hero-verdict { font-size: 60px; line-height: 1.02; }
-      .hero-reason { font-size: 16px; }
+      .hero-verdict { font-size: 28px; line-height: 1.12; }
+      .hero-reason { font-size: 15px; }
       .hud-v { font-size: 26px; }
       .desktop-riders {
         display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
@@ -1476,12 +1786,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       .tm-slots { -webkit-mask-image: none; mask-image: none; padding-right: 0; }
       .toast { top: auto; bottom: 24px; right: 24px; left: auto; transform: translateY(12px); }
       .toast.show { transform: translateY(0); }
-      .sheet, .sheet.expanded {
+      .sheet, .sheet.expanded, .sheet.collapsed {
         position: absolute; left: 18px; top: 18px; bottom: auto; right: auto; z-index: 15;
         width: 380px; max-height: calc(100% - 36px);
         background: rgba(19, 21, 19, 0.92); backdrop-filter: blur(24px);
         border: 1px solid var(--line); box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
         border-radius: 20px; padding: 16px;
+      }
+      .sheet.collapsed .sheet-body { display: flex; }
+      body[data-theme="slope"] .sheet,
+      body[data-theme="slope"] .sheet.expanded,
+      body[data-theme="slope"] .sheet.collapsed {
+        background: rgba(255, 255, 255, 0.95);
+        box-shadow: 0 12px 36px rgba(11, 15, 20, 0.16);
       }
       .sheet-cam { aspect-ratio: 16 / 8.2; }
       .sheet-title { font-size: 20px; white-space: normal; }
@@ -1541,6 +1858,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       .hero.has-night-row .alt-scale { top: 162px; }
       .hero.has-offline-bar .alt-scale { top: 166px; }
       .hero.has-night-row.has-offline-bar .alt-scale { top: 204px; }
+      .hero-kword { font-size: clamp(34px, 9.6vw, 42px); margin-bottom: 1px; }
+      .hero-reason { font-size: 13.5px; line-height: 1.35; }
+      .hud-cell { padding: 9px 11px; }
+      .hud-v { font-size: 18px; }
+      .hud-s { font-size: 11px; }
       .map-hud-tl { gap: 5px; max-width: calc(100% - 68px); }
       .desktop-diff-row { display: none; }
       .map-hud-tr { gap: 6px; }
@@ -1551,7 +1873,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     @media (max-width: 520px) {
       .loc-title { flex-direction: column; gap: 0; align-items: flex-start; line-height: 1.15; }
       .loc-sub { font-size: 11px; }
-      .hero-verdict { font-size: 34px; }
+      .hero-verdict { font-size: 20px; }
     }
   </style>
 </head>
@@ -1612,6 +1934,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       cloud: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>',
       rain: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/></svg>',
       chevronDown: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>',
+      chevronUp: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg>',
       expand: '<svg class="ic" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/></svg>',
       compass: '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
       layers: '<svg class="ic" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
@@ -1633,6 +1956,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     };
 
     const STATE = {
+      theme: localStorage.getItem('drago_theme') || 'night', // 'night' | 'slope'
       role: localStorage.getItem('drago_role') || 'both',
       selectedSlope: 'stih',
       selectedSector: null, // 'piste' | 'forest'
@@ -1644,7 +1968,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       frameIdx: 0,
       playingTime: false,
       windOn: true,
+      sheetMode: 'peek',    // 'collapsed' | 'peek' | 'expanded'
       sheetExpanded: false,
+      flyingTrailId: null,
       mapIs3D: true,
       mapLayer: 'sat', // 'sat' | 'topo'
       mapFullscreen: false,
@@ -1670,7 +1996,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     let currentChart = null;
     let timePlayTimer = null;
     let tlPlayTimer = null;
+    let flyTimer = null;
     let windAnimStarted = false;
+    let heroAtmoCleanup = null;
 
     function esc(s) {
       return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -1750,6 +2078,421 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         vEl.style.opacity = '1';
         rEl.style.opacity = '1';
       }, 110);
+    }
+
+    function applyTheme() {
+      const isSlope = STATE.theme === 'slope';
+      document.body.dataset.theme = isSlope ? 'slope' : 'night';
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', isSlope ? '#F2F4F5' : '#0B0F14');
+      const btn = document.getElementById('themeToggleBtn');
+      if (btn) {
+        btn.innerHTML = isSlope ? ICONS.moon : ICONS.sun;
+        const lbl = isSlope ? 'Нічна альпійська тема' : 'Режим «На схилі» (високий контраст на сонці)';
+        btn.setAttribute('title', lbl);
+        btn.setAttribute('aria-label', lbl);
+      }
+      // Update SVG ridge mountain fill gradient colors cleanly via data-theme CSS
+      if (STATE.chartOpen) renderChart(STATE.chartMode);
+    }
+
+    function toggleSlopeTheme() {
+      STATE.theme = STATE.theme === 'slope' ? 'night' : 'slope';
+      localStorage.setItem('drago_theme', STATE.theme);
+      applyTheme();
+      showToast(STATE.theme === 'slope' ? 'Режим «На схилі» · контраст для сонця' : 'Нічна альпійська тема');
+    }
+
+    function jumpToMapSlope(zoneId) {
+      if (!zoneId) return;
+      document.getElementById('sec-map')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setTimeout(() => { selectSlope(zoneId, true); }, 260);
+    }
+
+    function _ridgeDefaultReadout(cur) {
+      const m = cur.metrics;
+      const cloudM = cur.fog?.cloud_base_m;
+      const fogTop = cur.fog?.top_1700?.score || 0;
+      const freezeM = m.freezing_level_m;
+      const parts = [];
+      if (cloudM && fogTop >= 45) {
+        parts.push(`Хмара від ${cloudM} м`);
+      } else {
+        parts.push('Хребет відкритий');
+      }
+      if (freezeM >= 1220 && freezeM <= 1920) {
+        parts.push(`0°C на ${freezeM} м`);
+      } else if (freezeM < 1220) {
+        parts.push(`Мороз всюди (${fmtTemp1(m.temp_now_base)}…${fmtTemp1(m.temp_now_top)})`);
+      } else {
+        parts.push(`Плюс на всій горі (${fmtTemp1(m.temp_now_top)} верх)`);
+      }
+      return parts.join(' · ');
+    }
+
+    function buildRidgeCrossSectionHtml(cur) {
+      const rp = window.__GEO__?.ridge_profile;
+      if (!rp || !Array.isArray(rp.points) || rp.points.length < 4) {
+        return buildAltitudeScaleHtml(cur);
+      }
+      const minE = Number(rp.min_elev_m || 1220);
+      const maxE = Number(rp.max_elev_m || 1920);
+      const treeM = Number(rp.treeline_m || 1480);
+      const W = 600, H = 160, padT = 18, padB = 12;
+      const plotH = H - padT - padB;
+      const elevToY = (el) => {
+        const clamped = Math.max(minE, Math.min(maxE, el));
+        return +(padT + ((maxE - clamped) / (maxE - minE)) * plotH).toFixed(1);
+      };
+      const elevToPct = (el) => +((elevToY(el) / H) * 100).toFixed(2);
+
+      const pts = rp.points.map(p => [+(p.x * (W / 100)).toFixed(1), elevToY(p.e)]);
+      const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`).join(' ');
+      const areaPath = `${linePath} L ${W} ${H} L 0 ${H} Z`;
+
+      const yTree = elevToY(treeM);
+      const freezeM = cur.metrics?.freezing_level_m;
+      const hasFreezeInRange = freezeM >= minE + 20 && freezeM <= maxE - 20;
+      const yFreeze = hasFreezeInRange ? elevToY(freezeM) : null;
+
+      const cloudM = cur.fog?.cloud_base_m;
+      const fogTop = cur.fog?.top_1700?.score || 0;
+      const hasCloud = Boolean(cloudM && fogTop >= 42 && cloudM <= maxE);
+      const yCloud = hasCloud ? elevToY(Math.max(minE + 30, cloudM)) : null;
+
+      // Subtle spruce silhouettes along the forested slope below treeline (x_pct < 26%)
+      const spruceXs = [18, 36, 54, 74, 96, 118, 142];
+      const sprucesSvg = spruceXs.map(sx => {
+        // Interpolate terrain Y at sx
+        const pct = (sx / W) * 100;
+        let eAt = 1350;
+        for (let i = 1; i < rp.points.length; i++) {
+          if (rp.points[i].x >= pct) {
+            const p0 = rp.points[i - 1], p1 = rp.points[i];
+            const t = (pct - p0.x) / Math.max(0.001, p1.x - p0.x);
+            eAt = p0.e + t * (p1.e - p0.e);
+            break;
+          }
+        }
+        if (eAt > treeM + 20) return '';
+        const ty = elevToY(eAt);
+        return `<path d="M ${sx} ${ty - 9} L ${sx - 4} ${ty + 1} L ${sx + 4} ${ty + 1} Z" fill="var(--forest-fill)" stroke="rgba(111,214,152,0.28)" stroke-width="0.6"/>`;
+      }).join('');
+
+      const slopeMap = Object.fromEntries((cur.slopes || []).map(s => [s.id, s]));
+      const statusDotHex = (st) => st === 'good' ? 'var(--good)' : st === 'bad' ? 'var(--bad)' : st === 'milk' ? 'var(--fog)' : 'var(--warn)';
+
+      // Landmark positioning with guaranteed zero dot/ridge overlap
+      const mobileVisibleIds = new Set(['zhuravel', 'stih', 'zhandarm', 'blyznytsia']);
+      const belowIds = new Set(['zhuravel', 'chaika']);
+      const landmarksHtml = (rp.landmarks || []).map(lm => {
+        const sl = lm.zone_id ? slopeMap[lm.zone_id] : null;
+        const dotCol = sl ? statusDotHex(sl.status) : 'var(--text)';
+        const leftPct = Math.max(2, Math.min(98, lm.x_pct));
+        const topPct = elevToPct(lm.elev_m);
+        const alignCls = lm.x_pct <= 4 ? 'align-l' : lm.x_pct >= 96 ? 'align-r' : '';
+        const posCls = belowIds.has(lm.id) ? 'below' : 'above';
+        const visCls = mobileVisibleIds.has(lm.id) ? '' : 'desk-only';
+        const titleTxt = sl ? `${lm.label} (${lm.elev_m} м) · ${sl.status_label}` : `${lm.label} (${lm.elev_m} м)`;
+        if (lm.zone_id) {
+          return `
+            <button type="button" class="ridge-lm" style="left:${leftPct}%;top:${topPct}%;"
+                    onclick="event.stopPropagation();jumpToMapSlope('${esc(lm.zone_id)}')"
+                    title="${esc(titleTxt)}" aria-label="${esc(titleTxt)}">
+              <span class="ridge-lm-dot" style="background:${dotCol};"></span>
+              <span class="ridge-lm-lbl ${posCls} ${alignCls} ${visCls}">${esc(lm.label)}</span>
+            </button>
+          `;
+        }
+        return `
+          <div class="ridge-lm non-click" style="left:${leftPct}%;top:${topPct}%;">
+            <span class="ridge-lm-dot" style="background:${dotCol};width:7px;height:7px;"></span>
+            <span class="ridge-lm-lbl ${posCls} ${alignCls} ${visCls}">${esc(lm.label)}</span>
+          </div>
+        `;
+      }).join('');
+
+      // Deconflict altitude pills cleanly
+      const cPct = hasCloud ? Math.max(20, Math.min(82, elevToPct(cloudM))) : null;
+      let fPct = hasFreezeInRange ? Math.max(24, Math.min(84, elevToPct(freezeM))) : null;
+      const tPct = Math.max(18, Math.min(88, elevToPct(treeM)));
+      if (fPct !== null && Math.abs(fPct - tPct) < 16) {
+        fPct = fPct < tPct ? Math.max(22, tPct - 18) : Math.min(88, tPct + 18);
+      }
+
+      const windGust = Math.round(Number(cur.metrics?.day_max_gust_top_kmh || 0));
+      const windDirUa = cur.metrics?.wind_dir_ua || 'Зх';
+      const windDeg = Number(cur.metrics?.wind_dir_deg || 270);
+      const windRot = Math.round((windDeg + 180) % 360);
+      const freezeOffRangeChip = !hasFreezeInRange
+        ? `<span class="ridge-pill freeze num" style="top:6px;left:auto;right:auto;transform:none;position:static;">${freezeM < minE + 20 ? '❄ 0°C нижче бази' : '0°C вище 1900 м'}</span>`
+        : '';
+
+      return `
+        <div class="ridge-card" id="ridgeCard">
+          <div class="ridge-top">
+            <div class="ridge-readout num" id="ridgeReadout" data-default="${esc(_ridgeDefaultReadout(cur))}">${esc(_ridgeDefaultReadout(cur))}</div>
+            <div class="ridge-hint">↕ висота · клік → карта</div>
+          </div>
+          <div class="ridge-stage" id="ridgeStage" role="slider" aria-label="Висота на хребті Драгобрата" aria-valuemin="1280" aria-valuemax="1866" aria-valuenow="1550">
+            <svg id="ridgeSvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <clipPath id="ridgeAreaClip">
+                  <path d="${areaPath}" />
+                </clipPath>
+                <linearGradient id="ridgeMtnGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="var(--surface-hi)" stop-opacity="0.94" />
+                  <stop offset="100%" stop-color="var(--bg)" stop-opacity="0.98" />
+                </linearGradient>
+                <linearGradient id="ridgeCloudGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#D2DCE4" stop-opacity="0.60" />
+                  <stop offset="68%" stop-color="#C6D2DC" stop-opacity="0.46" />
+                  <stop offset="92%" stop-color="#B8C6D0" stop-opacity="0.22" />
+                  <stop offset="100%" stop-color="#B8C6D0" stop-opacity="0.02" />
+                </linearGradient>
+                <linearGradient id="ridgeCloudGradSlope" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#6E7F8E" stop-opacity="0.42" />
+                  <stop offset="68%" stop-color="#7B8D9C" stop-opacity="0.30" />
+                  <stop offset="92%" stop-color="#8B9CA9" stop-opacity="0.14" />
+                  <stop offset="100%" stop-color="#8B9CA9" stop-opacity="0.02" />
+                </linearGradient>
+              </defs>
+
+              <line x1="0" y1="${yTree}" x2="${W}" y2="${yTree}" stroke="var(--good)" stroke-opacity="0.24" stroke-width="1" stroke-dasharray="2,4" vector-effect="non-scaling-stroke" />
+
+              ${sprucesSvg}
+
+              <path d="${areaPath}" fill="url(#ridgeMtnGrad)" />
+              <rect x="0" y="${yTree}" width="${W}" height="${H - yTree}" fill="var(--forest-fill)" fill-opacity="0.58" clip-path="url(#ridgeAreaClip)" />
+              <path d="${linePath}" fill="none" stroke="var(--text)" stroke-opacity="0.78" stroke-width="1.9" vector-effect="non-scaling-stroke" />
+
+              ${hasCloud ? `
+                <g class="ridge-cloud-anim">
+                  <path class="ridge-cloud-fill" d="M -24 0 L ${W + 24} 0 L ${W + 24} ${yCloud} Q 520 ${yCloud + 6} 440 ${yCloud - 5} T 280 ${yCloud + 4} T 120 ${yCloud - 6} T -24 ${yCloud} Z" />
+                  <path d="M -24 ${yCloud - 16} Q 65 ${yCloud - 30} 150 ${yCloud - 14} T 320 ${yCloud - 22} T 490 ${yCloud - 12} T ${W + 24} ${yCloud - 18} L ${W + 24} ${yCloud} L -24 ${yCloud} Z"
+                        fill="var(--fog)" fill-opacity="0.16" />
+                </g>
+                <line x1="0" y1="${yCloud}" x2="${W}" y2="${yCloud}" stroke="var(--fog)" stroke-opacity="0.88" stroke-width="1.5" stroke-dasharray="5,4" vector-effect="non-scaling-stroke" />
+              ` : ''}
+
+              ${hasFreezeInRange ? `
+                <line x1="0" y1="${yFreeze}" x2="${W}" y2="${yFreeze}" stroke="var(--freeze)" stroke-opacity="0.86" stroke-width="1.4" stroke-dasharray="5,4" vector-effect="non-scaling-stroke" />
+              ` : ''}
+
+              <line id="ridgeScrubLine" x1="0" y1="-20" x2="${W}" y2="-20" stroke="var(--text)" stroke-opacity="0.90" stroke-width="1.5" stroke-dasharray="3,3" vector-effect="non-scaling-stroke" style="display:none;" />
+            </svg>
+
+            <div class="ridge-overlay">
+              <div style="position:absolute;top:6px;left:6px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;z-index:2;pointer-events:none;">
+                <span class="ridge-wind-pill num" style="position:static;">
+                  <span style="display:inline-flex;transform:rotate(${windRot}deg);">${ICONS.arrowUp}</span>
+                  <span>${esc(windDirUa)} · ${windGust} км/г</span>
+                </span>
+                ${freezeOffRangeChip}
+              </div>
+              ${hasCloud ? `<span class="ridge-pill cloud num" style="top:${cPct}%;">☁ Хмара ${cloudM} м</span>` : ''}
+              ${hasFreezeInRange ? `<span class="ridge-pill freeze num" style="top:${fPct}%;">0°C · ${freezeM} м</span>` : ''}
+              <span class="ridge-pill tree num" style="top:${tPct}%;">🌲 ліс ${treeM} м</span>
+              ${landmarksHtml}
+            </div>
+            <div class="ridge-scrub-badge num" id="ridgeScrubBadge">1550 м</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function initRidgeScrubber() {
+      const stage = document.getElementById('ridgeStage');
+      const readout = document.getElementById('ridgeReadout');
+      const scrubLine = document.getElementById('ridgeScrubLine');
+      const scrubBadge = document.getElementById('ridgeScrubBadge');
+      const rp = window.__GEO__?.ridge_profile;
+      if (!stage || !readout || !scrubLine || !scrubBadge || !rp) return;
+
+      const cur = window.__REPORT__.current;
+      const m = cur.metrics;
+      const minE = Number(rp.min_elev_m || 1220);
+      const maxE = Number(rp.max_elev_m || 1920);
+      const treeM = Number(rp.treeline_m || 1480);
+      const cloudM = cur.fog?.cloud_base_m;
+      const fogTop = cur.fog?.top_1700?.score || 0;
+      const tempBase = Number(m.temp_now_base ?? 0);
+      const tempTop = Number(m.temp_now_top ?? -2);
+      const gustTop = Number(m.day_max_gust_top_kmh ?? 25);
+      const gustBase = Math.max(5, gustTop * 0.56);
+      const landmarks = rp.landmarks || [];
+      let dragging = false;
+      let resetTimer = null;
+
+      function updateAtClientY(clientY) {
+        const rect = stage.getBoundingClientRect();
+        if (rect.height <= 0) return;
+        const fracY = Math.max(0.06, Math.min(0.92, (clientY - rect.top) / rect.height));
+        const H = 160, padT = 18, padB = 12, plotH = H - padT - padB;
+        const svgY = fracY * H;
+        const elev = Math.round(Math.max(1260, Math.min(1870, maxE - ((svgY - padT) / plotH) * (maxE - minE))));
+
+        const ratio = (elev - 1350) / 350;
+        const tempC = tempBase + ratio * (tempTop - tempBase);
+        const windKmh = Math.max(4, Math.round(gustBase + ratio * (gustTop - gustBase)));
+
+        let cond = 'Видно';
+        if (cloudM && fogTop >= 42 && elev >= cloudM) {
+          cond = 'У хмарі';
+        } else if (elev < treeM) {
+          cond = 'У лісі';
+        }
+
+        let nearest = landmarks[0];
+        let bestDist = Infinity;
+        for (const lm of landmarks) {
+          const d = Math.abs(lm.elev_m - elev);
+          if (d < bestDist) { bestDist = d; nearest = lm; }
+        }
+        const nearTxt = nearest ? ` · ${nearest.label}` : '';
+
+        scrubLine.style.display = '';
+        scrubLine.setAttribute('y1', svgY.toFixed(1));
+        scrubLine.setAttribute('y2', svgY.toFixed(1));
+        scrubBadge.style.top = `${(fracY * 100).toFixed(1)}%`;
+        scrubBadge.textContent = `${elev} м`;
+        stage.setAttribute('aria-valuenow', String(elev));
+        readout.textContent = `${elev} м · ${fmtTemp1(tempC)} · ${windKmh} км/г · ${cond}${nearTxt}`;
+      }
+
+      stage.addEventListener('pointerdown', (ev) => {
+        if (ev.target && ev.target.closest('.ridge-lm')) return;
+        dragging = true;
+        clearTimeout(resetTimer);
+        stage.classList.add('scrubbing');
+        try { stage.setPointerCapture(ev.pointerId); } catch (_) {}
+        updateAtClientY(ev.clientY);
+      });
+      stage.addEventListener('pointermove', (ev) => {
+        if (!dragging) return;
+        updateAtClientY(ev.clientY);
+      });
+      const finish = (ev) => {
+        if (!dragging) return;
+        dragging = false;
+        try { stage.releasePointerCapture(ev.pointerId); } catch (_) {}
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => {
+          stage.classList.remove('scrubbing');
+          scrubLine.style.display = 'none';
+          if (readout.dataset.default) readout.textContent = readout.dataset.default;
+        }, 3200);
+      };
+      stage.addEventListener('pointerup', finish);
+      stage.addEventListener('pointercancel', finish);
+    }
+
+    function initHeroAtmoCanvas() {
+      if (heroAtmoCleanup) { heroAtmoCleanup(); heroAtmoCleanup = null; }
+      const canvas = document.getElementById('heroAtmoCanvas');
+      const hero = document.getElementById('sec-hero');
+      if (!canvas || !hero) return;
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+      const cur = window.__REPORT__.current;
+      const m = cur.metrics || {};
+      const nowHr = (window.__REPORT__.hourly_today || []).find(h => h.is_now);
+      const isSnowing = (nowHr && Number(nowHr.snow_cm || 0) >= 0.1) || Number(m.snow_24h_top_cm || 0) >= 2.0;
+      const isFoggy = !isSnowing && Number(cur.fog?.top_1700?.score || 0) >= 55;
+      if (!isSnowing && !isFoggy) return;
+
+      const ctx = canvas.getContext('2d');
+      let w = 0, h = 0, rafId = null, running = true;
+      const resize = () => {
+        const rect = hero.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        w = Math.max(1, Math.round(rect.width));
+        h = Math.max(1, Math.round(rect.height));
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+      resize();
+      window.addEventListener('resize', resize);
+
+      const gust = Number(m.day_max_gust_top_kmh || 20);
+      const windDeg = Number(m.wind_dir_deg || 270);
+      const driftSign = Math.sin((windDeg + 180) * Math.PI / 180) >= 0 ? 1 : -1;
+      const windPush = driftSign * Math.min(2.4, Math.max(0.35, gust / 24));
+
+      const flakes = isSnowing ? Array.from({ length: Math.min(88, Math.max(30, Math.round(28 + (m.snow_24h_top_cm || 2) * 3))) }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: 1.0 + Math.random() * 2.1,
+        vy: 0.55 + Math.random() * 1.15,
+        phase: Math.random() * Math.PI * 2,
+        a: 0.22 + Math.random() * 0.44,
+      })) : [];
+
+      const mists = isFoggy ? Array.from({ length: 6 }, (_, i) => ({
+        x: (i / 6) * w,
+        y: h * (0.14 + Math.random() * 0.42),
+        rx: 160 + Math.random() * 170,
+        ry: 48 + Math.random() * 44,
+        vx: (0.16 + Math.random() * 0.24) * driftSign,
+        a: 0.055 + Math.random() * 0.045,
+      })) : [];
+
+      const tick = () => {
+        if (!running) { rafId = null; return; }
+        ctx.clearRect(0, 0, w, h);
+        const isSlope = STATE.theme === 'slope';
+        if (isSnowing) {
+          const rgb = isSlope ? '48, 92, 122' : '238, 244, 246';
+          for (const f of flakes) {
+            f.phase += 0.02;
+            f.x += windPush * (0.6 + f.r * 0.22) + Math.sin(f.phase) * 0.35;
+            f.y += f.vy;
+            if (f.y > h + 6) { f.y = -6; f.x = Math.random() * w; }
+            if (f.x > w + 6) f.x = -6;
+            if (f.x < -6) f.x = w + 6;
+            ctx.fillStyle = `rgba(${rgb}, ${f.a.toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (isFoggy) {
+          const rgb = isSlope ? '120, 140, 154' : '196, 208, 216';
+          for (const b of mists) {
+            b.x += b.vx;
+            if (b.x - b.rx > w) b.x = -b.rx;
+            if (b.x + b.rx < 0) b.x = w + b.rx;
+            const g = ctx.createRadialGradient(b.x, b.y, 4, b.x, b.y, b.rx);
+            g.addColorStop(0, `rgba(${rgb}, ${b.a.toFixed(3)})`);
+            g.addColorStop(1, `rgba(${rgb}, 0)`);
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.ellipse(b.x, b.y, b.rx, b.ry, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        rafId = requestAnimationFrame(tick);
+      };
+
+      const start = () => { if (!running) { running = true; if (!rafId) rafId = requestAnimationFrame(tick); } };
+      const pause = () => { running = false; if (rafId) { cancelAnimationFrame(rafId); rafId = null; } };
+
+      const obs = new IntersectionObserver(entries => {
+        if (entries[0]?.isIntersecting && !document.hidden) start();
+        else pause();
+      }, { threshold: 0.05 });
+      obs.observe(hero);
+
+      const onVis = () => { if (document.hidden) pause(); else start(); };
+      document.addEventListener('visibilitychange', onVis);
+
+      rafId = requestAnimationFrame(tick);
+      heroAtmoCleanup = () => {
+        pause();
+        obs.disconnect();
+        window.removeEventListener('resize', resize);
+        document.removeEventListener('visibilitychange', onVis);
+      };
     }
 
     function buildAltitudeScaleHtml(cur) {
@@ -2573,6 +3316,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     function selectSlope(id, fly = true, forcedSector = null) {
+      stopTrailFlythrough();
       STATE.selectedSlope = id;
       STATE.selectedTrailId = null;
       STATE.bestBanner = null;
@@ -2624,19 +3368,25 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     function selectTrail(tid, fly = true, expandMobile = false) {
+      stopTrailFlythrough();
       const trails = getLiveTrails();
       const t = trails.find(x => x.id === tid);
       if (!t) return;
       STATE.selectedTrailId = tid;
       STATE.selectedSlope = t.zone_id;
       STATE.selectedSector = t.sector || 'piste';
-      STATE.sheetExpanded = window.innerWidth >= 960 ? true : expandMobile;
+      STATE.sheetMode = window.innerWidth >= 960 ? 'expanded' : (expandMobile ? 'expanded' : 'peek');
+      STATE.sheetExpanded = STATE.sheetMode === 'expanded';
 
       Object.entries(mapMarkers).forEach(([k, obj]) => obj.el.classList.toggle('active', k === t.zone_id));
 
       updateMapHighlights();
       renderTrailSheet(t);
-      document.getElementById('slopeSheet')?.classList.toggle('expanded', STATE.sheetExpanded);
+      const sh = document.getElementById('slopeSheet');
+      if (sh) {
+        sh.classList.toggle('expanded', STATE.sheetMode === 'expanded');
+        sh.classList.toggle('collapsed', STATE.sheetMode === 'collapsed');
+      }
 
       if (fly && mapInstance) {
         mapInstance.flyTo({
@@ -2650,14 +3400,167 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       }
     }
 
-    function toggleSheet() {
-      STATE.sheetExpanded = !STATE.sheetExpanded;
+    function setSheetMode(mode) {
+      if (window.innerWidth >= 960) return;
+      const valid = ['collapsed', 'peek', 'expanded'];
+      STATE.sheetMode = valid.includes(mode) ? mode : 'peek';
+      STATE.sheetExpanded = STATE.sheetMode === 'expanded';
       const sh = document.getElementById('slopeSheet');
-      if (sh) sh.classList.toggle('expanded', STATE.sheetExpanded);
+      if (sh) {
+        sh.classList.toggle('collapsed', STATE.sheetMode === 'collapsed');
+        sh.classList.toggle('expanded', STATE.sheetMode === 'expanded');
+      }
       if (!STATE.selectedTrailId) {
         const s = getLiveSlopes().find(x => x.id === STATE.selectedSlope);
         if (s) renderSlopeSheet(s);
       }
+    }
+
+    function toggleSheet() {
+      if (STATE.sheetMode === 'collapsed') setSheetMode('peek');
+      else if (STATE.sheetMode === 'peek') setSheetMode('expanded');
+      else setSheetMode('peek');
+    }
+
+    function initSheetSwipe() {
+      const handle = document.getElementById('sheetHandleWrap');
+      if (!handle || handle.dataset.swipeReady) return;
+      handle.dataset.swipeReady = '1';
+      let startY = 0, active = false;
+      handle.addEventListener('pointerdown', (ev) => {
+        startY = ev.clientY;
+        active = true;
+        try { handle.setPointerCapture(ev.pointerId); } catch (_) {}
+      });
+      const done = (ev) => {
+        if (!active) return;
+        active = false;
+        try { handle.releasePointerCapture(ev.pointerId); } catch (_) {}
+        const dy = ev.clientY - startY;
+        if (Math.abs(dy) <= 10) {
+          toggleSheet();
+        } else if (dy < -24) {
+          setSheetMode(STATE.sheetMode === 'collapsed' ? 'peek' : 'expanded');
+        } else if (dy > 24) {
+          setSheetMode(STATE.sheetMode === 'expanded' ? 'peek' : 'collapsed');
+        }
+      };
+      handle.addEventListener('pointerup', done);
+      handle.addEventListener('pointercancel', done);
+    }
+
+    function _trailBearingDeg(a, b) {
+      const toRad = Math.PI / 180;
+      const lon1 = a[0] * toRad, lat1 = a[1] * toRad;
+      const lon2 = b[0] * toRad, lat2 = b[1] * toRad;
+      const y = Math.sin(lon2 - lon1) * Math.cos(lat2);
+      const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(lon2 - lon1);
+      return ((Math.atan2(y, x) * 180 / Math.PI) + 360) % 360;
+    }
+
+    function _getTrailCoords(tid) {
+      const feats = window.__GEO__?.pistes?.features || [];
+      const f = feats.find(ft => ft.properties?.trail_id === tid);
+      if (!f || !f.geometry) return [];
+      if (f.geometry.type === 'LineString') return f.geometry.coordinates || [];
+      if (f.geometry.type === 'MultiLineString') {
+        const parts = f.geometry.coordinates || [];
+        return parts.slice().sort((a, b) => b.length - a.length)[0] || [];
+      }
+      return [];
+    }
+
+    function stopTrailFlythrough() {
+      if (flyTimer) { clearTimeout(flyTimer); flyTimer = null; }
+      const wasFlying = STATE.flyingTrailId;
+      STATE.flyingTrailId = null;
+      const btn = document.getElementById('btnTrailFly');
+      if (btn) {
+        btn.classList.remove('flying');
+        btn.textContent = '▶ Пролетіти трасу в 3D';
+      }
+      return Boolean(wasFlying);
+    }
+
+    function toggleTrailFlythrough(tid) {
+      if (STATE.flyingTrailId === tid) {
+        stopTrailFlythrough();
+        return;
+      }
+      stopTrailFlythrough();
+      if (!mapInstance || !navigator.onLine) {
+        showToast('3D-проліт потребує інтернету для рельєфу');
+        return;
+      }
+      const rawCoords = _getTrailCoords(tid);
+      if (rawCoords.length < 2) {
+        showToast('Немає точок маршруту для прольоту');
+        return;
+      }
+      let coords = rawCoords.slice();
+      // Ensure downhill direction (top -> bottom) using terrain elevation or SW->NE Dragobrat slope gradient
+      try {
+        const e0 = mapInstance.queryTerrainElevation ? mapInstance.queryTerrainElevation(coords[0]) : null;
+        const e1 = mapInstance.queryTerrainElevation ? mapInstance.queryTerrainElevation(coords[coords.length - 1]) : null;
+        if (typeof e0 === 'number' && typeof e1 === 'number' && e0 < e1) {
+          coords.reverse();
+        } else if ((e0 === null || e1 === null) && coords[0][0] > coords[coords.length - 1][0]) {
+          // Higher ridge (Stih/Zhandarm) is further West (smaller lon) on Dragobrat
+          coords.reverse();
+        }
+      } catch (_) {}
+
+      // Resample to 10 smooth waypoints along the trail
+      const steps = 10;
+      const pts = [];
+      for (let i = 0; i < steps; i++) {
+        const fIdx = (i / (steps - 1)) * (coords.length - 1);
+        const i0 = Math.floor(fIdx);
+        const i1 = Math.min(coords.length - 1, i0 + 1);
+        const t = fIdx - i0;
+        pts.push([
+          coords[i0][0] + (coords[i1][0] - coords[i0][0]) * t,
+          coords[i0][1] + (coords[i1][1] - coords[i0][1]) * t,
+        ]);
+      }
+
+      if (!STATE.mapIs3D) toggleMap3D();
+      if (window.innerWidth < 960) setSheetMode('collapsed');
+      STATE.flyingTrailId = tid;
+      const btn = document.getElementById('btnTrailFly');
+      if (btn) {
+        btn.classList.add('flying');
+        btn.textContent = '■ Зупинити проліт';
+      }
+
+      const cancelOnTouch = () => stopTrailFlythrough();
+      mapInstance.once('dragstart', cancelOnTouch);
+      mapInstance.once('touchstart', cancelOnTouch);
+
+      let idx = 0;
+      const stepFly = () => {
+        if (STATE.flyingTrailId !== tid || !mapInstance) return;
+        if (idx >= pts.length) {
+          stopTrailFlythrough();
+          mapInstance.easeTo({ zoom: 14.3, pitch: 56, duration: 700 });
+          return;
+        }
+        const curPt = pts[idx];
+        const nextPt = pts[Math.min(pts.length - 1, idx + 1)];
+        const prevPt = pts[Math.max(0, idx - 1)];
+        const bearing = idx < pts.length - 1 ? _trailBearingDeg(curPt, nextPt) : _trailBearingDeg(prevPt, curPt);
+        mapInstance.easeTo({
+          center: curPt,
+          bearing,
+          pitch: 66,
+          zoom: 15.25,
+          duration: idx === 0 ? 750 : 620,
+          easing: t => t,
+        });
+        idx++;
+        flyTimer = setTimeout(stepFly, idx === 1 ? 760 : 610);
+      };
+      stepFly();
     }
 
     function toggleMap3D() {
@@ -2683,6 +3586,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     function resetMapNorth() {
+      stopTrailFlythrough();
       if (!mapInstance) return;
       mapInstance.flyTo({
         center: [24.2360, 48.2428],
@@ -2719,6 +3623,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function renderSlopeSheet(s) {
       const sh = document.getElementById('slopeSheet');
       if (!sh || !s) return;
+      sh.classList.remove('is-trail');
       const fr = getActiveFrame();
       const timeTag = fr && STATE.frameIdx > 0 ? ` · ${fr.label}` : '';
       const cams = window.__REPORT__.webcams || [];
@@ -2830,7 +3735,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <div class="sheet-body">
           ${sectorSwitchHtml}
           <div class="sheet-plain">${esc(dispSummary)}</div>
-          <button class="sheet-more-btn" onclick="toggleSheet()">Детальніше · ${zoneTrails.length} ${secNoun} і камера ⌃</button>
+          <button class="sheet-more-btn" onclick="toggleSheet()">Детальніше · ${zoneTrails.length} ${secNoun} і камера ${ICONS.chevronUp}</button>
           <div class="sheet-extra">
             <div class="sheet-metrics">
               <div class="sm-item">
@@ -2869,6 +3774,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function renderTrailSheet(t) {
       const sh = document.getElementById('slopeSheet');
       if (!sh || !t) return;
+      sh.classList.add('is-trail');
       const fr = getActiveFrame();
       const timeTag = fr && STATE.frameIdx > 0 ? ` · ${fr.label}` : '';
       const parent = getLiveSlopes().find(s => s.id === t.zone_id);
@@ -2879,6 +3785,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           ${ICONS.spark}
           <span>${esc(STATE.bestBanner.text)}</span>
         </div>
+      ` : '';
+      const canFly3D = navigator.onLine && Number(t.fog_score || 0) < 78 && _getTrailCoords(t.id).length >= 2;
+      const flyBtnHtml = canFly3D ? `
+        <button id="btnTrailFly" class="fly-trail-btn ${STATE.flyingTrailId === t.id ? 'flying' : ''}" onclick="toggleTrailFlythrough('${esc(t.id)}')">
+          ${STATE.flyingTrailId === t.id ? '■ Зупинити проліт' : '▶ Пролетіти трасу в 3D'}
+        </button>
       ` : '';
       sh.innerHTML = `
         ${bannerHtml}
@@ -2895,7 +3807,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         </div>
         <div class="sheet-body">
           <div class="sheet-plain">${esc(t.summary)}</div>
-          <button class="sheet-more-btn" onclick="toggleSheet()">Оцінки, вітер і камера ⌃</button>
+          ${flyBtnHtml}
+          <button class="sheet-more-btn" onclick="toggleSheet()">Оцінки, вітер і камера ${ICONS.chevronUp}</button>
           <div class="sheet-extra">
             <div class="sheet-metrics">
               <div class="sm-item">
@@ -3000,6 +3913,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       const strip = document.getElementById('tripStrip');
       if (strip) {
+        let bestCandIdx = -1;
+        let bestCandSc = -1;
+        days.forEach((d, idx) => {
+          const s = STATE.role === 'snowboard' ? d.scores.snowboard_piste : STATE.role === 'ski' ? d.scores.ski_piste : d.scores.overall;
+          if (s > bestCandSc) { bestCandSc = s; bestCandIdx = idx; }
+        });
         strip.innerHTML = days.map((d, i) => {
           const isSel = i === STATE.selectedDayIdx;
           const sc = STATE.role === 'snowboard' ? d.scores.snowboard_piste : STATE.role === 'ski' ? d.scores.ski_piste : d.scores.overall;
@@ -3009,10 +3928,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           const winEnd = inWin && i === tw.end_idx;
           const dayNum = (d.display_date || '').split('.')[0];
           const sn = d.metrics.day_snow_top_cm >= 1 ? `+${Math.round(d.metrics.day_snow_top_cm)}см` : '';
+          const dimUncertain = d.is_uncertain && !inWin && i !== bestCandIdx;
           const cls = [
             'trip-col',
             d.is_weekend ? 'wknd' : '',
-            d.is_uncertain ? 'uncertain' : '',
+            dimUncertain ? 'uncertain' : '',
             isSel ? 'selected' : '',
             inWin ? 'in-win' : '',
             winStart ? 'win-start' : '',
@@ -3356,8 +4276,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const days = r.forecast_days || [];
       const tl = r.timeline || [];
 
-      const gridCol = 'rgba(237,235,229,0.06)';
-      const tickCol = '#6C706A';
+      const isSlope = STATE.theme === 'slope';
+      const gridCol = isSlope ? 'rgba(11,15,20,0.08)' : 'rgba(238,244,246,0.06)';
+      const tickCol = isSlope ? '#43505C' : '#667785';
+      const legCol = isSlope ? '#0B0F14' : '#9FB0BE';
+      const mainLineCol = isSlope ? '#0B0F14' : '#EEF4F6';
 
       if (mode === 'score') {
         const maxSnow = Math.max(10, Math.ceil(Math.max(...days.map(d => d.metrics.day_snow_top_cm || 0), 1) / 5) * 5);
@@ -3369,7 +4292,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
               {
                 type: 'line', label: 'Оцінка катання (/10)',
                 data: days.map(d => d.scores.overall),
-                borderColor: '#EDEBE5', backgroundColor: '#EDEBE5',
+                borderColor: mainLineCol, backgroundColor: mainLineCol,
                 tension: 0.3, borderWidth: 2.2, pointRadius: 4, yAxisID: 'yS'
               },
               {
@@ -3381,14 +4304,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
               {
                 type: 'bar', label: 'Снігопад (см)',
                 data: days.map(d => d.metrics.day_snow_top_cm),
-                backgroundColor: 'rgba(207, 225, 230, 0.35)', borderRadius: 4, barPercentage: 0.38, yAxisID: 'yP'
+                backgroundColor: isSlope ? 'rgba(21, 107, 148, 0.28)' : 'rgba(184, 230, 255, 0.35)', borderRadius: 4, barPercentage: 0.38, yAxisID: 'yP'
               }
             ]
           },
           options: {
             responsive: true, maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
-            plugins: { legend: { labels: { color: '#A4A79F', boxWidth: 10, font: { size: 11 } } } },
+            plugins: { legend: { labels: { color: legCol, boxWidth: 10, font: { size: 11 } } } },
             scales: {
               x: { ticks: { color: tickCol }, grid: { color: gridCol } },
               yS: { position: 'left', min: 0, max: 10, ticks: { stepSize: 2, color: tickCol }, grid: { color: gridCol } },
@@ -3402,17 +4325,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           data: {
             labels: tl.map(x => x.label),
             datasets: [
-              { type: 'line', label: '1700 м (°C)', data: tl.map(x => x.temp_top), borderColor: '#EDEBE5', tension: 0.35, pointRadius: 0, borderWidth: 2, yAxisID: 'yT' },
-              { type: 'line', label: '1350 м (°C)', data: tl.map(x => x.temp_base), borderColor: '#A4A79F', tension: 0.35, pointRadius: 0, borderWidth: 1.6, yAxisID: 'yT' },
-              { type: 'line', label: '0°C', data: tl.map(() => 0), borderColor: 'rgba(226,98,75,0.6)', borderDash: [4, 4], pointRadius: 0, borderWidth: 1.2, yAxisID: 'yT' },
-              { type: 'bar', label: 'Сніг 3г (см)', data: tl.map(x => x.snow_top_3h), backgroundColor: 'rgba(207,225,230,0.42)', yAxisID: 'yP' },
+              { type: 'line', label: '1700 м (°C)', data: tl.map(x => x.temp_top), borderColor: mainLineCol, tension: 0.35, pointRadius: 0, borderWidth: 2, yAxisID: 'yT' },
+              { type: 'line', label: '1350 м (°C)', data: tl.map(x => x.temp_base), borderColor: '#667785', tension: 0.35, pointRadius: 0, borderWidth: 1.6, yAxisID: 'yT' },
+              { type: 'line', label: '0°C', data: tl.map(() => 0), borderColor: 'rgba(94,200,255,0.75)', borderDash: [4, 4], pointRadius: 0, borderWidth: 1.2, yAxisID: 'yT' },
+              { type: 'bar', label: 'Сніг 3г (см)', data: tl.map(x => x.snow_top_3h), backgroundColor: isSlope ? 'rgba(21,107,148,0.34)' : 'rgba(184,230,255,0.42)', yAxisID: 'yP' },
               { type: 'bar', label: 'Дощ 3г (мм)', data: tl.map(x => x.rain_base_3h), backgroundColor: 'rgba(226,98,75,0.65)', yAxisID: 'yP' }
             ]
           },
           options: {
             responsive: true, maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
-            plugins: { legend: { labels: { color: '#A4A79F', boxWidth: 10, font: { size: 11 } } } },
+            plugins: { legend: { labels: { color: legCol, boxWidth: 10, font: { size: 11 } } } },
             scales: {
               x: { ticks: { color: tickCol, maxTicksLimit: 7, font: { size: 10 } }, grid: { color: gridCol } },
               yT: { position: 'left', ticks: { color: tickCol, callback: v => v + '°' }, grid: { color: gridCol } },
@@ -3426,7 +4349,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           data: {
             labels: tl.map(x => x.label),
             datasets: [
-              { label: 'Видимість 1700м (км)', data: tl.map(x => x.vis_top_km), borderColor: '#BDB7A9', backgroundColor: 'rgba(189,183,169,0.1)', fill: true, tension: 0.35, pointRadius: 0, borderWidth: 2, yAxisID: 'yV' },
+              { label: 'Видимість 1700м (км)', data: tl.map(x => x.vis_top_km), borderColor: '#8CA0AE', backgroundColor: 'rgba(140,160,174,0.12)', fill: true, tension: 0.35, pointRadius: 0, borderWidth: 2, yAxisID: 'yV' },
               { label: 'Поріг «молока» (1 км)', data: tl.map(() => 1.0), borderColor: 'rgba(227,177,90,0.75)', borderDash: [4, 4], pointRadius: 0, borderWidth: 1.3, yAxisID: 'yV' },
               { label: 'Пориви вітру (км/г)', data: tl.map(x => x.gust_top_kmh), borderColor: '#E2624B', tension: 0.35, pointRadius: 0, borderWidth: 1.5, yAxisID: 'yW' }
             ]
@@ -3434,7 +4357,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           options: {
             responsive: true, maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
-            plugins: { legend: { labels: { color: '#A4A79F', boxWidth: 10, font: { size: 11 } } } },
+            plugins: { legend: { labels: { color: legCol, boxWidth: 10, font: { size: 11 } } } },
             scales: {
               x: { ticks: { color: tickCol, maxTicksLimit: 7, font: { size: 10 } }, grid: { color: gridCol } },
               yV: { position: 'left', min: 0, max: 15, ticks: { color: tickCol, callback: v => v + ' км' }, grid: { color: gridCol } },
@@ -3986,25 +4909,27 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           : 'Камера недоступна';
 
       document.getElementById('app').innerHTML = `
-        <!-- SCREEN 1: FULL-BLEED CINEMATIC LIVE CAMERA HERO -->
+        <!-- SCREEN 1: FULL-BLEED CINEMATIC LIVING CROSS-SECTION HERO -->
         <section id="sec-hero" class="hero ${nightBadgeTxt ? 'has-night-row' : ''} ${fogNowOnCached ? 'fog-dim' : ''}">
           <div class="hero-bg">
             ${hs.src ? `<img id="heroBgImg" src="${esc(hs.src)}" ${hs.live_url ? `data-live-url="${esc(hs.live_url)}"` : ''} alt="${esc(hs.name)}" />` : ''}
           </div>
           <div class="hero-scrim"></div>
+          <canvas id="heroAtmoCanvas" aria-hidden="true"></canvas>
           <div class="hero-grain"></div>
 
           <div class="hero-top">
             <div class="hero-nav">
               <div class="loc-title">
                 <span>Драгобрат</span>
-                <span class="loc-sub num">1350–1700 м</span>
+                <span class="loc-sub num">1280–1866 м</span>
               </div>
               <div class="nav-right">
                 <span class="glass-chip num" id="heroFreshnessPill">
                   <span class="dot ${heroIsVeryFresh && !isDaylightCachedHero ? 'dot-live' : 'dot-mute'}"></span>
                   ${heroCamMatched ? `дані ${esc(heroCamMatched.age_label)}` : esc(r.updated_at_kyiv)}
                 </span>
+                <button id="themeToggleBtn" class="glass-chip theme-btn" onclick="toggleSlopeTheme()" aria-label="Режим На схилі"></button>
                 <button class="glass-chip" onclick="shareStatus()" aria-label="Поділитись з другом">
                   ${ICONS.share}
                   <span>Другу</span>
@@ -4021,7 +4946,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             <div class="offline-bar" id="offlineBar" role="status" aria-live="polite"></div>
           </div>
 
-          ${buildAltitudeScaleHtml(c)}
+          ${buildRidgeCrossSectionHtml(c)}
 
           <div class="hero-bottom">
             <div class="hero-main-col">
@@ -4031,6 +4956,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 <span>·</span>
                 <span class="num">${esc(c.weekday_ua)}, ${esc(c.display_date)}</span>
               </div>
+              ${p.verdict_word ? `<div class="hero-kword" id="heroKword">${esc(p.verdict_word)}</div>` : ''}
               <h1 class="hero-verdict" id="heroVerdict">${esc(p.verdict_title)}</h1>
               <p class="hero-reason" id="heroReason">${esc(p.verdict_summary)}</p>
               <div class="mobile-riders-inline num">
@@ -4172,7 +5098,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             </div>
 
             <div class="sheet-island">
-              <div class="sheet-handle-wrap" onclick="toggleSheet()"><div class="sheet-handle"></div></div>
+              <div class="sheet-handle-wrap" id="sheetHandleWrap" role="button" aria-label="Потягни картку вгору або вниз"><div class="sheet-handle"></div></div>
               <div class="time-bar" aria-label="Машина часу 3D-карти">
                 <button id="tmPlayBtn" class="tm-play" onclick="togglePlayTime()" title="Анімувати зміну погоди">${ICONS.play}</button>
                 <div class="tm-slots">
@@ -4316,6 +5242,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         </footer>
       `;
 
+      applyTheme();
+      initRidgeScrubber();
+      initHeroAtmoCanvas();
+      initSheetSwipe();
       if (STATE.role !== 'both') updateHeroRoleText();
       updateMapLegend();
       renderSlopeSheet(slopes.find(x => x.id === STATE.selectedSlope) || slopes[0]);

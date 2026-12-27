@@ -415,7 +415,28 @@ def _build_plain_language(
     else:
         snow_plain = f"Гарна стабільна база (~{depth_top_cm:.0f} см) із легким оновленням снігу"
 
+    # Kinetic 1-word editorial headline for Living Cross-Section Hero (v10.0)
+    if low_base:
+        verdict_word = "МАЛО СНІГУ"
+    elif snow_type_code == "powder" and overall >= 6.5:
+        verdict_word = "СНІГОПАД"
+    elif overall >= 7.8:
+        verdict_word = "КАТАЙ"
+    elif fog_top["score"] >= 75 and overall < 5.5:
+        verdict_word = "МОЛОКО"
+    elif ice_score >= 65:
+        verdict_word = "ЛІД"
+    elif overall >= 6.2:
+        verdict_word = "ДОБРЕ"
+    elif overall >= 4.5:
+        verdict_word = "НОРМАЛЬНО"
+    elif overall >= 2.8:
+        verdict_word = "ТАК СОБІ"
+    else:
+        verdict_word = "КРАЩЕ ДОМА"
+
     return {
+        "verdict_word": verdict_word,
         "verdict_title": verdict_title,
         "verdict_summary": verdict_summary,
         "sb_word": _score_word(sb),

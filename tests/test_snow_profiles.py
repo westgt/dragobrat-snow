@@ -274,3 +274,47 @@ def test_continuous_wind():
     tid = east_open[0]
     assert by_id_w[tid]["ice_score"] > by_id_l[tid]["ice_score"]
     assert by_id_w[tid]["local_depth_cm"] < by_id_l[tid]["local_depth_cm"]
+
+
+def test_v10_verdict_word_ridge_dem_and_site_shell(tmp_path: Path):
+    from src.build_site import GEO_FILE, build_site
+
+    # 1. Authentic AWS Terrarium DEM ridge profile exists & has realistic Dragobrat elevations
+    geo = json.loads(GEO_FILE.read_text(encoding="utf-8"))
+    rp = geo.get("ridge_profile")
+    assert rp is not None, "ridge_profile missing in dragobrat_geo.json"
+    pts = rp.get("points", [])
+    assert len(pts) >= 40
+    elevs = [p["e"] for p in pts]
+    assert 1250 <= min(elevs) <= 1360
+    assert 1820 <= max(elevs) <= 1900
+    lm_labels = {lm["label"] for lm in rp.get("landmarks", [])}
+    assert {"Стіг", "Жандарм", "Близниця"}.issubset(lm_labels)
+
+    # 2. Kinetic verdict_word across different weather states (zero jargon)
+    fx = _make_collected_fixture(
+        {i: {"snow_cm": 1.2, "temp": -4.0} for i in range(324, 349)},
+        {i: {"snow_cm": 1.5, "temp": -7.0} for i in range(324, 349)},
+    )
+    rep = score_all(fx)
+    vw = rep["current"]["plain"].get("verdict_word", "")
+    assert vw and len(vw) <= 18
+    assert not re.search(r"\b(наст|пухляк)", vw, re.IGNORECASE)
+
+    # 3. Built HTML embeds v10.0 Living Cross-Section, Atmosphere Canvas, Slope theme, 3D flythrough & zero CDN
+    docs_dir = tmp_path / "docs"
+    build_site(docs_dir, rep)
+    html = (docs_dir / "index.html").read_text(encoding="utf-8")
+    for token in (
+        "ridgeSvg",
+        "heroAtmoCanvas",
+        'data-theme="slope"',
+        "toggleSlopeTheme",
+        "initRidgeScrubber",
+        "toggleTrailFlythrough",
+        "initSheetSwipe",
+        "ridge_profile",
+    ):
+        assert token in html, f"Expected '{token}' in built v10.0 index.html"
+    assert "unpkg.com" not in html and "cdn.jsdelivr.net" not in html and "fonts.googleapis.com" not in html
+
