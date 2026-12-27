@@ -318,3 +318,53 @@ def test_v10_verdict_word_ridge_dem_and_site_shell(tmp_path: Path):
         assert token in html, f"Expected '{token}' in built v10.0 index.html"
     assert "unpkg.com" not in html and "cdn.jsdelivr.net" not in html and "fonts.googleapis.com" not in html
 
+
+def test_v11_3d_mountain_assets_and_hero(tmp_path: Path):
+    from src.build_site import GEO_FILE, STATIC_DIR, build_site
+
+    # 1. Baked offline 3D Dragobrat mountain DEM + Esri satellite assets exist
+    dem_file = STATIC_DIR / "mountain" / "dem_256.png"
+    sat_file = STATIC_DIR / "mountain" / "sat_1024.jpg"
+    assert dem_file.exists() and dem_file.stat().st_size > 20_000
+    assert sat_file.exists() and sat_file.stat().st_size > 50_000
+
+    # 2. mountain_3d metadata in dragobrat_geo.json has exact landmarks & resort lights
+    geo = json.loads(GEO_FILE.read_text(encoding="utf-8"))
+    m3 = geo.get("mountain_3d")
+    assert m3 is not None, "mountain_3d missing in dragobrat_geo.json"
+    assert 800 <= m3["min_elev_m"] <= 950
+    assert 1840 <= m3["max_elev_m"] <= 1900
+    lm_labels = {lm["label"] for lm in m3.get("landmarks", [])}
+    assert {"Близниця", "Жандарм", "Стіг", "Вершина", "Чайка", "Оаза", "Журавель"}.issubset(lm_labels)
+    assert len(m3.get("resort_lights", [])) >= 6
+
+    # 3. Built site copies mountain assets, precaches them in sw.js, and wires WebGL 3D Hero
+    fx = _make_collected_fixture(
+        {i: {"snow_cm": 1.0, "temp": -4.0} for i in range(324, 349)},
+        {i: {"snow_cm": 1.2, "temp": -7.0} for i in range(324, 349)},
+    )
+    rep = score_all(fx)
+    docs_dir = tmp_path / "docs"
+    build_site(docs_dir, rep)
+
+    assert (docs_dir / "mountain" / "dem_256.png").exists()
+    assert (docs_dir / "mountain" / "sat_1024.jpg").exists()
+
+    sw = (docs_dir / "sw.js").read_text(encoding="utf-8")
+    assert "./mountain/dem_256.png" in sw and "./mountain/sat_1024.jpg" in sw
+
+    html = (docs_dir / "index.html").read_text(encoding="utf-8")
+    for token in (
+        "hero3dCanvas",
+        "hero3dPins",
+        "initHero3DMountain",
+        "setHeroViewMode",
+        "altElevator",
+        "initAltElevator",
+        "mountain/dem_256.png",
+        "mountain/sat_1024.jpg",
+    ):
+        assert token in html, f"Expected '{token}' in built v11.0 index.html"
+    assert "unpkg.com" not in html and "cdn.jsdelivr.net" not in html and "fonts.googleapis.com" not in html
+
+

@@ -1249,6 +1249,10 @@ def select_hero_state(
     if lit_slope:
         chosen = _pick_preferred(lit_slope)
         t_str = chosen.get("captured_time") or ""
+        luma = float(chosen.get("mean_luma") or 0.0)
+        cap_hour = int(t_str.split(":")[0]) if ":" in t_str and t_str.split(":")[0].isdigit() else 20
+        is_pre_sunset_frame = luma >= 85.0 or (8 <= cap_hour < 16)
+        badge_txt = f"Камера · {t_str}".strip(" ·") if is_pre_sunset_frame else f"Ніч · live · {t_str}".strip(" ·")
         return {
             "mode": "night_lit",
             "slug": chosen["slug"],
@@ -1256,7 +1260,7 @@ def select_hero_state(
             "short_name": chosen.get("short_name") or chosen["name"],
             "src": chosen.get("local_path") or chosen.get("url"),
             "live_url": chosen.get("url"),
-            "badge": f"Ніч · live · {t_str}".strip(" ·"),
+            "badge": badge_txt,
             "can_toggle_live": False,
             "live_fallback_src": None,
             "live_fallback_url": None,

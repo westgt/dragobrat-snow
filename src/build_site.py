@@ -253,17 +253,220 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       .dot-live { animation: none; }
     }
 
-    /* Top + bottom warm graphite scrim (strong lower contrast for AAA legibility) */
+    /* Top + bottom scrim (clear over 3D mountain peaks, strong at bottom for AAA text contrast) */
     .hero-scrim {
-      position: absolute; inset: 0; z-index: 1; pointer-events: none;
+      position: absolute; inset: 0; z-index: 2; pointer-events: none;
       background:
-        linear-gradient(180deg, rgba(13,14,13,0.78) 0%, rgba(13,14,13,0.18) 26%, rgba(13,14,13,0.38) 44%, rgba(13,14,13,0.95) 72%, #0D0E0D 100%);
+        linear-gradient(180deg, rgba(8,14,22,0.56) 0%, rgba(8,14,22,0.04) 20%, rgba(8,14,22,0.02) 38%, rgba(11,15,20,0.82) 54%, rgba(11,15,20,0.97) 72%, #0B0F14 100%);
+      transition: background 0.35s ease;
+    }
+    .hero.photo-mode .hero-scrim {
+      background:
+        linear-gradient(180deg, rgba(11,15,20,0.54) 0%, rgba(11,15,20,0.08) 24%, rgba(11,15,20,0.16) 44%, rgba(11,15,20,0.88) 68%, #0B0F14 100%);
+    }
+    .hero.photo-mode .hero-bg img {
+      filter: brightness(0.98) contrast(1.06) saturate(0.96);
     }
     .hero-grain {
       position: absolute; inset: 0; z-index: 2; pointer-events: none;
-      opacity: 0.055;
-      background-image: radial-gradient(rgba(237,235,229,0.7) 0.5px, transparent 0.5px);
+      opacity: 0.035;
+      background-image: radial-gradient(rgba(238,244,246,0.7) 0.5px, transparent 0.5px);
       background-size: 3px 3px;
+    }
+
+    /* v11.0 Full-Bleed Real 3D WebGL Dragobrat Mountain Hero */
+    .hero-3d-wrap {
+      position: absolute; inset: 0; z-index: 1; overflow: hidden;
+      background: radial-gradient(120% 75% at 50% 18%, #18304A 0%, #0E1C2E 42%, #0B0F14 88%);
+      transition: opacity 0.45s ease;
+    }
+    body[data-mood="fog"] .hero-3d-wrap {
+      background: radial-gradient(120% 75% at 50% 20%, #2E3A44 0%, #19222B 48%, #0B0F14 90%);
+    }
+    body[data-theme="slope"] .hero-3d-wrap {
+      background: linear-gradient(180deg, #6EA0C9 0%, #ACCDE6 34%, #DAE6F0 64%, #F2F4F5 100%);
+    }
+    body[data-theme="slope"][data-mood="fog"] .hero-3d-wrap {
+      background: linear-gradient(180deg, #9AAAB8 0%, #C3CFD9 38%, #E1E7EC 68%, #F2F4F5 100%);
+    }
+    .hero.photo-mode .hero-3d-wrap { opacity: 0; pointer-events: none; }
+    .hero:not(.photo-mode) .hero-bg { opacity: 0; pointer-events: none; }
+    .hero:not(.photo-mode) .hero-night-row { display: none; }
+    .hero.photo-mode .hero-bg { opacity: 1; }
+    .hero-bg { transition: opacity 0.45s ease; }
+
+    #hero3dCanvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      display: block; touch-action: pan-y; cursor: grab;
+    }
+    #hero3dCanvas.dragging { cursor: grabbing; }
+
+    #hero3dPins {
+      position: absolute; inset: 0; z-index: 3; pointer-events: none;
+      overflow: hidden; transition: opacity 0.22s ease;
+    }
+    .hero.photo-mode #hero3dPins,
+    .hero.photo-mode #altElevator { opacity: 0; pointer-events: none; }
+    .hero.laser-scrubbing #hero3dPins { opacity: 0; pointer-events: none; }
+
+    .m3d-pin {
+      position: absolute; top: 0; left: 0;
+      transform: translate3d(-999px, -999px, 0);
+      display: flex; flex-direction: column; align-items: center;
+      pointer-events: auto; cursor: pointer;
+      background: none; border: none; padding: 0;
+      will-change: transform;
+    }
+    .m3d-pin.non-click { pointer-events: none; cursor: default; }
+    .m3d-pin.desk-only { display: none; }
+    @media (min-width: 760px) { .m3d-pin.desk-only { display: flex; } }
+    .m3d-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 7px; border-radius: 999px;
+      background: rgba(11, 15, 20, 0.72);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(238, 244, 246, 0.22);
+      color: #EEF4F6; font-size: 10.5px; font-weight: 600;
+      white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.36);
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    @media (min-width: 760px) { .m3d-chip { padding: 3px 8px; gap: 5px; font-size: 11px; } }
+    .m3d-pin:hover .m3d-chip { transform: translateY(-2px); border-color: rgba(238, 244, 246, 0.55); }
+    .m3d-elev { opacity: 0.72; font-weight: 500; font-size: 10px; }
+    .m3d-stem {
+      width: 1px; height: 9px;
+      background: linear-gradient(180deg, rgba(238,244,246,0.55), rgba(238,244,246,0.08));
+    }
+    .m3d-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      border: 1.5px solid rgba(11,15,20,0.85);
+      box-shadow: 0 0 8px rgba(255,255,255,0.45);
+    }
+    body[data-theme="slope"] .m3d-chip {
+      background: rgba(255, 255, 255, 0.88);
+      border-color: rgba(11, 15, 20, 0.16);
+      color: #0B0F14;
+      box-shadow: 0 4px 12px rgba(11, 15, 20, 0.14);
+    }
+    body[data-theme="slope"] .m3d-stem {
+      background: linear-gradient(180deg, rgba(11,15,20,0.48), rgba(11,15,20,0.06));
+    }
+
+    /* Compact 3D / Photo Switch + Live Mountain Telemetry Bar */
+    .hero-3d-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      flex-wrap: nowrap; margin-top: 9px; min-width: 0;
+    }
+    .hero-view-seg {
+      display: inline-flex; padding: 2px; border-radius: 999px; flex-shrink: 0;
+      background: var(--glass); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(238, 244, 246, 0.16);
+    }
+    .hv-btn {
+      border: none; background: transparent; color: var(--text-2);
+      font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+      cursor: pointer; transition: 0.15s ease; white-space: nowrap;
+    }
+    .hv-btn.active { background: var(--text); color: var(--bg); }
+    .hero-3d-meta {
+      display: inline-flex; align-items: center; gap: 6px; min-width: 0;
+      padding: 4px 10px; border-radius: 999px;
+      background: var(--glass); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(238, 244, 246, 0.14);
+      font-size: 11px; font-weight: 600; color: var(--text);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .hero-3d-meta > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hero-3d-meta .meta-desk { display: none; }
+    @media (min-width: 760px) {
+      .hero-3d-meta .meta-mob { display: none; }
+      .hero-3d-meta .meta-desk { display: inline; }
+    }
+    .hero-3d-hint {
+      font-size: 10.5px; color: var(--text-2); opacity: 0.85; flex-shrink: 0;
+      transition: opacity 0.4s ease;
+    }
+    .hero-3d-hint.gone { display: none; }
+    .hero.photo-mode .hero-3d-hint { display: none; }
+    body[data-theme="slope"] .hero-view-seg,
+    body[data-theme="slope"] .hero-3d-meta {
+      background: rgba(255, 255, 255, 0.86);
+      border-color: rgba(11, 15, 20, 0.14);
+    }
+
+    /* Open transparent stage in center of Hero so the 3D mountain breathes & can be orbited */
+    .hero-3d-window {
+      position: relative; z-index: 3; flex: 1; min-height: 215px;
+      pointer-events: none;
+    }
+    @media (min-width: 960px) { .hero-3d-window { min-height: 290px; } }
+
+    /* Sleek Vertical 3D Laser Altitude Elevator on right edge (pinned inside open 3D mountain stage!) */
+    .alt-elev {
+      position: absolute; right: 6px; top: calc(146px + var(--safe-top)); transform: none;
+      z-index: 5; display: flex; align-items: center; gap: 8px;
+      touch-action: none; user-select: none; cursor: ns-resize;
+      padding: 6px 2px;
+    }
+    @media (min-width: 960px) { .alt-elev { right: 28px; top: 126px; padding: 6px 4px; transform: none; } }
+    .alt-elev-track {
+      position: relative; width: 6px; height: 148px; border-radius: 999px;
+      background: rgba(11, 15, 20, 0.56);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(238, 244, 246, 0.26);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.35);
+    }
+    @media (min-width: 960px) { .alt-elev-track { height: 210px; width: 7px; } }
+    body[data-theme="slope"] .alt-elev-track {
+      background: rgba(255, 255, 255, 0.78);
+      border-color: rgba(11, 15, 20, 0.22);
+      box-shadow: 0 4px 14px rgba(11,15,20,0.14);
+    }
+    .alt-elev-cloud {
+      position: absolute; left: 0; right: 0; top: 0; border-radius: 999px 999px 0 0;
+      background: rgba(205, 218, 228, 0.55); pointer-events: none;
+    }
+    .alt-elev-forest {
+      position: absolute; left: 0; right: 0; bottom: 0; border-radius: 0 0 999px 999px;
+      background: rgba(56, 114, 82, 0.65); pointer-events: none;
+    }
+    .alt-elev-tick {
+      position: absolute; right: 10px; transform: translateY(-50%);
+      font-size: 9px; font-weight: 600; color: var(--text);
+      white-space: nowrap; pointer-events: none;
+      padding: 1px 3px; border-radius: 4px;
+      background: rgba(11, 15, 20, 0.54);
+    }
+    @media (min-width: 960px) { .alt-elev-tick { right: 12px; font-size: 9.5px; padding: 1px 4px; } }
+    body[data-theme="slope"] .alt-elev-tick {
+      background: rgba(255, 255, 255, 0.80); color: #16222C;
+    }
+    .alt-elev-thumb {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: 16px; height: 16px; border-radius: 50%;
+      background: #EEF4F6; border: 2px solid #0B0F14;
+      box-shadow: 0 0 0 3px rgba(94, 200, 255, 0.35), 0 3px 10px rgba(0,0,0,0.5);
+      transition: transform 0.12s ease;
+    }
+    .alt-elev.active .alt-elev-thumb {
+      transform: translate(-50%, -50%) scale(1.22);
+      background: #5EC8FF;
+    }
+    .alt-elev-pill {
+      position: absolute; right: 24px; top: 50%; transform: translateY(-50%);
+      padding: 5px 10px; border-radius: 10px;
+      background: rgba(11, 15, 20, 0.88);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(94, 200, 255, 0.45);
+      color: #EEF4F6; font-size: 11px; font-weight: 600;
+      white-space: nowrap; pointer-events: none;
+      opacity: 0; transition: opacity 0.18s ease;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .alt-elev.active .alt-elev-pill { opacity: 1; }
+    body[data-theme="slope"] .alt-elev-pill {
+      background: rgba(255, 255, 255, 0.94); color: #0B0F14;
+      border-color: rgba(0, 119, 194, 0.45);
     }
 
     .hero-top, .hero-bottom {
@@ -352,7 +555,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     .hero-eyebrow {
       font-size: 12px; font-weight: 500; color: var(--text-2);
       display: flex; align-items: center; gap: 8px; letter-spacing: 0.02em; text-transform: uppercase;
+      text-shadow: 0 1px 10px rgba(8, 12, 18, 0.92);
     }
+    body[data-theme="slope"] .hero-eyebrow { text-shadow: none; color: rgba(11, 15, 20, 0.78); }
     .hero-verdict {
       font-family: var(--font-display);
       font-weight: 600;
@@ -696,7 +901,18 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     body[data-theme="slope"] .hero-bg { background: #E3ECF2; }
     body[data-theme="slope"] .hero-bg img { filter: brightness(1.06) contrast(0.95) saturate(0.85) blur(1.5px); opacity: 0.34; }
     body[data-theme="slope"] .hero-scrim {
-      background: linear-gradient(180deg, rgba(242,244,245,0.84) 0%, rgba(242,244,245,0.58) 45%, rgba(242,244,245,0.96) 100%);
+      background: linear-gradient(180deg, rgba(242,244,245,0.44) 0%, rgba(242,244,245,0.02) 19%, rgba(242,244,245,0.02) 35%, rgba(242,244,245,0.88) 49%, rgba(242,244,245,0.98) 68%, #F2F4F5 100%);
+    }
+    @media (min-width: 960px) {
+      .hero-scrim {
+        background: linear-gradient(180deg, rgba(8,14,22,0.52) 0%, rgba(8,14,22,0.03) 18%, rgba(8,14,22,0.02) 50%, rgba(11,15,20,0.72) 72%, rgba(11,15,20,0.96) 90%, #0B0F14 100%);
+      }
+      body[data-theme="slope"] .hero-scrim {
+        background: linear-gradient(180deg, rgba(242,244,245,0.40) 0%, rgba(242,244,245,0.02) 18%, rgba(242,244,245,0.02) 50%, rgba(242,244,245,0.78) 70%, rgba(242,244,245,0.97) 88%, #F2F4F5 100%);
+      }
+    }
+    body[data-theme="slope"] .hero.photo-mode .hero-scrim {
+      background: linear-gradient(180deg, rgba(242,244,245,0.82) 0%, rgba(242,244,245,0.48) 45%, rgba(242,244,245,0.96) 100%);
     }
     body[data-theme="slope"] .hero-grain { opacity: 0.015; }
     body[data-theme="slope"] .dock {
@@ -1957,6 +2173,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     const STATE = {
       theme: localStorage.getItem('drago_theme') || 'night', // 'night' | 'slope'
+      heroViewMode: '3d', // '3d' | 'photo'
       role: localStorage.getItem('drago_role') || 'both',
       selectedSlope: 'stih',
       selectedSector: null, // 'piste' | 'forest'
@@ -1999,6 +2216,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     let flyTimer = null;
     let windAnimStarted = false;
     let heroAtmoCleanup = null;
+    let hero3dApi = null;
 
     function esc(s) {
       return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -2080,6 +2298,777 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       }, 110);
     }
 
+    function setHeroViewMode(mode) {
+      STATE.heroViewMode = mode === 'photo' ? 'photo' : '3d';
+      const sec = document.getElementById('sec-hero');
+      if (sec) sec.classList.toggle('photo-mode', STATE.heroViewMode === 'photo');
+      document.querySelectorAll('.hv-btn').forEach(b => b.classList.toggle('active', b.dataset.hview === STATE.heroViewMode));
+      const credit = document.getElementById('heroCamCredit');
+      if (credit && credit.dataset.label3d && credit.dataset.labelPhoto) {
+        credit.textContent = STATE.heroViewMode === 'photo' ? credit.dataset.labelPhoto : credit.dataset.label3d;
+      }
+      if (hero3dApi) hero3dApi.setPaused(STATE.heroViewMode === 'photo');
+    }
+
+    function buildAltElevatorHtml(cur) {
+      const m3 = window.__GEO__?.mountain_3d;
+      if (!m3) return '';
+      const minE = 1280, maxE = 1865;
+      const pct = (e) => Math.max(2, Math.min(98, ((maxE - e) / (maxE - minE)) * 100));
+      const cloudM = cur.fog?.cloud_base_m;
+      const fogTop = cur.fog?.top_1700?.score || 0;
+      const hasCloud = Boolean(cloudM && fogTop >= 42 && cloudM <= maxE);
+      const cloudH = hasCloud ? pct(Math.max(minE, cloudM)) : 0;
+      const forestH = 100 - pct(m3.treeline_m || 1480);
+      const freezeM = cur.metrics?.freezing_level_m;
+      const hasFreeze = freezeM >= minE && freezeM <= maxE;
+      return `
+        <div class="alt-elev" id="altElevator" role="slider" aria-label="Лазерний зріз висоти по 3D-горі" aria-valuemin="${minE}" aria-valuemax="${maxE}" aria-valuenow="1550">
+          <div class="alt-elev-pill num" id="altElevPill">1550 м</div>
+          <div class="alt-elev-track" id="altElevTrack">
+            ${hasCloud ? `<div class="alt-elev-cloud" style="height:${cloudH.toFixed(1)}%;"></div>` : ''}
+            <div class="alt-elev-forest" style="height:${forestH.toFixed(1)}%;"></div>
+            <span class="alt-elev-tick num" style="top:2%;">1865 м</span>
+            ${hasCloud ? `<span class="alt-elev-tick num" style="top:${cloudH.toFixed(1)}%;color:var(--fog);">☁ ${cloudM}</span>` : ''}
+            ${hasFreeze ? `<span class="alt-elev-tick num" style="top:${pct(freezeM).toFixed(1)}%;color:var(--freeze);">0°C</span>` : ''}
+            <span class="alt-elev-tick num" style="top:98%;">1280 м</span>
+            <div class="alt-elev-thumb" id="altElevThumb" style="top:52%;"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function initAltElevator() {
+      const wrap = document.getElementById('altElevator');
+      const track = document.getElementById('altElevTrack');
+      const thumb = document.getElementById('altElevThumb');
+      const pill = document.getElementById('altElevPill');
+      const heroSec = document.getElementById('sec-hero');
+      const m3 = window.__GEO__?.mountain_3d;
+      if (!wrap || !track || !thumb || !pill || !m3) return;
+
+      const cur = window.__REPORT__.current;
+      const m = cur.metrics || {};
+      const minE = 1280, maxE = 1865;
+      const demMin = Number(m3.min_elev_m || 855);
+      const demSpan = Math.max(1, Number(m3.max_elev_m || 1873) - demMin);
+      const treeM = Number(m3.treeline_m || 1480);
+      const cloudM = cur.fog?.cloud_base_m;
+      const fogTop = cur.fog?.top_1700?.score || 0;
+      const tempBase = Number(m.temp_now_base ?? 0);
+      const tempTop = Number(m.temp_now_top ?? -2);
+      const gustTop = Number(m.day_max_gust_top_kmh ?? 20);
+      const gustBase = Math.max(5, gustTop * 0.56);
+      const landmarks = m3.landmarks || [];
+      let dragging = false;
+      let hideTimer = null;
+
+      function applyAtY(clientY) {
+        const rect = track.getBoundingClientRect();
+        if (rect.height <= 0) return;
+        const frac = Math.max(0.02, Math.min(0.98, (clientY - rect.top) / rect.height));
+        const elev = Math.round(maxE - frac * (maxE - minE));
+        const ratio = (elev - 1350) / 350;
+        const tempC = tempBase + ratio * (tempTop - tempBase);
+        const windKmh = Math.max(4, Math.round(gustBase + ratio * (gustTop - gustBase)));
+        let cond = 'Видно';
+        if (cloudM && fogTop >= 42 && elev >= cloudM) cond = 'У хмарі';
+        else if (elev < treeM) cond = 'У лісі';
+
+        let nearest = landmarks[0];
+        let bestD = Infinity;
+        for (const lm of landmarks) {
+          const d = Math.abs(lm.elev_m - elev);
+          if (d < bestD) { bestD = d; nearest = lm; }
+        }
+        thumb.style.top = `${(frac * 100).toFixed(1)}%`;
+        pill.style.top = `${(frac * 100).toFixed(1)}%`;
+        pill.textContent = `${elev} м · ${fmtTemp1(tempC)} · ${windKmh} км/г · ${cond}${nearest ? ' · ' + nearest.label : ''}`;
+        wrap.setAttribute('aria-valuenow', String(elev));
+        if (hero3dApi) hero3dApi.setScrubNorm((elev - demMin) / demSpan);
+      }
+
+      wrap.addEventListener('pointerdown', (ev) => {
+        dragging = true;
+        clearTimeout(hideTimer);
+        wrap.classList.add('active');
+        if (heroSec) heroSec.classList.add('laser-scrubbing');
+        try { wrap.setPointerCapture(ev.pointerId); } catch (_) {}
+        applyAtY(ev.clientY);
+      });
+      wrap.addEventListener('pointermove', (ev) => {
+        if (!dragging) return;
+        applyAtY(ev.clientY);
+      });
+      const finish = (ev) => {
+        if (!dragging) return;
+        dragging = false;
+        try { wrap.releasePointerCapture(ev.pointerId); } catch (_) {}
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => {
+          wrap.classList.remove('active');
+          if (heroSec) heroSec.classList.remove('laser-scrubbing');
+          if (hero3dApi) hero3dApi.setScrubNorm(-1.0);
+        }, 3200);
+      };
+      wrap.addEventListener('pointerup', finish);
+      wrap.addEventListener('pointercancel', finish);
+    }
+
+    function _m4Perspective(fovy, aspect, near, far) {
+      const f = 1.0 / Math.tan(fovy * 0.5);
+      const nf = 1.0 / (near - far);
+      return new Float32Array([
+        f / aspect, 0, 0, 0,
+        0, f, 0, 0,
+        0, 0, (far + near) * nf, -1,
+        0, 0, 2 * far * near * nf, 0
+      ]);
+    }
+
+    function _m4LookAt(eye, target, up) {
+      let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+      let zl = Math.hypot(zx, zy, zz) || 1;
+      zx /= zl; zy /= zl; zz /= zl;
+      let xx = up[1] * zz - up[2] * zy;
+      let xy = up[2] * zx - up[0] * zz;
+      let xz = up[0] * zy - up[1] * zx;
+      let xl = Math.hypot(xx, xy, xz) || 1;
+      xx /= xl; xy /= xl; xz /= xl;
+      const yx = zy * xz - zz * xy;
+      const yy = zz * xx - zx * xz;
+      const yz = zx * xy - zy * xx;
+      return new Float32Array([
+        xx, yx, zx, 0,
+        xy, yy, zy, 0,
+        xz, yz, zz, 0,
+        -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+        -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
+        -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
+        1
+      ]);
+    }
+
+    function _m4Mul(a, b) {
+      const o = new Float32Array(16);
+      for (let c = 0; c < 4; c++) {
+        for (let r = 0; r < 4; r++) {
+          o[c * 4 + r] =
+            a[0 * 4 + r] * b[c * 4 + 0] +
+            a[1 * 4 + r] * b[c * 4 + 1] +
+            a[2 * 4 + r] * b[c * 4 + 2] +
+            a[3 * 4 + r] * b[c * 4 + 3];
+        }
+      }
+      return o;
+    }
+
+    function initHero3DMountain() {
+      if (hero3dApi) { hero3dApi.destroy(); hero3dApi = null; }
+      const canvas = document.getElementById('hero3dCanvas');
+      const pinsHost = document.getElementById('hero3dPins');
+      const heroSec = document.getElementById('sec-hero');
+      const m3 = window.__GEO__?.mountain_3d;
+      if (!canvas || !heroSec || !m3) {
+        setHeroViewMode('photo');
+        return;
+      }
+
+      const gl = canvas.getContext('webgl', { alpha: true, antialias: true, powerPreference: 'high-performance' })
+              || canvas.getContext('experimental-webgl', { alpha: true, antialias: true });
+      if (!gl) {
+        setHeroViewMode('photo');
+        return;
+      }
+
+      const cur = window.__REPORT__.current;
+      const m = cur.metrics || {};
+      const minE = Number(m3.min_elev_m || 855);
+      const maxE = Number(m3.max_elev_m || 1873);
+      const spanE = Math.max(1, maxE - minE);
+      const WORLD_W = 4.4, WORLD_D = 4.4, WORLD_H = 1.18;
+
+      const VS = `
+        attribute vec3 aPos;
+        attribute vec3 aNorm;
+        attribute vec2 aUv;
+        attribute vec2 aMeta;
+        uniform mat4 uMvp;
+        varying vec3 vPos;
+        varying vec3 vNorm;
+        varying vec2 vUv;
+        varying float vH;
+        varying float vForest;
+        void main() {
+          vPos = aPos;
+          vNorm = aNorm;
+          vUv = aUv;
+          vH = aMeta.x;
+          vForest = aMeta.y;
+          gl_Position = uMvp * vec4(aPos, 1.0);
+        }
+      `;
+
+      const FS = `
+        precision highp float;
+        uniform sampler2D uSat;
+        uniform float uTime;
+        uniform float uThemeSlope;
+        uniform float uDepthNorm;
+        uniform float uIceNorm;
+        uniform float uCloudBase;
+        uniform float uCloudDensity;
+        uniform float uFreezeNorm;
+        uniform float uScrubNorm;
+        uniform vec2 uWindDir;
+        uniform vec3 uCamPos;
+        uniform vec2 uLights[8];
+
+        varying vec3 vPos;
+        varying vec3 vNorm;
+        varying vec2 vUv;
+        varying float vH;
+        varying float vForest;
+
+        float hash21(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+        float vnoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
+            mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
+        float fbm(vec2 p) {
+          float v = 0.0;
+          float a = 0.5;
+          mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+          for (int i = 0; i < 4; i++) {
+            v += a * vnoise(p);
+            p = rot * p * 2.03;
+            a *= 0.5;
+          }
+          return v;
+        }
+
+        void main() {
+          vec3 sat = texture2D(uSat, vUv).rgb;
+          float satLuma = dot(sat, vec3(0.299, 0.587, 0.114));
+
+          // Micro-relief normal perturbation from real satellite texture luminance
+          float px = 1.0 / 1024.0;
+          float lx = dot(texture2D(uSat, vUv + vec2(px, 0.0)).rgb, vec3(0.3, 0.59, 0.11)) - satLuma;
+          float ly = dot(texture2D(uSat, vUv + vec2(0.0, px)).rgb, vec3(0.3, 0.59, 0.11)) - satLuma;
+          vec3 N = normalize(vNorm + vec3(-lx * 2.2, 0.0, -ly * 2.2));
+          float steep = clamp(1.0 - N.y, 0.0, 1.0);
+
+          // Natural alpine materials: Carpathian rock, spruce forest (with OSM cleared pistes!), wind-sculpted snow
+          float driftNoise = fbm(vUv * 18.0 + vec2(2.3, 1.1));
+          float elevSnow = smoothstep(0.14, 0.52, vH + (uDepthNorm - 0.5) * 0.22 + (driftNoise - 0.5) * 0.14);
+          float slopeSnow = smoothstep(0.46, 0.11, steep + (driftNoise - 0.5) * 0.08);
+          float snowMask = clamp(elevSnow * slopeSnow * (0.58 + 0.42 * uDepthNorm), 0.0, 1.0);
+
+          vec3 rockCol = mix(sat * 0.58, vec3(0.17, 0.20, 0.24), 0.55);
+          vec3 forestBase = mix(sat * 0.62, vec3(0.08, 0.17, 0.14), 0.62);
+          // Snow-dusted pine treetop speckles
+          float treeNoise = vnoise(vUv * 140.0);
+          vec3 forestCol = mix(forestBase, vec3(0.76, 0.84, 0.90), smoothstep(0.62, 0.92, treeNoise) * snowMask * 0.58);
+          vec3 snowCol = mix(vec3(0.84, 0.90, 0.95), vec3(0.97, 0.99, 1.0), 0.5 + 0.5 * driftNoise);
+
+          vec3 albedo = mix(rockCol, snowCol, snowMask);
+          albedo = mix(albedo, forestCol, clamp(vForest * (1.0 - steep * 0.8), 0.0, 0.92));
+          // Subtle detail imprint from real satellite ortho
+          albedo *= (0.86 + 0.24 * satLuma);
+
+          // Dual Alpine Lighting: Deep Alpine Night/Twilight vs Sun-Glare Daylight
+          vec3 sunDir = normalize(mix(vec3(0.55, 0.48, 0.66), vec3(0.68, 0.56, 0.46), uThemeSlope));
+          float ndl = max(dot(N, sunDir), 0.0);
+          float hemi = 0.5 + 0.5 * N.y;
+
+          vec3 dayLight = mix(vec3(0.42, 0.56, 0.74), vec3(1.02, 0.99, 0.95), ndl * 0.86 + hemi * 0.14);
+          vec3 nightLight = mix(vec3(0.09, 0.15, 0.24), vec3(0.68, 0.82, 0.98), ndl * 0.80 + hemi * 0.20);
+          // Subtle warm twilight alpenglow along high ridges in night mode
+          float alpenglow = smoothstep(0.58, 0.98, vH) * max(dot(N, normalize(vec3(-0.65, 0.35, 0.55))), 0.0);
+          nightLight += vec3(0.32, 0.20, 0.22) * alpenglow;
+
+          vec3 col = albedo * mix(nightLight, dayLight, uThemeSlope);
+
+          // Specular ice sheen & alpine rim lighting
+          vec3 V = normalize(uCamPos - vPos);
+          vec3 Hvec = normalize(sunDir + V);
+          float specPow = mix(18.0, 64.0, uIceNorm);
+          float spec = pow(max(dot(N, Hvec), 0.0), specPow) * snowMask * (0.14 + 0.36 * uIceNorm);
+          col += vec3(0.76, 0.90, 1.0) * spec * mix(0.75, 1.0, uThemeSlope);
+
+          float rim = pow(1.0 - max(dot(N, V), 0.0), 2.8) * smoothstep(0.40, 0.95, vH);
+          col += mix(vec3(0.30, 0.52, 0.76), vec3(0.68, 0.84, 0.98), uThemeSlope) * rim * 0.36;
+
+          // Warm golden alpine resort village lights glowing in Dragobrat valley (Night mode!)
+          float nightFactor = 1.0 - uThemeSlope;
+          if (nightFactor > 0.02) {
+            float glow = 0.0;
+            for (int i = 0; i < 8; i++) {
+              float d = length(vUv - uLights[i]);
+              glow += exp(-d * 48.0) * 0.42 + exp(-d * 180.0) * 0.85;
+            }
+            col += vec3(1.0, 0.68, 0.28) * glow * nightFactor * (1.0 - uCloudDensity * 0.35);
+          }
+
+          // Subtle 100m topographic contour lines for crisp 3D alpine legibility
+          float elevM = 855.0 + vH * 1018.0;
+          float c100 = abs(fract(elevM / 100.0 + 0.5) - 0.5);
+          float contour = 1.0 - smoothstep(0.0, 0.032, c100);
+          col = mix(col, mix(vec3(0.82, 0.92, 1.0), vec3(0.15, 0.24, 0.34), uThemeSlope), contour * 0.075);
+
+          // Volumetric animated 3D cloud / milk bank enveloping peaks above real cloud_base_m!
+          if (uCloudDensity > 0.01 && uCloudBase < 1.15) {
+            vec2 flow = uWindDir * uTime * 0.045;
+            float n1 = fbm(vPos.xz * 1.15 + flow);
+            float n2 = fbm(vPos.xz * 2.4 - flow * 0.65 + vec2(4.2, 1.7));
+            float cloudWave = (n1 * 0.65 + n2 * 0.35 - 0.5) * 0.14;
+            float inCloud = smoothstep(uCloudBase - 0.055, uCloudBase + 0.13, vH + cloudWave);
+            float wisps = smoothstep(0.28, 0.78, n1 * 0.7 + n2 * 0.3);
+            float cAlpha = clamp(inCloud * uCloudDensity * (0.48 + 0.38 * wisps), 0.0, 0.84);
+            vec3 cloudColNight = mix(vec3(0.46, 0.53, 0.60), vec3(0.76, 0.82, 0.87), clamp(n1 + vH * 0.35, 0.0, 1.0));
+            vec3 cloudColDay = mix(vec3(0.78, 0.84, 0.89), vec3(0.97, 0.98, 1.0), clamp(n1 + 0.25, 0.0, 1.0));
+            col = mix(col, mix(cloudColNight, cloudColDay, uThemeSlope), cAlpha);
+          }
+
+          // Glowing 0°C freezing isotherm directly on 3D terrain (when in mountain range)
+          if (uFreezeNorm > 0.35 && uFreezeNorm < 0.99) {
+            float fLine = 1.0 - smoothstep(0.0, 0.0085, abs(vH - uFreezeNorm));
+            col = mix(col, vec3(0.37, 0.78, 1.0), fLine * 0.85);
+          }
+
+          // Interactive Laser Altitude Slice Ring when scrubbing the right-hand elevator!
+          if (uScrubNorm >= 0.0) {
+            float distH = abs(vH - uScrubNorm);
+            float ring = 1.0 - smoothstep(0.0, 0.009, distH);
+            float halo = 1.0 - smoothstep(0.0, 0.036, distH);
+            col = mix(col, vec3(0.48, 0.86, 1.0), halo * 0.28);
+            col = mix(col, vec3(0.95, 0.99, 1.0), ring * 0.95);
+          }
+
+          // Seamless circular atmospheric distance fade into Hero sky (ZERO boxy square edges!)
+          float rad = length((vUv - 0.5) * 2.0);
+          float edgeFade = 1.0 - smoothstep(0.68, 0.98, rad);
+          vec3 skyMist = mix(vec3(0.06, 0.11, 0.18), vec3(0.84, 0.89, 0.93), uThemeSlope);
+          float distMist = smoothstep(0.55, 0.96, rad);
+          col = mix(col, skyMist, distMist * 0.75);
+
+          gl_FragColor = vec4(col, edgeFade);
+        }
+      `;
+
+      function compile(type, src) {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+          console.error('WebGL shader error:', gl.getShaderInfoLog(sh));
+          return null;
+        }
+        return sh;
+      }
+      const vs = compile(gl.VERTEX_SHADER, VS);
+      const fs = compile(gl.FRAGMENT_SHADER, FS);
+      if (!vs || !fs) { setHeroViewMode('photo'); return; }
+      const prog = gl.createProgram();
+      gl.attachShader(prog, vs);
+      gl.attachShader(prog, fs);
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { setHeroViewMode('photo'); return; }
+      gl.useProgram(prog);
+
+      const locPos = gl.getAttribLocation(prog, 'aPos');
+      const locNorm = gl.getAttribLocation(prog, 'aNorm');
+      const locUv = gl.getAttribLocation(prog, 'aUv');
+      const locMeta = gl.getAttribLocation(prog, 'aMeta');
+      const uMvp = gl.getUniformLocation(prog, 'uMvp');
+      const uSat = gl.getUniformLocation(prog, 'uSat');
+      const uTime = gl.getUniformLocation(prog, 'uTime');
+      const uThemeSlope = gl.getUniformLocation(prog, 'uThemeSlope');
+      const uDepthNorm = gl.getUniformLocation(prog, 'uDepthNorm');
+      const uIceNorm = gl.getUniformLocation(prog, 'uIceNorm');
+      const uCloudBase = gl.getUniformLocation(prog, 'uCloudBase');
+      const uCloudDensity = gl.getUniformLocation(prog, 'uCloudDensity');
+      const uFreezeNorm = gl.getUniformLocation(prog, 'uFreezeNorm');
+      const uScrubNorm = gl.getUniformLocation(prog, 'uScrubNorm');
+      const uWindDir = gl.getUniformLocation(prog, 'uWindDir');
+      const uCamPos = gl.getUniformLocation(prog, 'uCamPos');
+      const uLights = gl.getUniformLocation(prog, 'uLights[0]');
+
+      // Upload real resort valley light coordinates
+      const lightArr = new Float32Array(16);
+      (m3.resort_lights || []).slice(0, 8).forEach((lt, i) => {
+        lightArr[i * 2] = lt.u;
+        lightArr[i * 2 + 1] = lt.v;
+      });
+      gl.uniform2fv(uLights, lightArr);
+
+      // Static weather uniforms
+      const depthNorm = Math.max(0.15, Math.min(1.0, Number(m.depth_top_cm || 30) / 55.0));
+      const iceNorm = Math.max(0.0, Math.min(1.0, Number(cur.ice?.score || 0) / 100.0));
+      const fogTop = Number(cur.fog?.top_1700?.score || 0);
+      const cloudM = cur.fog?.cloud_base_m;
+      const cloudBaseNorm = (cloudM && fogTop >= 42) ? (cloudM - minE) / spanE : 2.0;
+      const cloudDensity = fogTop >= 42 ? Math.max(0.28, Math.min(1.0, (fogTop - 32) / 55.0)) : 0.0;
+      const freezeM = Number(m.freezing_level_m ?? 0);
+      const freezeNorm = (freezeM - minE) / spanE;
+      const wRad = ((Number(m.wind_dir_deg || 270) + 180) * Math.PI) / 180;
+
+      gl.uniform1f(uDepthNorm, depthNorm);
+      gl.uniform1f(uIceNorm, iceNorm);
+      gl.uniform1f(uCloudBase, cloudBaseNorm);
+      gl.uniform1f(uCloudDensity, cloudDensity);
+      gl.uniform1f(uFreezeNorm, freezeNorm);
+      gl.uniform2f(uWindDir, Math.sin(wRad), -Math.cos(wRad));
+
+      // Create interactive 3D-projected landmark pins with priority ordering
+      const slopeMap = Object.fromEntries((cur.slopes || []).map(s => [s.id, s]));
+      const statusCol = (st) => st === 'good' ? 'var(--good)' : st === 'bad' ? 'var(--bad)' : st === 'milk' ? 'var(--fog)' : 'var(--warn)';
+      const mobilePinIds = new Set(['blyznytsia', 'zhandarm', 'stih', 'oaza']);
+      const pinPriority = { blyznytsia: 1, stih: 2, zhandarm: 3, oaza: 4, vershyna: 5, chaika: 6, zhuravel: 7 };
+      const pinNodes = [];
+      if (pinsHost) {
+        pinsHost.innerHTML = '';
+        (m3.landmarks || []).forEach(lm => {
+          const sl = lm.zone_id ? slopeMap[lm.zone_id] : null;
+          const dotCol = sl ? statusCol(sl.status) : 'var(--text)';
+          const deskOnly = !mobilePinIds.has(lm.id);
+          const btn = document.createElement(lm.zone_id ? 'button' : 'div');
+          btn.className = `m3d-pin ${lm.zone_id ? '' : 'non-click'} ${deskOnly ? 'desk-only' : ''}`;
+          if (lm.zone_id) {
+            btn.type = 'button';
+            btn.title = `${lm.label} (${lm.elev_m} м)${sl ? ' · ' + sl.status_label : ''}`;
+            btn.addEventListener('click', (ev) => { ev.stopPropagation(); jumpToMapSlope(lm.zone_id); });
+          }
+          btn.innerHTML = `
+            <span class="m3d-chip">
+              <span class="dot" style="background:${dotCol};width:6px;height:6px;"></span>
+              <span>${esc(lm.label)}</span>
+              <span class="m3d-elev num">${lm.elev_m}м</span>
+            </span>
+            <span class="m3d-stem"></span>
+            <span class="m3d-dot" style="background:${dotCol};"></span>
+          `;
+          pinsHost.appendChild(btn);
+          const wx = (lm.u - 0.5) * WORLD_W;
+          const wz = (lm.v - 0.5) * WORLD_D;
+          const wy = ((lm.elev_m - minE) / spanE) * WORLD_H;
+          pinNodes.push({
+            el: btn, id: lm.id, deskOnly, prio: pinPriority[lm.id] ?? 99,
+            wx, wy, wz, pw: btn.offsetWidth || 0, ph: btn.offsetHeight || 0
+          });
+        });
+        pinNodes.sort((a, b) => a.prio - b.prio);
+      }
+
+      let vbo = null, ibo = null, idxCount = 0, satTex = null;
+      let ready = false, paused = false, destroyed = false, rafId = null;
+      let cssW = 1, cssH = 1, safeTopY = 104, safeBotY = 480;
+      const initYaw = (window.innerWidth < window.innerHeight * 0.85) ? 0.42 : 0.14;
+      let yaw = initYaw, targetYaw = initYaw;
+      let pitch = 0.29, targetPitch = 0.29;
+      let themeBlend = STATE.theme === 'slope' ? 1.0 : 0.0;
+      let scrubNorm = -1.0;
+      const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const startTime = performance.now();
+
+      function resize() {
+        const rect = heroSec.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+        cssW = Math.max(1, rect.width);
+        cssH = Math.max(1, rect.height);
+        canvas.width = Math.round(cssW * dpr);
+        canvas.height = Math.round(cssH * dpr);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        const topEl = heroSec.querySelector('.hero-top');
+        const botEl = heroSec.querySelector('.hero-bottom');
+        if (topEl) safeTopY = Math.round(topEl.getBoundingClientRect().bottom - rect.top) + 4;
+        if (botEl) safeBotY = Math.round(botEl.getBoundingClientRect().top - rect.top) + 6;
+        for (const pn of pinNodes) {
+          const w = pn.el.offsetWidth;
+          const h = pn.el.offsetHeight;
+          if (w > 0) pn.pw = w;
+          if (h > 0) pn.ph = h;
+        }
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      // Drag horizontally to gently orbit the 3D Dragobrat mountain (pan-y keeps vertical mobile scroll silky!)
+      let dragActive = false, lastX = 0, lastY = 0;
+      canvas.addEventListener('pointerdown', (ev) => {
+        if (STATE.heroViewMode !== '3d') return;
+        dragActive = true;
+        lastX = ev.clientX;
+        lastY = ev.clientY;
+        canvas.classList.add('dragging');
+        document.getElementById('hero3dHint')?.classList.add('gone');
+      });
+      window.addEventListener('pointermove', (ev) => {
+        if (!dragActive) return;
+        const dx = ev.clientX - lastX;
+        const dy = ev.clientY - lastY;
+        lastX = ev.clientX;
+        lastY = ev.clientY;
+        targetYaw = Math.max(-0.48, Math.min(0.88, targetYaw - dx * 0.0045));
+        targetPitch = Math.max(0.20, Math.min(0.54, targetPitch + dy * 0.0022));
+      });
+      const stopDrag = () => {
+        if (!dragActive) return;
+        dragActive = false;
+        canvas.classList.remove('dragging');
+      };
+      window.addEventListener('pointerup', stopDrag);
+      window.addEventListener('pointercancel', stopDrag);
+
+      function renderFrame(now) {
+        if (destroyed || paused || !ready) { rafId = null; return; }
+        const t = (now - startTime) * 0.001;
+        const idleSway = reducedMotion ? 0 : Math.sin(t * 0.26) * 0.04;
+        yaw += (targetYaw + idleSway - yaw) * 0.08;
+        pitch += (targetPitch - pitch) * 0.08;
+        const goalTheme = STATE.theme === 'slope' ? 1.0 : 0.0;
+        themeBlend += (goalTheme - themeBlend) * 0.14;
+
+        const aspect = cssW / Math.max(1, cssH);
+        const isPort = aspect < 0.85;
+        const fovy = (isPort ? 58 : 38) * Math.PI / 180;
+        const dist = isPort ? 8.05 : 4.30;
+        const target = [-0.26, isPort ? 0.24 : 0.25, isPort ? -0.07 : 0.02];
+        const eye = [
+          target[0] + Math.cos(yaw) * Math.cos(pitch) * dist,
+          target[1] + Math.sin(pitch) * dist + 0.12,
+          target[2] - Math.sin(yaw) * Math.cos(pitch) * dist,
+        ];
+
+        const proj = _m4Perspective(fovy, aspect, 0.1, 30.0);
+        // Frame the iconic Blyznytsia -> Zhandarm -> Stih ridge cleanly inside the open sky window!
+        proj[9] -= isPort ? 0.15 : 0.02;
+        const view = _m4LookAt(eye, target, [0, 1, 0]);
+        const mvp = _m4Mul(proj, view);
+
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.enable(gl.DEPTH_TEST);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+        gl.useProgram(prog);
+        gl.uniformMatrix4fv(uMvp, false, mvp);
+        gl.uniform1f(uTime, reducedMotion ? 0 : t);
+        gl.uniform1f(uThemeSlope, themeBlend);
+        gl.uniform1f(uScrubNorm, scrubNorm);
+        gl.uniform3f(uCamPos, eye[0], eye[1], eye[2]);
+
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, satTex);
+        gl.uniform1i(uSat, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+        const stride = 10 * 4;
+        gl.enableVertexAttribArray(locPos);
+        gl.vertexAttribPointer(locPos, 3, gl.FLOAT, false, stride, 0);
+        gl.enableVertexAttribArray(locNorm);
+        gl.vertexAttribPointer(locNorm, 3, gl.FLOAT, false, stride, 12);
+        gl.enableVertexAttribArray(locUv);
+        gl.vertexAttribPointer(locUv, 2, gl.FLOAT, false, stride, 24);
+        gl.enableVertexAttribArray(locMeta);
+        gl.vertexAttribPointer(locMeta, 2, gl.FLOAT, false, stride, 32);
+
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+        gl.drawElements(gl.TRIANGLES, idxCount, gl.UNSIGNED_SHORT, 0);
+
+        // Project 3D landmark pins with strict edge margins + priority-ordered 2D T-shape anti-collision!
+        const marginL = isPort ? 14 : 20;
+        const marginR = isPort ? 66 : 78;
+        const placed = [];
+        const rectsHit = (a, b, padX, padY) =>
+          !(a[1] + padX < b[0] || b[1] + padX < a[0] || a[3] + padY < b[2] || b[3] + padY < a[2]);
+        for (const pn of pinNodes) {
+          if (pn.deskOnly && isPort) {
+            pn.el.style.opacity = '0';
+            pn.el.style.pointerEvents = 'none';
+            continue;
+          }
+          const cx = mvp[0] * pn.wx + mvp[4] * pn.wy + mvp[8] * pn.wz + mvp[12];
+          const cy = mvp[1] * pn.wx + mvp[5] * pn.wy + mvp[9] * pn.wz + mvp[13];
+          const cw = mvp[3] * pn.wx + mvp[7] * pn.wy + mvp[11] * pn.wz + mvp[15];
+          if (cw > 0.1) {
+            const sx = ((cx / cw) * 0.5 + 0.5) * cssW;
+            const sy = (0.5 - (cy / cw) * 0.5) * cssH;
+            const pw = pn.pw || pn.el.offsetWidth || 104;
+            const ph = pn.ph || pn.el.offsetHeight || 36;
+            const halfW = pw * 0.5;
+            let visible = (sx - halfW) >= marginL
+              && (sx + halfW) <= (cssW - marginR)
+              && (sy - ph) >= safeTopY
+              && sy <= safeBotY;
+            if (visible) {
+              const chipBox = [sx - halfW, sx + halfW, sy - ph, sy - 14];
+              const stemBox = [sx - 7, sx + 7, sy - 14, sy + 2];
+              for (const p of placed) {
+                if (
+                  rectsHit(chipBox, p.chip, 6, 4) ||
+                  rectsHit(chipBox, p.stem, 4, 3) ||
+                  rectsHit(stemBox, p.chip, 4, 3)
+                ) {
+                  visible = false;
+                  break;
+                }
+              }
+              if (visible) placed.push({ chip: chipBox, stem: stemBox });
+            }
+            pn.el.style.opacity = visible ? '1' : '0';
+            pn.el.style.pointerEvents = visible ? '' : 'none';
+            pn.el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
+          } else {
+            pn.el.style.opacity = '0';
+            pn.el.style.pointerEvents = 'none';
+          }
+        }
+
+        rafId = requestAnimationFrame(renderFrame);
+      }
+
+      // Load local offline dem_256.png + sat_1024.jpg in parallel
+      const loadImg = (url) => new Promise((res, rej) => {
+        const im = new Image();
+        im.onload = () => res(im);
+        im.onerror = rej;
+        im.src = url;
+      });
+
+      Promise.all([loadImg(m3.dem_url), loadImg(m3.sat_url)]).then(([demImg, satImg]) => {
+        if (destroyed) return;
+        const dw = demImg.width, dh = demImg.height;
+        const tmp = document.createElement('canvas');
+        tmp.width = dw; tmp.height = dh;
+        const tctx = tmp.getContext('2d');
+        tctx.drawImage(demImg, 0, 0);
+        const raw = tctx.getImageData(0, 0, dw, dh).data;
+
+        const GRID = 176;
+        const hGrid = new Float32Array(GRID * GRID);
+        const fGrid = new Float32Array(GRID * GRID);
+        for (let j = 0; j < GRID; j++) {
+          const sy = Math.min(dh - 1, Math.round((j / (GRID - 1)) * (dh - 1)));
+          for (let i = 0; i < GRID; i++) {
+            const sx = Math.min(dw - 1, Math.round((i / (GRID - 1)) * (dw - 1)));
+            const o = (sy * dw + sx) * 4;
+            hGrid[j * GRID + i] = (raw[o] * 256 + raw[o + 1]) / 65535.0;
+            fGrid[j * GRID + i] = raw[o + 2] / 255.0;
+          }
+        }
+
+        const verts = new Float32Array(GRID * GRID * 10);
+        const dxW = WORLD_W / (GRID - 1);
+        const dzW = WORLD_D / (GRID - 1);
+        for (let j = 0; j < GRID; j++) {
+          const v = j / (GRID - 1);
+          for (let i = 0; i < GRID; i++) {
+            const u = i / (GRID - 1);
+            const idx = j * GRID + i;
+            const h = hGrid[idx];
+            const hL = hGrid[j * GRID + Math.max(0, i - 1)] * WORLD_H;
+            const hR = hGrid[j * GRID + Math.min(GRID - 1, i + 1)] * WORLD_H;
+            const hU = hGrid[Math.max(0, j - 1) * GRID + i] * WORLD_H;
+            const hD = hGrid[Math.min(GRID - 1, j + 1) * GRID + i] * WORLD_H;
+            let nx = (hL - hR) / (2 * dxW);
+            let ny = 1.0;
+            let nz = (hU - hD) / (2 * dzW);
+            const nl = Math.hypot(nx, ny, nz) || 1;
+            nx /= nl; ny /= nl; nz /= nl;
+
+            const o = idx * 10;
+            verts[o + 0] = (u - 0.5) * WORLD_W;
+            verts[o + 1] = h * WORLD_H;
+            verts[o + 2] = (v - 0.5) * WORLD_D;
+            verts[o + 3] = nx;
+            verts[o + 4] = ny;
+            verts[o + 5] = nz;
+            verts[o + 6] = u;
+            verts[o + 7] = v;
+            verts[o + 8] = h;
+            verts[o + 9] = fGrid[idx];
+          }
+        }
+
+        const indices = new Uint16Array((GRID - 1) * (GRID - 1) * 6);
+        let p = 0;
+        for (let j = 0; j < GRID - 1; j++) {
+          for (let i = 0; i < GRID - 1; i++) {
+            const a = j * GRID + i;
+            const b = a + 1;
+            const c = a + GRID;
+            const d = c + 1;
+            indices[p++] = a; indices[p++] = c; indices[p++] = b;
+            indices[p++] = b; indices[p++] = c; indices[p++] = d;
+          }
+        }
+        idxCount = indices.length;
+
+        vbo = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+        gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
+
+        ibo = gl.createBuffer();
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+
+        satTex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, satTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, satImg);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.generateMipmap(gl.TEXTURE_2D);
+
+        ready = true;
+        if (!paused) rafId = requestAnimationFrame(renderFrame);
+      }).catch(() => {
+        setHeroViewMode('photo');
+      });
+
+      const obs = new IntersectionObserver(entries => {
+        const vis = Boolean(entries[0]?.isIntersecting) && !document.hidden && STATE.heroViewMode === '3d';
+        paused = !vis;
+        if (!paused && ready && !rafId) rafId = requestAnimationFrame(renderFrame);
+      }, { threshold: 0.04 });
+      obs.observe(heroSec);
+
+      const onVis = () => {
+        paused = document.hidden || STATE.heroViewMode !== '3d';
+        if (!paused && ready && !rafId) rafId = requestAnimationFrame(renderFrame);
+      };
+      document.addEventListener('visibilitychange', onVis);
+
+      hero3dApi = {
+        setPaused(pVal) {
+          paused = Boolean(pVal) || document.hidden;
+          if (!paused && ready && !rafId) rafId = requestAnimationFrame(renderFrame);
+        },
+        setScrubNorm(v) { scrubNorm = v; },
+        orbitBy(dyaw) { targetYaw = Math.max(-0.48, Math.min(0.88, targetYaw + dyaw)); },
+        destroy() {
+          destroyed = true;
+          if (rafId) cancelAnimationFrame(rafId);
+          obs.disconnect();
+          window.removeEventListener('resize', resize);
+          document.removeEventListener('visibilitychange', onVis);
+        }
+      };
+    }
+
     function applyTheme() {
       const isSlope = STATE.theme === 'slope';
       document.body.dataset.theme = isSlope ? 'slope' : 'night';
@@ -2123,7 +3112,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (freezeM >= 1220 && freezeM <= 1920) {
         parts.push(`0°C на ${freezeM} м`);
       } else if (freezeM < 1220) {
-        parts.push(`Мороз всюди (${fmtTemp1(m.temp_now_base)}…${fmtTemp1(m.temp_now_top)})`);
+        const tLo = Math.min(Number(m.temp_now_base), Number(m.temp_now_top));
+        const tHi = Math.max(Number(m.temp_now_base), Number(m.temp_now_top));
+        parts.push(`Мороз всюди (${fmtTemp1(tLo)}…${fmtTemp1(tHi)})`);
       } else {
         parts.push(`Плюс на всій горі (${fmtTemp1(m.temp_now_top)} верх)`);
       }
@@ -4893,7 +5884,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const heroNightRowHtml = nightBadgeTxt ? `
         <div class="hero-night-row">
           <span class="hero-night-pill ${isDaylightCachedHero ? 'is-daylight' : ''} num">
-            ${isDaylightCachedHero ? ICONS.sun : ICONS.moon}
+            ${isDaylightCachedHero ? ICONS.sun : (String(nightBadgeTxt).startsWith('Камера') ? ICONS.cam : ICONS.moon)}
             <span id="heroNightBadge">${esc(nightBadgeTxt)}</span>
           </span>
           ${hs.can_toggle_live ? `<button class="hero-live-toggle" id="heroNightToggle" onclick="toggleHeroNightLive()">Зараз ↗</button>` : ''}
@@ -4908,21 +5899,31 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           ? `${heroShort} · ${heroCamMatched.captured_time}`
           : 'Камера недоступна';
 
+      const hero3dFootLabel = `3D-гора Драгобрат · ${heroShort}`;
+      const heroMetaFull = _ridgeDefaultReadout(c);
+      const heroMetaMob = (c.fog?.cloud_base_m && (c.fog?.top_1700?.score || 0) >= 45)
+        ? `Хмара з ${c.fog.cloud_base_m} м`
+        : (m.freezing_level_m >= 1220 && m.freezing_level_m <= 1920 ? `0°C · ${m.freezing_level_m} м` : 'Хребет відкритий');
+
       document.getElementById('app').innerHTML = `
-        <!-- SCREEN 1: FULL-BLEED CINEMATIC LIVING CROSS-SECTION HERO -->
-        <section id="sec-hero" class="hero ${nightBadgeTxt ? 'has-night-row' : ''} ${fogNowOnCached ? 'fog-dim' : ''}">
+        <!-- SCREEN 1: FULL-BLEED INTERACTIVE 3D WEBGL DRAGOBRAT MOUNTAIN HERO (v11.0) -->
+        <section id="sec-hero" class="hero ${STATE.heroViewMode === 'photo' ? 'photo-mode' : ''} ${nightBadgeTxt ? 'has-night-row' : ''} ${fogNowOnCached ? 'fog-dim' : ''}">
           <div class="hero-bg">
             ${hs.src ? `<img id="heroBgImg" src="${esc(hs.src)}" ${hs.live_url ? `data-live-url="${esc(hs.live_url)}"` : ''} alt="${esc(hs.name)}" />` : ''}
+          </div>
+          <div class="hero-3d-wrap" id="hero3dWrap">
+            <canvas id="hero3dCanvas" aria-label="Інтерактивна 3D-гора Драгобрат"></canvas>
           </div>
           <div class="hero-scrim"></div>
           <canvas id="heroAtmoCanvas" aria-hidden="true"></canvas>
           <div class="hero-grain"></div>
+          <div id="hero3dPins"></div>
 
           <div class="hero-top">
             <div class="hero-nav">
               <div class="loc-title">
                 <span>Драгобрат</span>
-                <span class="loc-sub num">1280–1866 м</span>
+                <span class="loc-sub num">1280–1865 м</span>
               </div>
               <div class="nav-right">
                 <span class="glass-chip num" id="heroFreshnessPill">
@@ -4942,11 +5943,24 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
               <button class="role-btn ${STATE.role === 'snowboard' ? 'active' : ''}" data-role="snowboard" onclick="setRole('snowboard')">Я · Борд</button>
               <button class="role-btn ${STATE.role === 'ski' ? 'active' : ''}" data-role="ski" onclick="setRole('ski')">Друг · Лижі</button>
             </div>
+
+            <div class="hero-3d-bar">
+              <div class="hero-view-seg" role="tablist" aria-label="Режим фону гори">
+                <button class="hv-btn ${STATE.heroViewMode !== 'photo' ? 'active' : ''}" data-hview="3d" onclick="setHeroViewMode('3d')">3D Гора</button>
+                <button class="hv-btn ${STATE.heroViewMode === 'photo' ? 'active' : ''}" data-hview="photo" onclick="setHeroViewMode('photo')">Фото</button>
+              </div>
+              <div class="hero-3d-meta num">
+                <span class="meta-mob">${esc(heroMetaMob)}</span>
+                <span class="meta-desk">${esc(heroMetaFull)}</span>
+                <span id="hero3dHint" class="hero-3d-hint">· ↔ крути</span>
+              </div>
+            </div>
             ${heroNightRowHtml}
             <div class="offline-bar" id="offlineBar" role="status" aria-live="polite"></div>
           </div>
 
-          ${buildRidgeCrossSectionHtml(c)}
+          <div class="hero-3d-window"></div>
+          ${buildAltElevatorHtml(c)}
 
           <div class="hero-bottom">
             <div class="hero-main-col">
@@ -5007,7 +6021,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             <div class="hero-foot" style="grid-column:1 / -1;">
               <span class="cam-source">
                 ${ICONS.cam}
-                <span id="heroCamCredit">${esc(heroFootLabel)}</span>
+                <span id="heroCamCredit" data-label-3d="${esc(hero3dFootLabel)}" data-label-photo="${esc(heroFootLabel)}">${esc(STATE.heroViewMode === 'photo' ? heroFootLabel : hero3dFootLabel)}</span>
               </span>
               <a class="scroll-cue" href="#sec-map">
                 <span>3D-карта</span>
@@ -5243,7 +6257,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       `;
 
       applyTheme();
-      initRidgeScrubber();
+      initHero3DMountain();
+      initAltElevator();
       initHeroAtmoCanvas();
       initSheetSwipe();
       if (STATE.role !== 'both') updateHeroRoleText();
@@ -5356,7 +6371,7 @@ def _compute_sw_version(static_dir: Path) -> str:
     sw_src = static_dir / "sw.js"
     if sw_src.exists():
         h.update(sw_src.read_bytes())
-    for sub in ("vendor", "fonts", "icons"):
+    for sub in ("vendor", "fonts", "icons", "mountain"):
         d = static_dir / sub
         if d.exists():
             for p in sorted(d.rglob("*")):
@@ -5370,7 +6385,7 @@ def _copy_static_assets(docs_dir: Path, static_dir: Path = STATIC_DIR) -> None:
     """Copy self-hosted vendor JS/CSS, fonts, PNG icons, SVG icon and rendered sw.js into docs/."""
     if not static_dir.exists():
         return
-    for sub in ("vendor", "fonts", "icons"):
+    for sub in ("vendor", "fonts", "icons", "mountain"):
         src_sub = static_dir / sub
         if src_sub.exists():
             shutil.copytree(src_sub, docs_dir / sub, dirs_exist_ok=True)

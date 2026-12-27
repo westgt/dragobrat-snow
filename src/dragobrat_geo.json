@@ -4239,5 +4239,127 @@
         "elev_m": 1866
       }
     ]
+  },
+  "mountain_3d": {
+    "source": "AWS Terrarium DEM z13 + Esri World Imagery z14",
+    "dem_url": "mountain/dem_256.png",
+    "sat_url": "mountain/sat_1024.jpg",
+    "grid_size": 256,
+    "bbox": {
+      "lon_min": 24.198,
+      "lon_max": 24.274,
+      "lat_min": 48.212,
+      "lat_max": 48.268
+    },
+    "min_elev_m": 855,
+    "max_elev_m": 1873,
+    "treeline_m": 1480,
+    "landmarks": [
+      {
+        "id": "blyznytsia",
+        "label": "Близниця",
+        "kind": "peak",
+        "zone_id": null,
+        "u": 0.4367,
+        "v": 0.8127,
+        "elev_m": 1865
+      },
+      {
+        "id": "zhandarm",
+        "label": "Жандарм",
+        "kind": "peak",
+        "zone_id": "zhandarm",
+        "u": 0.4271,
+        "v": 0.6413,
+        "elev_m": 1753
+      },
+      {
+        "id": "stih",
+        "label": "Стіг",
+        "kind": "peak",
+        "zone_id": "stih",
+        "u": 0.3436,
+        "v": 0.3055,
+        "elev_m": 1692
+      },
+      {
+        "id": "vershyna",
+        "label": "Вершина",
+        "kind": "lift",
+        "zone_id": "vershyna",
+        "u": 0.4553,
+        "v": 0.4071,
+        "elev_m": 1438
+      },
+      {
+        "id": "chaika",
+        "label": "Чайка",
+        "kind": "lift",
+        "zone_id": "chaika",
+        "u": 0.5132,
+        "v": 0.4143,
+        "elev_m": 1407
+      },
+      {
+        "id": "oaza",
+        "label": "Оаза",
+        "kind": "lift",
+        "zone_id": "oaza",
+        "u": 0.5816,
+        "v": 0.3893,
+        "elev_m": 1368
+      },
+      {
+        "id": "zhuravel",
+        "label": "Журавель",
+        "kind": "lift",
+        "zone_id": "zhuravel",
+        "u": 0.6645,
+        "v": 0.4607,
+        "elev_m": 1269
+      }
+    ],
+    "resort_lights": [
+      {
+        "u": 0.6026,
+        "v": 0.3893,
+        "elev_m": 1344.1
+      },
+      {
+        "u": 0.5684,
+        "v": 0.3679,
+        "elev_m": 1344.7
+      },
+      {
+        "u": 0.625,
+        "v": 0.4143,
+        "elev_m": 1335.8
+      },
+      {
+        "u": 0.5421,
+        "v": 0.3482,
+        "elev_m": 1328.7
+      },
+      {
+        "u": 0.6421,
+        "v": 0.3661,
+        "elev_m": 1279.7
+      },
+      {
+        "u": 0.5789,
+        "v": 0.4321,
+        "elev_m": 1368.6
+      },
+      {
+        "u": 0.5197,
+        "v": 0.3893,
+        "elev_m": 1357.1
+      },
+      {
+        "u": 0.6605,
+        "v": 0.4464,
+        "elev_m": 1266.6
+      }
+    ]
   }
 }

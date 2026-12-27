@@ -29,6 +29,8 @@ const SHELL_LIST = [
   './fonts/inter-tight-600-latin.woff2',
   './fonts/inter-tight-700-cyrillic.woff2',
   './fonts/inter-tight-700-latin.woff2',
+  './mountain/dem_256.png',
+  './mountain/sat_1024.jpg',
 ];
 
 const TILE_HOSTS = [
@@ -138,11 +140,12 @@ self.addEventListener('fetch', (event) => {
 
   const path = url.pathname;
 
-  // 3. Static shell assets (vendor, fonts, icons, manifest): cache-first
+  // 3. Static shell assets (vendor, fonts, icons, mountain, manifest): cache-first
   if (
     path.includes('/vendor/') ||
     path.includes('/fonts/') ||
     path.includes('/icons/') ||
+    path.includes('/mountain/') ||
     path.endsWith('/manifest.json') ||
     path.endsWith('/icon.svg')
   ) {
