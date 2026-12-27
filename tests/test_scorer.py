@@ -269,7 +269,7 @@ def test_snow_stratigraphy_detects_buried_crust_under_fresh_snow():
     assert pie["has_buried_crust"] is True
     assert pie["layers"][0]["kind"] == "powder"
     assert any(l["kind"] == "crust" and l["risk"] is True for l in pie["layers"])
-    assert "кірк" in pie["summary"].lower()
+    assert "скорин" in pie["summary"].lower()
 
 
 def test_trip_window_finds_best_3day_powder_and_rejects_bad_10days():
@@ -556,7 +556,7 @@ def test_gear_buried_crust_overrides_calm_and_keeps_bad():
     apply_snow_pie_to_pack_gear(bad_gear, pie)
     assert bad_gear["pack"]["level"] == "bad"
     assert bad_gear["pack"]["title"] == "Лавинний мінімум + захист"
-    assert "похована кірка від 23.12" in bad_gear["pack"]["why"]
+    assert "скоринка від 23.12" in bad_gear["pack"]["why"]
 
 
 def test_build_copies_static_sw_stable_no_cdn_and_no_hyphen_minus_temps(tmp_path):

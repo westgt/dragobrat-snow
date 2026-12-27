@@ -33,8 +33,10 @@ from .config import (
     SNOW_CONFIRM_ON_PCT,
     TELEGRAM_CHANNELS,
     TIMELAPSE_CAMS,
+    TIMELAPSE_MAX_FRAMES,
     TIMELAPSE_MAX_HOURS,
     TIMELAPSE_MIN_GAP_MINUTES,
+    UPDATE_INTERVAL_HOURS,
     TIMEZONE,
     WEBCAM_FRESH_CAL_HOURS,
     WEBCAM_MAX_AGE_HOURS,
@@ -529,7 +531,7 @@ def update_timelapse_archive(
 
         kept.sort(key=lambda x: x["t_utc"])
 
-        # Append fresh frame if gap >= TIMELAPSE_MIN_GAP_MINUTES (or archive empty)
+        # Append fresh frame if strictly newer and gap >= TIMELAPSE_MIN_GAP_MINUTES (or archive empty)
         cam = cams_by_slug.get(slug)
         if (
             cam
@@ -539,9 +541,10 @@ def update_timelapse_archive(
         ):
             frame_dt = _parse_iso_utc(cam.get("captured_at_utc")) or now_utc
             last_dt = _parse_iso_utc(kept[-1]["t_utc"]) if kept else None
+            is_strictly_newer = last_dt is None or frame_dt > last_dt
             gap_mins = (frame_dt - last_dt).total_seconds() / 60.0 if last_dt else 9999.0
             src_file = docs_dir / cam["local_path"]
-            if gap_mins >= TIMELAPSE_MIN_GAP_MINUTES and src_file.exists():
+            if is_strictly_newer and gap_mins >= TIMELAPSE_MIN_GAP_MINUTES and src_file.exists():
                 fname = frame_dt.strftime("%Y%m%dT%H%MZ") + ".jpg"
                 rel_dest = f"timelapse/{slug}/{fname}"
                 if _save_jpeg_resized(
@@ -560,6 +563,10 @@ def update_timelapse_archive(
                         }
                     )
 
+        # Cap total retained frames per camera to TIMELAPSE_MAX_FRAMES
+        if len(kept) > TIMELAPSE_MAX_FRAMES:
+            kept = kept[-TIMELAPSE_MAX_FRAMES:]
+
         # Prune any orphan JPEGs on disk not in manifest
         valid_names = {Path(x["file"]).name for x in kept}
         for jpg in cam_dir.glob("*.jpg"):
@@ -569,7 +576,7 @@ def update_timelapse_archive(
         frames_out[slug] = kept
 
     now_kyiv = now_utc.astimezone(KYIV_TZ)
-    next_kyiv = (now_kyiv + timedelta(hours=3)).strftime("%H:%M")
+    next_kyiv = (now_kyiv + timedelta(hours=UPDATE_INTERVAL_HOURS)).strftime("%H:%M")
 
     # Build day tick labels across the 72h axis
     day_ticks: list[dict[str, Any]] = []
@@ -583,11 +590,14 @@ def update_timelapse_archive(
             day_ticks.append({"label": WEEKDAYS_SHORT_UA[cur_date.weekday()], "pos_pct": pos_pct})
         cur_date += timedelta(days=1)
 
+    gap_label = f"~{UPDATE_INTERVAL_HOURS} год" if UPDATE_INTERVAL_HOURS >= 1 else "~1 год"
     manifest_obj = {
         "updated_at_utc": now_utc.isoformat(),
         "window_start_utc": cutoff_utc.isoformat(),
         "window_end_utc": now_utc.isoformat(),
         "max_hours": TIMELAPSE_MAX_HOURS,
+        "max_frames": TIMELAPSE_MAX_FRAMES,
+        "gap_label": gap_label,
         "next_frame_kyiv": next_kyiv,
         "cams": [dict(m) for m in TIMELAPSE_CAMS],
         "day_ticks": day_ticks,

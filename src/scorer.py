@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import statistics
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -17,12 +18,54 @@ from .config import (
     FORECAST_DAYS,
     GOOD_DAY_MIN_DEPTH_CM,
     NIGHT_DARK_LUMA_THRESHOLD,
+    PIE_FOREST_GAIN_LEE_COEF,
+    PIE_FOREST_GAIN_OTHER_COEF,
+    PIE_GROOMER_COMPACT,
+    PIE_MELT_CM_PER_DEG,
+    PIE_PISTE_LOSS_COEF,
+    PIE_POWDER_SETTLE_FLOOR,
+    PIE_POWDER_SETTLE_PER_DAY,
+    PIE_PROFILES,
+    PIE_RAIN_MELT_CM_PER_MM,
+    PIE_RIDGE_LOSS_COEF,
+    PIE_WIND_BASE_KMH,
+    PIE_WIND_SPAN_KMH,
     SNOW_CONFIRM_MIN_CAMS,
     SNOW_CONFIRM_OFF_PCT,
     SNOW_CONFIRM_ON_PCT,
     TIMEZONE,
+    TREELINE_M,
     WEBCAM_FRESH_CAL_HOURS,
 )
+
+# Plain-Ukrainian dictionary: code -> (human title describing how it feels underfoot, 1-line explanation)
+PLAIN_TERMS: dict[str, tuple[str, str]] = {
+    # Snow types (Hero + Forecast)
+    "low_snow": ("Мало снігу — каміння близько", "Шар тонкий, на перегинах проступає трава й каміння"),
+    "slush": ("Мокрий важкий сніг", "Тепло: сніг липне, гальмує, ввечері підмерзає в горбки"),
+    "powder": ("Свіжий м'який сніг", "Нещодавно насипало, дошка пливе, падати не боляче"),
+    "ice": ("Лід — канти ковзають", "Сніг змерз у гладку тверду поверхню, чути скрегіт"),
+    "crust": ("Твердий змерзлий сніг", "Сніг підтанув або його прибив вітер, а потім змерз: зверху тверда скоринка, дошка стукає й ковзає"),
+    "good": ("Добрий укатаний сніг", "Рівно, тримає кант, без льоду"),
+    # Trail snow feels
+    "feel_freeride_early": ("Рано для фрірайду", "Для позатрасової лінії снігу ще замало — близько каміння й чорничник"),
+    "feel_thin": ("Тонкий сніг", "Шар снігу занадто тонкий, на перегинах можливі лисини"),
+    "feel_milk": ("У молоці", "Вище лінії лісу туман зливає сніг із небом, рельєф не видно"),
+    "feel_ice": ("Тверде, місцями лід", "Слизька змерзла поверхня — потрібні гострі канти"),
+    "feel_drift_over_crust": ("Свіжий сніг на твердій основі", "Вітер насипав м'якого поверх твердого шару, на крутому може зісковзнути пластом"),
+    "feel_forest_ok": ("У лісі щільний, але м'якше", "Дерева гасять вітер і бережуть м'якший сніг"),
+    "feel_hard": ("Твердий змерзлий", "Сніг збитий вітром або підмерз після відлиги — відчутно стукає під ногами"),
+    "feel_drift_soft": ("Вітер намів м'якого", "Сюди знесло свіжий сніг із хребта — м'якше, ніж на відкритих схилах"),
+    "feel_fresh": ("Свіжий м'який сніг", "Нещодавно насипало — приємне м'яке катання"),
+    "feel_wet": ("Внизу мокро й липко", "Плюсова температура на низу — сніг важкий і гальмує"),
+    "feel_packed_ok": ("Щільний, добре їдеться", "Рівний робочий сніг, впевнено тримає кант"),
+    # Snow Pie stratigraphy layers
+    "layer_powder": ("Свіжий м'який", "Нещодавно насипало при мінусі — легкий і пухкий шар"),
+    "layer_wind": ("Здутий вітром, твердий", "Сильний вітер збив сніжинки в щільну тверду плиту"),
+    "layer_packed": ("Осілий щільний", "Укатаний або осілий за кілька днів рівний робочий сніг"),
+    "layer_crust": ("Крижана скоринка", "Після дощу чи відлиги змерзла плівка льоду — по ній ковзає все, що лежить зверху"),
+    "layer_base": ("Стара тверда основа", "Сніг, що лежить давно й злежався біля самої землі"),
+}
 
 KYIV_TZ = ZoneInfo(TIMEZONE)
 UA_WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"]
@@ -320,24 +363,24 @@ def _build_plain_language(
         elif day_max_temp_base >= 1.5:
             verdict_summary = "Вдень на базі плюс і мокрий сніг — найкраще катання буде з самого ранку до обіду."
         else:
-            verdict_summary = "Цілком робочий день без вау-пухляку — обирайте схили на карті нижче."
+            verdict_summary = "Цілком робочий день без свіжого снігопаду — обирайте схили на карті нижче."
     elif overall >= 2.8:
-        verdict_title = "Жорстко: тонкий шар на насті" if ice_score >= 52 else "Так собі — без особливого кайфу"
+        verdict_title = "Жорстко: мало снігу на твердій основі" if ice_score >= 52 else "Так собі — без особливого кайфу"
         if ice_score >= 52:
-            verdict_summary = "Траси працюють і сніг є, але після відлиги під ним жорсткий наст — лижі втримаються краще, на борді на крутяках слизько."
+            verdict_summary = "Траси працюють і сніг є, але після відлиги під ним тверда змерзла основа — лижі втримаються краще, на борді на крутяках слизько."
         else:
-            verdict_summary = "Умови посередні (туман, вітер або жорсткий розкатаний сніг) — їхати варто хіба якщо ви вже на місці."
+            verdict_summary = "Умови посередні (туман, вітер або твердий розкатаний сніг) — їхати варто хіба якщо ви вже на місці."
     else:
         verdict_title = "Сиди вдома — кататись зараз погано"
         verdict_summary = "Комбінація льоду, тонкого снігу або важкої погоди — задоволення мінімум, краще дочекатись снігопаду."
 
     # Plain condition descriptions
     if ice_score >= 75:
-        ice_plain = "Ковзанка / бетон — дошка буде зриватись на крутяках, лижам потрібні гострі канти"
+        ice_plain = "Ковзанка / лід — дошка буде зриватись на крутяках, лижам потрібні гострі канти"
     elif ice_score >= 52:
         ice_plain = "Слизько й жорстко — на крутих ділянках місцями голий лід"
     elif ice_score >= 30:
-        ice_plain = "Щільний сніг із жорсткою кіркою — терпимо, але не м'який пух"
+        ice_plain = "Твердий змерзлий сніг із крижаною скоринкою — терпимо, але не м'який"
     else:
         ice_plain = "М'яке чіпке покриття — кантуватись легко, льоду майже немає"
 
@@ -707,22 +750,28 @@ def _score_trails(
         drop_m = int(pr.get("drop_m", 60))
         aspect = pr.get("aspect", "Пн-Сх")
         forest = bool(pr.get("forest", False))
+        forest_share = float(pr.get("forest_share", 1.0 if forest else 0.0))
+        sector = pr.get("sector") or ("forest" if forest else "piste")
+        sector_id = pr.get("sector_id") or f"{zid}_{sector}"
+        hidden = bool(pr.get("hidden", False))
 
-        # Windward vs Leeward physics (wind_dir_deg = direction wind blows FROM)
+        # Continuous windward vs leeward landscape physics (w=+1 windward, w=-1 leeward)
         asp_deg = ASPECT_DEG.get(aspect, 45.0)
-        windward_diff = _angle_diff(asp_deg, wind_dir_deg)
-        leeward_diff = _angle_diff(asp_deg, (wind_dir_deg + 180.0) % 360.0)
+        w_cos = math.cos(math.radians(asp_deg - wind_dir_deg))
+        wind_t = _clamp((day_max_gust_top - PIE_WIND_BASE_KMH) / PIE_WIND_SPAN_KMH, 0.0, 1.0)
+        forest_damp = max(0.25, 1.0 - 0.6 * forest_share)
+        wind_force = w_cos * wind_t * forest_damp
 
-        if forest:
+        if forest_share >= 0.50:
             wind_effect = "sheltered"
             wind_effect_label = "Захищено лісом"
-        elif windward_diff <= 55.0 and day_max_gust_top >= 35.0:
+        elif wind_force >= 0.28:
             wind_effect = "scour"
-            wind_effect_label = "Навітряний — видуває кірку"
-        elif leeward_diff <= 55.0 and day_max_gust_top >= 28.0:
+            wind_effect_label = "Вітер в лоб — здуває сніг до твердого"
+        elif wind_force <= -0.25 and day_max_gust_top >= 28.0:
             if snow_72h_top >= 4.0:
                 wind_effect = "drift"
-                wind_effect_label = "Підвітряний — намітає сніг"
+                wind_effect_label = "Вітер у спину — сюди намітає"
             else:
                 wind_effect = "lee_calm"
                 wind_effect_label = "Підвітряний — тихіше від вітру"
@@ -733,26 +782,27 @@ def _score_trails(
             wind_effect = "calm"
             wind_effect_label = "Спокійний вітер"
 
-        # 1. Local ice/crust risk based on steepness, aspect, wind scour & forest shelter
+        # 1. Local ice/crust risk based on steepness, solar thaw aspect, continuous wind & forest shelter
+        ratio_mid = _clamp((e_mid - ELEVATION_BASE_M) / float(ELEVATION_TOP_M - ELEVATION_BASE_M), 0.0, 1.0)
+        temp_e_max = day_max_temp_base - 2.3 * ratio_mid
         local_ice = float(ice_score)
         if steep >= 17.0 or diff == "advanced":
             local_ice += 14.0
         elif steep >= 14.0:
             local_ice += 6.0
-        if forest and steep <= 12.5:
-            local_ice -= 14.0
-        if aspect in ("Пд", "Пд-Сх", "Пд-Зх") and ice_score >= 40:
+        if forest_share >= 0.50 and steep <= 13.0:
+            local_ice -= 14.0 * forest_share
+        elif forest_share >= 0.35:
+            local_ice -= 6.0 * forest_share
+        if aspect in ("Пд", "Пд-Сх", "Пд-Зх") and temp_e_max > 0.0:
             local_ice += 6.0
         elif aspect in ("Пн", "Пн-Сх", "Пн-Зх"):
             local_ice -= 5.0
-        if wind_effect == "scour":
-            local_ice += 10.0
-        elif wind_effect == "drift":
-            local_ice -= 8.0
+        # Continuous wind scour increases ice/crust; leeward drift softens it
+        local_ice += 12.0 * wind_force
         local_ice_i = int(round(_clamp(local_ice, 5, 88)))
 
         # 2. Local fog / milk check across trail's actual elevation span (top vs bottom!)
-        ratio_mid = _clamp((e_mid - ELEVATION_BASE_M) / float(ELEVATION_TOP_M - ELEVATION_BASE_M), 0.0, 1.0)
         fog_sc = fog_base["score"] + (fog_top["score"] - fog_base["score"]) * ratio_mid
         if cloud_base_m is not None:
             if e_bot >= cloud_base_m + 30:
@@ -769,14 +819,16 @@ def _score_trails(
         else:
             fog_label = "Видимість нормальна" if fog_sc < 45 else "Легка димка"
 
-        if forest:
-            fog_sc = max(8.0, fog_sc - 18.0)
+        if forest_share >= 0.50:
+            fog_sc = max(8.0, fog_sc - 18.0 * forest_share)
             if "Уся траса" in fog_label:
                 fog_label = "Туман, але дерева дають контраст"
         fog_sc_i = int(round(_clamp(fog_sc, 5, 95)))
 
-        # 3. Local snow depth & riding feel
-        local_depth = depth_top_cm if e_mid >= 1520 else depth_base_cm
+        # 3. Continuous landscape snow depth (elevation lerp + wind scour/drift)
+        depth_e = depth_base_cm + (depth_top_cm - depth_base_cm) * ratio_mid
+        depth_mult = 1.0 - 0.25 * max(w_cos, 0.0) * wind_t * forest_damp + 0.20 * max(-w_cos, 0.0) * wind_t * forest_damp
+        local_depth = round(max(0.0, depth_e * depth_mult), 1)
         is_wet_bot = e_bot < freezing_level_m - 40 and day_max_temp_base >= 1.5
         wind_exposed = (not forest) and e_top >= 1560 and day_max_gust_top >= 42
 
@@ -794,12 +846,9 @@ def _score_trails(
             if local_ice_i >= 60:
                 sc -= 0.9
 
-        if wind_effect == "scour":
-            sc -= 0.7
-        elif wind_effect == "drift":
-            sc += 0.6
-        elif wind_exposed:
-            sc -= 0.4
+        sc -= 0.85 * wind_force
+        if wind_exposed and wind_force < 0.28:
+            sc -= 0.35
         if is_wet_bot:
             sc -= 0.6
 
@@ -807,47 +856,48 @@ def _score_trails(
         sb_sc = round(_clamp(sc - (0.6 if local_ice_i >= 62 and steep >= 15 else 0.2 if local_ice_i >= 55 else 0.0), 0.5, 10.0), 1)
         ski_sc = round(_clamp(sc + (0.5 if local_ice_i >= 50 and local_depth >= 24 else 0.0), 0.5, 10.0), 1)
 
-        # Status & concise plain-Ukrainian snow feel
+        # Status & concise plain-Ukrainian snow feel (zero unexplained jargon)
         if diff == "freeride" and local_depth < 42:
             status = "bad"
-            snow_feel = "Рано для фрірайду"
+            feel_key = "feel_freeride_early"
             summary = f"Для позатрасової лінії снігу ще замало (~{local_depth:.0f} см) — під тонким шаром каміння й чорничник."
         elif local_depth < 18:
             status = "bad"
-            snow_feel = "Тонкий сніг"
+            feel_key = "feel_thin"
             summary = f"База ще занадто тонка (~{local_depth:.0f} см), на перегинах можливі лисини."
         elif fog_sc_i >= 78 and not forest:
             status = "bad"
-            snow_feel = "У молоці"
+            feel_key = "feel_milk"
             summary = f"{fog_label}. Вище лінії лісу рельєф не читається; {wind_effect_label.lower()}."
         elif local_ice_i >= 68:
             status = "bad" if steep >= 15 else "warn"
-            snow_feel = "Жорстко / лід"
+            feel_key = "feel_ice"
             summary = (
-                f"На ухилі {steep:.0f}° жорстка підкладка ({local_ice_i}%), {wind_effect_label.lower()}. "
+                f"На ухилі {steep:.0f}° тверда слизька основа ({local_ice_i}%), {wind_effect_label.lower()}. "
                 + ("Лижі на кантах триматимуть, на борді слизько. " if ski_sc > sb_sc else "")
                 + f"{fog_label}."
             )
         elif local_ice_i >= 45:
             status = "warn"
-            snow_feel = "Намітає поверх насту" if wind_effect == "drift" else ("Щільний, у лісі ок" if forest else "Жорсткий наст")
+            feel_key = "feel_drift_over_crust" if wind_effect == "drift" else ("feel_forest_ok" if forest else "feel_hard")
             summary = (
-                f"{'У лісі сніг тримається м’якше й тихо від вітру' if forest else wind_effect_label + ' — підмерзлий щільний наст'}. "
+                f"{'У лісі сніг тримається м’якше й тихо від вітру' if forest else wind_effect_label + ' — підмерзлий твердий сніг'}. "
                 + f"{fog_label}."
             )
         elif snow_72h_top >= 15 and local_ice_i < 40:
             status = "good"
-            snow_feel = "Наметений пухляк" if wind_effect == "drift" else "Свіжий м'який сніг"
+            feel_key = "feel_drift_soft" if wind_effect == "drift" else "feel_fresh"
             summary = f"Кайфове м'яке покриття (+{snow_72h_top:.0f} см за 3 дні), {wind_effect_label.lower()}. {fog_label}."
         elif is_wet_bot:
             status = "warn"
-            snow_feel = "Внизу мокро / каша"
+            feel_key = "feel_wet"
             summary = f"Верх траси ({e_top} м) ще тримає, але викат ({e_bot} м) розкисає в мокрий сніг."
         else:
             status = "good" if sc >= 6.2 else "warn"
-            snow_feel = "Катальний щільний"
+            feel_key = "feel_packed_ok"
             summary = f"Рівний робочий сніг ({e_top} → {e_bot} м), {wind_effect_label.lower()}. {fog_label}."
 
+        snow_feel, snow_feel_hint = PLAIN_TERMS[feel_key]
         color_snow = _status_color(status)
         color_ice = "#E2624B" if local_ice_i >= 65 else "#E3B15A" if local_ice_i >= 42 else "#8DCB8F"
         color_fog = "#BDB7A9" if fog_sc_i >= 70 else "#E3B15A" if fog_sc_i >= 48 else "#8DCB8F"
@@ -856,6 +906,9 @@ def _score_trails(
             {
                 "id": tid,
                 "zone_id": zid,
+                "sector": sector,
+                "sector_id": sector_id,
+                "hidden": hidden,
                 "name": pr.get("name", f"Траса {tid}"),
                 "difficulty": diff,
                 "difficulty_ua": diff_ua,
@@ -866,6 +919,8 @@ def _score_trails(
                 "steep_deg": steep,
                 "aspect": aspect,
                 "forest": forest,
+                "forest_share": round(forest_share, 2),
+                "local_depth_cm": local_depth,
                 "mid_lon": pr.get("mid_lon", parent["lon"]),
                 "mid_lat": pr.get("mid_lat", parent["lat"]),
                 "score": sc,
@@ -880,6 +935,7 @@ def _score_trails(
                 "wind_effect_label": wind_effect_label,
                 "status": status,
                 "snow_feel": snow_feel,
+                "snow_feel_hint": snow_feel_hint,
                 "summary": summary,
                 "color_snow": color_snow,
                 "color_ice": color_ice,
@@ -888,6 +944,115 @@ def _score_trails(
         )
 
     return trails
+
+
+def _attach_landscape_sectors(
+    slopes: list[dict[str, Any]],
+    trails: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Aggregate visible trails by (zone_id, sector) with length-weighted landscape scores."""
+    def _st_color(st: str) -> str:
+        return {"good": "#8DCB8F", "ok": "#8DCB8F", "warn": "#E3B15A", "bad": "#E2624B"}.get(st, "#E3B15A")
+
+    subzones: list[dict[str, Any]] = []
+    for s in slopes:
+        zid = s["id"]
+        vis_trails = [t for t in trails if t["zone_id"] == zid and not t.get("hidden")]
+        if vis_trails:
+            e_lo = min(t["elev_bot"] for t in vis_trails)
+            e_hi = max(t["elev_top"] for t in vis_trails)
+            s["elevation"] = f"{e_lo}–{e_hi} м"
+
+        sectors_map: dict[str, dict[str, Any]] = {}
+        for sec_key in ("piste", "forest"):
+            grp = [t for t in vis_trails if t.get("sector") == sec_key]
+            if not grp:
+                continue
+            w_sum = float(sum(max(100, t["length_m"]) for t in grp))
+            sc = round(sum(t["score"] * max(100, t["length_m"]) for t in grp) / w_sum, 1)
+            sb_sc = round(sum(t["sb_score"] * max(100, t["length_m"]) for t in grp) / w_sum, 1)
+            ski_sc = round(sum(t["ski_score"] * max(100, t["length_m"]) for t in grp) / w_sum, 1)
+            ice_sc = int(round(sum(t["ice_score"] * max(100, t["length_m"]) for t in grp) / w_sum))
+            fog_sc = int(round(sum(t["fog_score"] * max(100, t["length_m"]) for t in grp) / w_sum))
+            depth_avg = round(sum(t["local_depth_cm"] * max(100, t["length_m"]) for t in grp) / w_sum, 1)
+            c_lon = round(sum(float(t["mid_lon"]) * max(100, t["length_m"]) for t in grp) / w_sum, 5)
+            c_lat = round(sum(float(t["mid_lat"]) * max(100, t["length_m"]) for t in grp) / w_sum, 5)
+            e_min = min(t["elev_bot"] for t in grp)
+            e_max = max(t["elev_top"] for t in grp)
+            best_t = max(grp, key=lambda x: x["score"])
+            status, status_label = _status_from_score(sc)
+            if fog_sc >= 78 and sec_key == "piste":
+                status, status_label = "bad", "У молоці"
+            elif all(t["status"] == "bad" for t in grp):
+                status, status_label = "bad", best_t["snow_feel"]
+
+            color_snow = _st_color(status)
+            color_ice = "#E2624B" if ice_sc >= 65 else "#E3B15A" if ice_sc >= 42 else "#8DCB8F"
+            color_fog = "#BDB7A9" if fog_sc >= 70 else "#E3B15A" if fog_sc >= 48 else "#8DCB8F"
+            pie_prof = "forest" if sec_key == "forest" else ("ridge" if (zid == "zhandarm" or e_max >= 1620) else "piste")
+            sec_title = "Ліс і поза трасою" if sec_key == "forest" else "Траси"
+            short_lbl = f"{s['short_name']} · {'Ліс' if sec_key == 'forest' else 'Траси'}"
+            if zid in ("oaza", "zhuravel"):
+                short_lbl = s["short_name"]
+            elif zid == "zhandarm":
+                short_lbl = "Жандарм · гребінь"
+
+            sec_obj = {
+                "sector_id": f"{zid}_{sec_key}",
+                "zone_id": zid,
+                "sector": sec_key,
+                "label": sec_title,
+                "short_label": short_lbl,
+                "elevation": f"{e_min}–{e_max} м",
+                "score": sc,
+                "sb_score": sb_sc,
+                "ski_score": ski_sc,
+                "sb_word": _score_word(sb_sc),
+                "ski_word": _score_word(ski_sc),
+                "ice_score": ice_sc,
+                "fog_score": fog_sc,
+                "depth_cm": depth_avg,
+                "wind_kmh": int(round(s["wind_kmh"] * (0.55 if sec_key == "forest" else 1.0))),
+                "status": status,
+                "status_label": status_label,
+                "snow_feel": best_t["snow_feel"],
+                "snow_feel_hint": best_t["snow_feel_hint"],
+                "summary": best_t["summary"],
+                "color_snow": color_snow,
+                "color_ice": color_ice,
+                "color_fog": color_fog,
+                "pie_profile": pie_prof,
+                "trail_count": len(grp),
+                "centroid_lon": c_lon,
+                "centroid_lat": c_lat,
+            }
+            sectors_map[sec_key] = sec_obj
+            subzones.append(sec_obj)
+
+        s["sectors"] = sectors_map
+        s["has_both_sectors"] = ("piste" in sectors_map) and ("forest" in sectors_map)
+        if s["has_both_sectors"]:
+            p_sc = sectors_map["piste"]["score"]
+            f_sc = sectors_map["forest"]["score"]
+            s["default_sector"] = "forest" if f_sc > p_sc else "piste"
+            diff_val = round(abs(f_sc - p_sc), 1)
+            if diff_val >= 0.4:
+                s["sector_diff_note"] = (
+                    f"у лісі сьогодні краще +{diff_val:.1f}"
+                    if f_sc > p_sc
+                    else f"на трасах сьогодні краще +{diff_val:.1f}"
+                )
+            else:
+                s["sector_diff_note"] = ""
+            # Lift pie profile defaults to its default_sector
+            s["pie_profile"] = sectors_map[s["default_sector"]]["pie_profile"]
+        else:
+            only_key = next(iter(sectors_map.keys()), "piste")
+            s["default_sector"] = only_key
+            s["sector_diff_note"] = ""
+            s["pie_profile"] = sectors_map[only_key]["pie_profile"] if only_key in sectors_map else "piste"
+
+    return subzones
 
 
 def _parse_iso_utc_safe(val: str | None) -> datetime | None:
@@ -1325,13 +1490,13 @@ def evaluate_moment(
         ice_score = 62
         ice_reasons.insert(
             0,
-            "На камерах є сніг і траси працюють, але після дощу/відлиги за 72 год під снігом можливий жорсткий наст і слизькі ділянки"
+            "На камерах є сніг і траси працюють, але після дощу/відлиги за 72 год під снігом можлива тверда змерзла скоринка й слизькі ділянки"
         )
 
     if ice_score >= 75:
         ice_level, ice_label = "concrete", "Високий лід"
     elif ice_score >= 52:
-        ice_level, ice_label = "high", "Жорсткий наст / лід"
+        ice_level, ice_label = "high", "Твердо / лід"
     elif ice_score >= 30:
         ice_level, ice_label = "medium", "Місцями жорстко"
     else:
@@ -1402,28 +1567,23 @@ def evaluate_moment(
 
     if low_base:
         snow_type_code = "low_snow"
-        snow_type_label = "Мало снігу"
         snow_type_emoji = "⛰️"
     elif day_rain_base >= 1.5 or (day_max_temp_base >= 2.0 and day_max_temp_top >= 0.0):
         snow_type_code = "slush"
-        snow_type_label = "Мокрий сніг"
         snow_type_emoji = "💧"
     elif (snow_24h_top >= 12.0 or snow_72h_top >= 22.0) and avg_snow_temp_top <= -2.0 and ice_score < 45:
         snow_type_code = "powder"
-        snow_type_label = "Свіжий пухляк"
         snow_type_emoji = "❄️"
     elif ice_score >= 65:
         snow_type_code = "ice"
-        snow_type_label = "Лід / бетон"
         snow_type_emoji = "🧊"
     elif ice_score >= 40 or max_gust_48h_top >= 50.0:
         snow_type_code = "crust"
-        snow_type_label = "Жорсткий наст"
         snow_type_emoji = "⚠️"
     else:
         snow_type_code = "good"
-        snow_type_label = "М'який сніг"
         snow_type_emoji = "🎿"
+    snow_type_label, snow_type_hint = PLAIN_TERMS[snow_type_code]
 
     # 4. RIDER SCORES (0..10)
     sb = 7.6
@@ -1534,7 +1694,7 @@ def evaluate_moment(
         )
     elif snow_type_code == "powder":
         tips.append(
-            f"Топові умови під пухляк (+{snow_72h_top:.0f} см за 3 дні при {fmt_temp(avg_snow_temp_top, 1)}) — супер і для борда, і для лісового фрірайду."
+            f"Топові умови під свіжий м'який сніг (+{snow_72h_top:.0f} см за 3 дні при {fmt_temp(avg_snow_temp_top, 1)}) — супер і для борда, і для лісового фрірайду."
         )
     if fog_top["score"] >= 75 and fog_base["score"] < 70:
         tips.append(
@@ -1554,7 +1714,7 @@ def evaluate_moment(
         sb_tip = "На борді на крутяках буде слизько — підточи канти й уникай різких закантовок на Стозі."
         ski_tip = "Лижі з гострими кантами втримаються краще за борд, але зранку зверху буде жорстко."
     elif snow_type_code == "powder":
-        sb_tip = "Твій день! М'який пухляк — ідеально для дошки, лісу й під Жандармом."
+        sb_tip = "Твій день! Свіжий м'який сніг — ідеально для дошки, лісу й під Жандармом."
         ski_tip = "Свіжий м'який сніг — на трасах кайф, а для позатрасового краще ширші лижі."
     elif snow_type_code == "slush":
         sb_tip = "Плюс на базі — сніг гальмуватиме дошку на викатах, краще катати з самого ранку."
@@ -1631,6 +1791,7 @@ def evaluate_moment(
         snow_72h_top=snow_72h_top,
         day_max_temp_base=day_max_temp_base,
     )
+    subzones = _attach_landscape_sectors(slopes, trails)
 
     # Backwards-compatible 3 sectors summary derived from slopes
     by_s = {s["id"]: s for s in slopes}
@@ -1662,6 +1823,7 @@ def evaluate_moment(
         "snow_type": {
             "code": snow_type_code,
             "label": snow_type_label,
+            "hint": snow_type_hint,
             "emoji": snow_type_emoji,
         },
         "scores": {
@@ -1722,6 +1884,7 @@ def evaluate_moment(
         },
         "slopes": slopes,
         "trails": trails,
+        "subzones": subzones,
         "sectors": sectors,
         "rider_tips": {
             "snowboard": sb_tip,
@@ -1796,12 +1959,13 @@ def _compact_frame(ev: dict[str, Any], frame_id: str, label: str, sublabel: str)
     def _pick_best(key: str) -> dict[str, Any] | None:
         if not trails:
             return None
-        # Prefer actual skiable runs (>= 120m length)
-        cand = [t for t in trails if t["length_m"] >= 120] or trails
+        # Prefer actual visible skiable runs (>= 160m length)
+        cand = [t for t in trails if not t.get("hidden") and t["length_m"] >= 160] or trails
         best = max(cand, key=lambda t: (t[key], -t["ice_score"], 1 if t["forest"] else 0))
         return {
             "trail_id": best["id"],
             "zone_id": best["zone_id"],
+            "sector": best.get("sector", "piste"),
             "name": best["name"],
             "score": best[key],
             "snow_feel": best["snow_feel"],
@@ -1823,6 +1987,7 @@ def _compact_frame(ev: dict[str, Any], frame_id: str, label: str, sublabel: str)
         "snow_24h_top_cm": m["snow_24h_top_cm"],
         "best_for_snowboard": _pick_best("sb_score"),
         "best_for_ski": _pick_best("ski_score"),
+        "subzones": ev.get("subzones") or [],
         "zones": {
             s["id"]: {
                 "status": s["status"],
@@ -1838,6 +2003,12 @@ def _compact_frame(ev: dict[str, Any], frame_id: str, label: str, sublabel: str)
                 "wind_word": s["wind_word"],
                 "temp_c": s["temp_c"],
                 "plain_summary": s["plain_summary"],
+                "elevation": s["elevation"],
+                "sectors": s.get("sectors") or {},
+                "has_both_sectors": bool(s.get("has_both_sectors")),
+                "default_sector": s.get("default_sector", "piste"),
+                "sector_diff_note": s.get("sector_diff_note", ""),
+                "pie_profile": s.get("pie_profile", "piste"),
             }
             for s in slopes
         },
@@ -1853,7 +2024,12 @@ def _compact_frame(ev: dict[str, Any], frame_id: str, label: str, sublabel: str)
                 "wind_effect_label": t["wind_effect_label"],
                 "status": t["status"],
                 "snow_feel": t["snow_feel"],
+                "snow_feel_hint": t.get("snow_feel_hint", ""),
                 "summary": t["summary"],
+                "sector": t.get("sector", "piste"),
+                "sector_id": t.get("sector_id", f"{t['zone_id']}_piste"),
+                "hidden": bool(t.get("hidden", False)),
+                "local_depth_cm": t.get("local_depth_cm", 0.0),
                 "color_snow": t["color_snow"],
                 "color_ice": t["color_ice"],
                 "color_fog": t["color_fog"],
@@ -2003,9 +2179,9 @@ def _build_gear_checklist(ev: dict[str, Any]) -> dict[str, Any]:
         ed_level = "warn"
         ed_title_both = "Перевір канти перед виїздом"
         ed_title_sb = "Живі канти + універс. парафін"
-        ed_title_ski = "Робочі канти для насту"
-        ed_why_both = f"жорсткий наст ({ice_sc}%) · {wax_label}"
-        ed_why_sb = f"підмерзлий наст на Стозі · {wax_label}"
+        ed_title_ski = "Гострі канти — сніг твердий"
+        ed_why_both = f"твердий змерзлий сніг ({ice_sc}%) · {wax_label}"
+        ed_why_sb = f"на Стозі змерзло · {wax_label}"
         ed_why_ski = f"впевнений тримак по трасах · {wax_label}"
     elif snow_code == "powder":
         ed_level = "good"
@@ -2013,7 +2189,7 @@ def _build_gear_checklist(ev: dict[str, Any]) -> dict[str, Any]:
         ed_title_sb = "Зсунь кріпи трохи назад"
         ed_title_ski = "Ширші лижі + свіжий парафін"
         ed_why_both = f"свіжий м'який сніг · {wax_label}"
-        ed_why_sb = f"пухляк не буде топити ніс · {wax_label}"
+        ed_why_sb = f"м'який сніг не буде топити ніс · {wax_label}"
         ed_why_ski = f"краще спливання в м'якому · {wax_label}"
     else:
         ed_level = "good"
@@ -2061,58 +2237,48 @@ def _build_gear_checklist(ev: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _build_snow_stratigraphy(
-    base_series: list[dict[str, Any]],
-    top_series: list[dict[str, Any]],
-    now_idx: int,
-    current: dict[str, Any],
+def _build_single_snow_profile(
+    days_ordered: list[dict[str, Any]],
+    cur_date: Any,
+    start_date: Any,
+    depth_base_cm: float,
+    depth_top_cm: float,
+    depth_source: str,
+    cam_cache_time_kyiv: str | None,
+    profile_cfg: dict[str, Any],
 ) -> dict[str, Any]:
-    """Reconstruct 14-day snowpack stratigraphy ('Пиріг снігу') from past weather events."""
-    cur_date = base_series[now_idx]["dt"].date()
-    start_date = cur_date - timedelta(days=13)
-    total_depth = round(float(current["metrics"]["depth_top_cm"]), 1)
-    depth_source = current["metrics"].get("depth_source", "model")
+    """Reconstruct 14-day snowpack cross-section for one terrain profile (ridge / piste / forest)."""
+    pid = profile_cfg["id"]
+    elev = float(profile_cfg["elev_m"])
+    wind_k = float(profile_cfg["wind_k"])
+    shade = float(profile_cfg["shade"])
+    groomed = bool(profile_cfg["groomed"])
+    ratio = _clamp((elev - ELEVATION_BASE_M) / float(ELEVATION_TOP_M - ELEVATION_BASE_M), 0.0, 1.0)
 
-    # Group past 14 days into daily weather buckets (oldest -> newest)
-    by_day: dict[Any, dict[str, Any]] = {}
-    for i in range(0, now_idx + 1):
-        b = base_series[i]
-        t = top_series[i]
-        d = b["dt"].date()
-        if d < start_date:
-            continue
-        rec = by_day.setdefault(
-            d,
-            {
-                "date": d,
-                "snow_top": 0.0,
-                "rain_base": 0.0,
-                "max_t_base": -99.0,
-                "max_t_top": -99.0,
-                "min_t_top": 99.0,
-                "max_gust": 0.0,
-            },
-        )
-        rec["snow_top"] += t["snow_cm"]
-        rec["rain_base"] += b["rain_mm"]
-        rec["max_t_base"] = max(rec["max_t_base"], b["temp"])
-        rec["max_t_top"] = max(rec["max_t_top"], t["temp"])
-        rec["min_t_top"] = min(rec["min_t_top"], t["temp"])
-        rec["max_gust"] = max(rec["max_gust"], t["gust_kmh"])
+    anchor = max(1.0, depth_base_cm + (depth_top_cm - depth_base_cm) * ratio)
+    net_transport = 0.0
+    groomer_loss = 0.0
 
-    days_ordered = [by_day[d] for d in sorted(by_day.keys())]
     raw_layers: list[dict[str, Any]] = []  # bottom (oldest) -> top (newest)
+    recent_snow_sum = 0.0
 
-    recent_snow_sum = sum(d["snow_top"] for d in days_ordered)
-    base_rem = max(0.0, total_depth - recent_snow_sum)
+    # Pre-estimate recent snowfall for base remainder
+    for d in days_ordered:
+        snow_e = d["snow_base"] + (d["snow_top"] - d["snow_base"]) * ratio
+        recent_snow_sum += snow_e
+
+    base_rem = max(0.0, anchor - recent_snow_sum)
     if base_rem >= 3.0 or not days_ordered:
+        base_name, base_hint = PLAIN_TERMS["layer_base"]
         raw_layers.append(
             {
                 "kind": "base",
-                "name": "Підмерзла основа",
-                "cm": max(round(base_rem, 1), 4.0 if total_depth >= 4 else total_depth),
+                "name": base_name,
+                "hint": base_hint,
+                "cm": max(round(base_rem, 1), 4.0 if anchor >= 4.0 else round(anchor, 1)),
                 "date_label": f"до {start_date.strftime('%d.%m')}",
-                "event": "старий наст",
+                "event": "старий злежаний сніг",
+                "age_days": 14,
                 "risk": False,
             }
         )
@@ -2120,56 +2286,135 @@ def _build_snow_stratigraphy(
     for d in days_ordered:
         age_days = (cur_date - d["date"]).days
         d_lbl = d["date"].strftime("%d.%m")
-        had_rain = d["rain_base"] >= 0.8
-        had_thaw = d["max_t_base"] >= 1.2 or d["max_t_top"] >= 0.2
-        snow = round(d["snow_top"], 1)
+        t_e_max = d["max_t_base"] + (d["max_t_top"] - d["max_t_base"]) * ratio
+        t_e_min = d["min_t_base"] + (d["min_t_top"] - d["min_t_base"]) * ratio
+        snow_e = d["snow_base"] + (d["snow_top"] - d["snow_base"]) * ratio
+        snow_ridge = d["snow_base"] + (d["snow_top"] - d["snow_base"]) * _clamp((1650.0 - ELEVATION_BASE_M) / 350.0, 0.0, 1.0)
 
-        # Rain or strong thaw followed by freeze creates a crust horizon
-        if had_rain or (had_thaw and d["min_t_top"] <= -1.0):
-            ev_txt = f"дощ {d['rain_base']:.1f} мм" if had_rain else f"відлига +{d['max_t_base']:.0f}°"
-            if raw_layers and raw_layers[-1]["kind"] == "crust":
-                raw_layers[-1]["date_label"] = d_lbl
-                raw_layers[-1]["event"] = ev_txt
+        gust_top = d["max_gust"]
+        t_ridge = _clamp((gust_top - PIE_WIND_BASE_KMH) / PIE_WIND_SPAN_KMH, 0.0, 1.0)
+        t_local = _clamp((gust_top * wind_k - PIE_WIND_BASE_KMH) / PIE_WIND_SPAN_KMH, 0.0, 1.0)
+        wind_dir = d.get("wind_dir_deg", 270.0)
+        is_west_wind = 225.0 <= (wind_dir % 360.0) <= 315.0
+
+        # Wind transport (dry snow only: t_e_max < 0 and snowfall occurred)
+        wind_packed_today = False
+        if t_e_max < 0.0 and snow_ridge >= 1.0:
+            if pid == "ridge":
+                loss = PIE_RIDGE_LOSS_COEF * t_ridge * snow_e
+                snow_e = max(0.0, snow_e - loss)
+                net_transport -= loss
+                if t_ridge >= 0.30:
+                    wind_packed_today = True
+            elif pid == "forest":
+                coef = PIE_FOREST_GAIN_LEE_COEF if is_west_wind else PIE_FOREST_GAIN_OTHER_COEF
+                gain = coef * t_ridge * snow_ridge
+                snow_e += gain
+                net_transport += gain
+            else:  # piste
+                loss = PIE_PISTE_LOSS_COEF * t_local * snow_e
+                snow_e = max(0.0, snow_e - loss)
+                net_transport -= loss
+
+        # Melt & rain erosion on top of existing snowpack
+        melt = PIE_MELT_CM_PER_DEG * max(0.0, t_e_max) * shade
+        rain_here = d["rain_base"] if (d["rain_base"] >= 0.8 and t_e_max > 0.5) else 0.0
+        if rain_here > 0.0:
+            melt += PIE_RAIN_MELT_CM_PER_MM * rain_here
+        if melt > 0.0 and raw_layers:
+            rem_melt = melt
+            while rem_melt > 0.0 and raw_layers:
+                if raw_layers[-1]["cm"] > rem_melt + 1.0:
+                    raw_layers[-1]["cm"] = round(raw_layers[-1]["cm"] - rem_melt, 1)
+                    rem_melt = 0.0
+                elif len(raw_layers) > 1:
+                    rem_melt -= raw_layers[-1]["cm"]
+                    raw_layers.pop()
+                else:
+                    raw_layers[-1]["cm"] = max(1.0, round(raw_layers[-1]["cm"] - rem_melt, 1))
+                    rem_melt = 0.0
+
+        # Elevation-aware crust horizon (rain or thaw at this profile's elevation + refreeze)
+        had_rain_here = rain_here >= 0.8
+        thaw_thresh = 1.5 if pid == "forest" else 0.5
+        had_thaw_here = t_e_max >= thaw_thresh
+        if had_rain_here or (had_thaw_here and t_e_min <= -1.0):
+            # Groomer grinds away crusts older than 2 days on piste
+            if not (groomed and age_days > 2):
+                ev_txt = f"дощ {rain_here:.1f} мм" if had_rain_here else f"відлига {fmt_temp(t_e_max, 0, '°')}"
+                cr_name, cr_hint = PLAIN_TERMS["layer_crust"]
+                if raw_layers and raw_layers[-1]["kind"] == "crust":
+                    raw_layers[-1]["date_label"] = d_lbl
+                    raw_layers[-1]["event"] = ev_txt
+                    raw_layers[-1]["age_days"] = age_days
+                else:
+                    raw_layers.append(
+                        {
+                            "kind": "crust",
+                            "name": cr_name,
+                            "hint": cr_hint,
+                            "cm": 2.5 if had_rain_here else 2.0,
+                            "date_label": d_lbl,
+                            "event": ev_txt,
+                            "age_days": age_days,
+                            "risk": False,
+                        }
+                    )
+
+        # Snowfall deposition + settling + groomer compaction
+        if snow_e >= 1.2:
+            if wind_packed_today:
+                kind = "wind"
+                ev_txt = f"вітер {gust_top:.0f} км/г"
+            elif age_days <= 3 and t_e_max <= -0.5 and (gust_top * wind_k) < 48.0:
+                kind = "powder"
+                ev_txt = "холодний снігопад"
             else:
-                raw_layers.append(
-                    {
-                        "kind": "crust",
-                        "name": "Крижана кірка",
-                        "cm": 2.5 if had_rain else 2.0,
-                        "date_label": d_lbl,
-                        "event": ev_txt,
-                        "risk": False,
-                    }
-                )
+                kind = "packed"
+                ev_txt = "осілий сніг"
 
-        if snow >= 1.5:
-            is_fresh_cold = age_days <= 3 and d["max_t_top"] <= -1.0 and d["max_gust"] < 50.0
-            kind = "powder" if is_fresh_cold else "packed"
-            name = "Свіжий пухляк" if kind == "powder" else ("Вітровий наст" if d["max_gust"] >= 45 else "Ущільнений сніг")
-            ev_txt = "холодний снігопад" if kind == "powder" else (f"вітер {d['max_gust']:.0f} км/г" if d["max_gust"] >= 45 else "осілий сніг")
+            eff_cm = snow_e
+            if kind == "powder" and age_days >= 1:
+                settle = max(PIE_POWDER_SETTLE_FLOOR, 1.0 - PIE_POWDER_SETTLE_PER_DAY * age_days)
+                eff_cm *= settle
+            if groomed and age_days >= 1:
+                before = eff_cm
+                eff_cm *= PIE_GROOMER_COMPACT
+                groomer_loss += (before - eff_cm) * 0.45
+                kind = "packed"
+                ev_txt = "укатано ратраком"
+
+            eff_cm = round(max(1.0, eff_cm), 1)
+            l_name, l_hint = PLAIN_TERMS[f"layer_{kind}"]
             if raw_layers and raw_layers[-1]["kind"] == kind:
-                raw_layers[-1]["cm"] = round(raw_layers[-1]["cm"] + snow, 1)
+                raw_layers[-1]["cm"] = round(raw_layers[-1]["cm"] + eff_cm, 1)
                 raw_layers[-1]["date_label"] = d_lbl
+                raw_layers[-1]["age_days"] = age_days
             else:
                 raw_layers.append(
                     {
                         "kind": kind,
-                        "name": name,
-                        "cm": snow,
+                        "name": l_name,
+                        "hint": l_hint,
+                        "cm": eff_cm,
                         "date_label": d_lbl,
                         "event": ev_txt,
+                        "age_days": age_days,
                         "risk": False,
                     }
                 )
 
     if not raw_layers:
+        b_name, b_hint = PLAIN_TERMS["layer_base"]
         raw_layers.append(
             {
                 "kind": "base",
-                "name": "Тонка база",
-                "cm": max(total_depth, 1.0),
+                "name": b_name,
+                "hint": b_hint,
+                "cm": max(round(anchor, 1), 1.0),
                 "date_label": cur_date.strftime("%d.%m"),
                 "event": "без свіжих опадів",
+                "age_days": 0,
                 "risk": False,
             }
         )
@@ -2187,6 +2432,11 @@ def _build_snow_stratigraphy(
             raw_layers[0]["cm"] = round(raw_layers[0]["cm"] + raw_layers[1]["cm"], 1)
             raw_layers.pop(1)
 
+    total_depth = round(
+        _clamp(anchor + net_transport - groomer_loss, max(1.0, 0.4 * anchor), 1.5 * anchor),
+        1,
+    )
+
     # Scale non-crust layers proportionally so total height matches realistic total_depth
     crust_sum = sum(l["cm"] for l in raw_layers if l["kind"] == "crust")
     other_sum = sum(l["cm"] for l in raw_layers if l["kind"] != "crust")
@@ -2199,10 +2449,11 @@ def _build_snow_stratigraphy(
             else:
                 l["cm"] = round(min(l["cm"], max(1.5, total_depth * 0.12)), 1)
 
-    # Reverse to TOP (today, index 0) -> BOTTOM (-14 days) for geological cross-section rendering
+    for l in raw_layers:
+        l.pop("age_days", None)
+
     layers_top_down = list(reversed(raw_layers))
 
-    # Flag buried crust risk: crust layer with fresh/wind snow sitting on top of it
     buried_crust: dict[str, Any] | None = None
     snow_above_crust = 0.0
     for idx_l, l in enumerate(layers_top_down):
@@ -2213,24 +2464,32 @@ def _build_snow_stratigraphy(
             break
         snow_above_crust += l["cm"]
 
-    # Human 1-line summary
     top_layer = layers_top_down[0]
     if total_depth < 20.0:
         summary = f"Загальний шар тонкий (~{total_depth:.0f} см) — під низом земля й каміння, чекаємо снігопаду."
     elif buried_crust is not None:
-        above_label = "Свіжі" if top_layer["kind"] == "powder" else "Вітровий наст"
-        summary = f"{above_label} ~{max(1, int(round(snow_above_crust)))} см лежить поверх кірки від {buried_crust['date_label']} ({buried_crust['event']}) — на крутяках тримай канти."
+        above_cm_i = max(1, int(round(snow_above_crust)))
+        if top_layer["kind"] == "powder":
+            summary = f"~{above_cm_i} см свіжого снігу лежать на крижаній скоринці від {buried_crust['date_label']} ({buried_crust['event']}) — на крутому тримай канти."
+        else:
+            summary = f"~{above_cm_i} см здутого снігу лежать на крижаній скоринці від {buried_crust['date_label']} ({buried_crust['event']}) — на крутому тримай канти."
     elif top_layer["kind"] == "crust":
-        summary = f"Зверху відкрита кірка від {top_layer['date_label']} ({top_layer['event']}) без свіжого снігу — буде жорстко й слизько."
+        summary = f"Зверху відкрита крижана скоринка від {top_layer['date_label']} ({top_layer['event']}) — буде твердо й слизько."
     elif top_layer["kind"] == "powder" and top_layer["cm"] >= 10.0:
-        summary = f"Зверху ~{top_layer['cm']:.0f} см м'якого свіжого снігу без кірки — приємне м'яке катання."
+        summary = f"Зверху ~{top_layer['cm']:.0f} см м'якого свіжого снігу без крижаної скоринки — приємне м'яке катання."
+    elif top_layer["kind"] == "wind":
+        summary = f"Зверху ~{top_layer['cm']:.0f} см здутого вітром твердого снігу — потрібні гострі канти."
     else:
-        summary = f"Однорідний щільний сніг (~{total_depth:.0f} см) без свіжої льодової кірки — стабільне робоче покриття."
+        summary = f"Однорідний щільний сніг (~{total_depth:.0f} см) без свіжої крижаної скоринки — стабільне робоче покриття."
 
     return {
+        "id": pid,
+        "label": profile_cfg["label"],
+        "elev_m": int(elev),
+        "examples": profile_cfg["examples"],
         "total_cm": total_depth,
         "depth_source": depth_source,
-        "cam_cache_time_kyiv": current["metrics"].get("cam_cache_time_kyiv"),
+        "cam_cache_time_kyiv": cam_cache_time_kyiv,
         "has_buried_crust": buried_crust is not None,
         "buried_crust_date": buried_crust["date_label"] if buried_crust is not None else None,
         "snow_above_crust_cm": max(1, int(round(snow_above_crust))) if buried_crust is not None else 0,
@@ -2239,25 +2498,138 @@ def _build_snow_stratigraphy(
     }
 
 
+def _build_snow_profiles(
+    base_series: list[dict[str, Any]],
+    top_series: list[dict[str, Any]],
+    now_idx: int,
+    current: dict[str, Any],
+) -> dict[str, Any]:
+    """Reconstruct 14-day snowpack stratigraphy across 3 Dragobrat terrain profiles (ridge, piste, forest)."""
+    cur_date = base_series[now_idx]["dt"].date()
+    start_date = cur_date - timedelta(days=13)
+    depth_top_cm = round(float(current["metrics"]["depth_top_cm"]), 1)
+    depth_base_cm = round(float(current["metrics"].get("depth_base_cm", depth_top_cm)), 1)
+    depth_source = current["metrics"].get("depth_source", "model")
+    cam_cache_time_kyiv = current["metrics"].get("cam_cache_time_kyiv")
+
+    by_day: dict[Any, dict[str, Any]] = {}
+    for i in range(0, now_idx + 1):
+        b = base_series[i]
+        t = top_series[i]
+        d = b["dt"].date()
+        if d < start_date:
+            continue
+        rec = by_day.setdefault(
+            d,
+            {
+                "date": d,
+                "snow_base": 0.0,
+                "snow_top": 0.0,
+                "rain_base": 0.0,
+                "max_t_base": -99.0,
+                "min_t_base": 99.0,
+                "max_t_top": -99.0,
+                "min_t_top": 99.0,
+                "max_gust": 0.0,
+                "wind_dir_deg": 270.0,
+            },
+        )
+        rec["snow_base"] += b["snow_cm"]
+        rec["snow_top"] += t["snow_cm"]
+        rec["rain_base"] += b["rain_mm"]
+        rec["max_t_base"] = max(rec["max_t_base"], b["temp"])
+        rec["min_t_base"] = min(rec["min_t_base"], b["temp"])
+        rec["max_t_top"] = max(rec["max_t_top"], t["temp"])
+        rec["min_t_top"] = min(rec["min_t_top"], t["temp"])
+        if t["gust_kmh"] >= rec["max_gust"]:
+            rec["max_gust"] = t["gust_kmh"]
+            rec["wind_dir_deg"] = float(t.get("wind_dir_deg", 270.0))
+
+    days_ordered = [by_day[d] for d in sorted(by_day.keys())]
+    profiles: dict[str, dict[str, Any]] = {}
+    for p_cfg in PIE_PROFILES:
+        profiles[p_cfg["id"]] = _build_single_snow_profile(
+            days_ordered=days_ordered,
+            cur_date=cur_date,
+            start_date=start_date,
+            depth_base_cm=depth_base_cm,
+            depth_top_cm=depth_top_cm,
+            depth_source=depth_source,
+            cam_cache_time_kyiv=cam_cache_time_kyiv,
+            profile_cfg=p_cfg,
+        )
+
+    default_key = "piste"
+    default_prof = profiles[default_key]
+    # Expose top-level crust flag if either ridge or piste carries buried crust
+    crust_prof = profiles["ridge"] if profiles["ridge"]["has_buried_crust"] else (
+        profiles["piste"] if profiles["piste"]["has_buried_crust"] else None
+    )
+
+    # Top-level compat mirror stays internally consistent with has_buried_crust
+    compat_prof = crust_prof if crust_prof is not None else default_prof
+
+    return {
+        "default": default_key,
+        "note": "Оцінка за 14 днів погоди + вітер і висота · не вимір",
+        "profiles": profiles,
+        # Top-level compatibility mirrors
+        "total_cm": default_prof["total_cm"],
+        "depth_source": depth_source,
+        "cam_cache_time_kyiv": cam_cache_time_kyiv,
+        "has_buried_crust": crust_prof is not None,
+        "buried_crust_date": crust_prof["buried_crust_date"] if crust_prof else None,
+        "buried_crust_profile": crust_prof["id"] if crust_prof else None,
+        "snow_above_crust_cm": crust_prof["snow_above_crust_cm"] if crust_prof else 0,
+        "summary": compat_prof["summary"],
+        "layers": compat_prof["layers"],
+    }
+
+
+def _build_snow_stratigraphy(
+    base_series: list[dict[str, Any]],
+    top_series: list[dict[str, Any]],
+    now_idx: int,
+    current: dict[str, Any],
+) -> dict[str, Any]:
+    """Alias for multi-profile 14-day snow stratigraphy builder."""
+    return _build_snow_profiles(base_series, top_series, now_idx, current)
+
+
 def apply_snow_pie_to_pack_gear(gear: dict[str, Any], snow_pie: dict[str, Any] | None) -> dict[str, Any]:
-    """Reconcile today's Protection/Pack gear card with buried-crust risk from 14-day snow stratigraphy."""
-    if not gear or not snow_pie or not snow_pie.get("has_buried_crust"):
+    """Reconcile today's Protection/Pack gear card with buried-crust risk (checks ridge or piste)."""
+    if not gear or not snow_pie:
+        return gear
+    profiles = snow_pie.get("profiles") if isinstance(snow_pie.get("profiles"), dict) else None
+    src: dict[str, Any] | None = None
+    where_lbl = ""
+    if profiles:
+        if profiles.get("ridge", {}).get("has_buried_crust"):
+            src = profiles["ridge"]
+            where_lbl = "на хребті "
+        elif profiles.get("piste", {}).get("has_buried_crust"):
+            src = profiles["piste"]
+            where_lbl = "на трасах "
+    elif snow_pie.get("has_buried_crust"):
+        src = snow_pie
+
+    if not src:
         return gear
     pack = gear.get("pack")
     if not pack:
         return gear
-    crust_date = snow_pie.get("buried_crust_date") or ""
-    above_cm = int(snow_pie.get("snow_above_crust_cm") or 2)
+    crust_date = src.get("buried_crust_date") or ""
+    above_cm = int(src.get("snow_above_crust_cm") or 2)
     if pack.get("level") == "good":
         pack["level"] = "warn"
         pack["title"] = "Шолом + обережно на крутяках"
         pack["why"] = (
-            f"під ~{above_cm} см лежить кірка від {crust_date} — ризик зриву"
+            f"{where_lbl}під ~{above_cm} см снігу скоринка від {crust_date} — ризик зриву"
             if crust_date
-            else f"під ~{above_cm} см лежить похована кірка — ризик зриву"
+            else f"{where_lbl}під ~{above_cm} см снігу крижана скоринка — ризик зриву"
         )
     else:
-        note = f"похована кірка від {crust_date}" if crust_date else "похована кірка"
+        note = f"{where_lbl}під снігом скоринка від {crust_date}" if crust_date else f"{where_lbl}під снігом скоринка"
         if note not in (pack.get("why") or ""):
             pack["why"] = f"{pack.get('why', '')} · {note}".strip(" ·")
     return gear
@@ -2408,10 +2780,11 @@ def score_all(collected: dict[str, Any]) -> dict[str, Any]:
             if offset == 0
             else _build_hourly_strip(base_series, top_series, d)
         )
-        # Drop heavy trails/slopes arrays from future days to keep latest.json lightweight & fast
+        # Drop heavy trails/slopes/subzones arrays from future days to keep latest.json lightweight & fast
         if offset > 0:
             day_eval.pop("trails", None)
             day_eval.pop("slopes", None)
+            day_eval.pop("subzones", None)
         forecast_days.append(day_eval)
 
     best_day = _select_best_day(forecast_days)
@@ -2434,7 +2807,7 @@ def score_all(collected: dict[str, Any]) -> dict[str, Any]:
                 "type": "powder_window",
                 "severity": "good",
                 "emoji": "❄️",
-                "title": "Ловіть пухляк на підході!",
+                "title": "Насувається свіжий снігопад!",
                 "text": (
                     f"Прогноз бачить +{upcoming_snow:.0f} см снігу найближчими днями. "
                     f"Найкращий пік: {best_pow['weekday_ua']} {best_pow['display_date']}."

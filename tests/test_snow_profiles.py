@@ -1,0 +1,276 @@
+"""Unit tests for Block 5 (v9.0): plain-language terms, 3-profile snow stratigraphy,
+landscape trail/sector physics, OSM geo consistency, and timelapse deduplication/cap."""
+
+from __future__ import annotations
+
+import json
+import re
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from PIL import Image
+
+from src.collector import update_timelapse_archive
+from src.config import TIMELAPSE_MAX_FRAMES, TREELINE_M
+from src.scorer import (
+    _build_snow_profiles,
+    _load_geo_pistes,
+    _score_trails,
+    evaluate_moment,
+    score_all,
+)
+from tests.test_scorer import _make_series
+
+
+def _make_collected_fixture(
+    ov_base: dict[int, dict],
+    ov_top: dict[int, dict],
+    temp_base: float = -3.0,
+    temp_top: float = -5.5,
+    depth_base: float = 50.0,
+    depth_top: float = 65.0,
+    gust_top: float = 20.0,
+) -> dict:
+    hours = 360
+    base = _make_series(hours=hours, temp=temp_base, depth_cm=depth_base, gust_kmh=gust_top * 0.6, overrides=ov_base)
+    top = _make_series(hours=hours, temp=temp_top, depth_cm=depth_top, gust_kmh=gust_top, overrides=ov_top)
+    now_dt = base[348]["dt"]
+
+    def _to_open_meteo(series: list[dict]) -> dict:
+        return {
+            "hourly": {
+                "time": [r["time"] for r in series],
+                "temperature_2m": [r["temp"] for r in series],
+                "apparent_temperature": [r.get("feels_like", r["temp"] - 3.0) for r in series],
+                "dew_point_2m": [r["dew_point"] for r in series],
+                "relative_humidity_2m": [r["rh"] for r in series],
+                "rain": [r["rain_mm"] for r in series],
+                "snowfall": [r["snow_cm"] for r in series],
+                "snow_depth": [r["snow_depth_cm"] / 100.0 for r in series],
+                "weather_code": [r["wmo"] for r in series],
+                "cloud_cover": [r.get("cloud", r.get("cloud_total", 30)) for r in series],
+                "cloud_cover_low": [r["cloud_low"] for r in series],
+                "visibility": [r["vis_m"] for r in series],
+                "wind_speed_10m": [r["wind_kmh"] for r in series],
+                "wind_gusts_10m": [r["gust_kmh"] for r in series],
+                "wind_direction_10m": [r.get("wind_dir_deg", 270.0) for r in series],
+                "freezing_level_height": [r["freezing_level_m"] for r in series],
+            },
+            "daily": {"time": [], "sunrise": [], "sunset": []},
+        }
+
+    return {
+        "collected_at_kyiv": now_dt.isoformat(),
+        "collected_at_utc": now_dt.astimezone(timezone.utc).isoformat(),
+        "daylight": {"is_daylight": True, "daylight_source": "open_meteo"},
+        "weather": {
+            "base_1350": _to_open_meteo(base),
+            "top_1700": _to_open_meteo(top),
+        },
+        "webcams": [],
+        "news": [],
+    }
+
+
+def test_no_jargon():
+    jargon_re = re.compile(r"\b(наст|насту|пухляк)\w*", re.IGNORECASE)
+    fixtures = [
+        # 1. Fresh cold snow
+        _make_collected_fixture(
+            {i: {"snow_cm": 1.2, "temp": -4.0} for i in range(324, 349)},
+            {i: {"snow_cm": 1.5, "temp": -7.0} for i in range(324, 349)},
+        ),
+        # 2. Wind-packed crust
+        _make_collected_fixture(
+            {i: {"temp": 2.5, "rain_mm": 1.5} for i in range(300, 310)},
+            {i: {"temp": 0.5, "gust_kmh": 60.0} for i in range(300, 310)},
+            gust_top=55.0,
+        ),
+        # 3. Warm slush / thaw
+        _make_collected_fixture(
+            {i: {"temp": 3.5, "rain_mm": 1.0} for i in range(336, 349)},
+            {i: {"temp": 1.0} for i in range(336, 349)},
+            temp_base=3.0,
+            temp_top=0.5,
+        ),
+    ]
+    for fx in fixtures:
+        rep = score_all(fx)
+        blob = json.dumps(rep, ensure_ascii=False)
+        m = jargon_re.search(blob)
+        assert m is None, f"Found forbidden jargon '{m.group(0)}' in report JSON!"
+        assert rep["current"]["snow_type"].get("hint")
+        for pid, prof in rep["snow_pie"]["profiles"].items():
+            for layer in prof["layers"]:
+                assert layer.get("hint"), f"Layer {layer} missing hint in profile {pid}"
+
+
+def test_profiles_shape():
+    base = _make_series(hours=360, temp=-3.0, depth_cm=55.0)
+    top = _make_series(hours=360, temp=-5.5, depth_cm=70.0)
+    cur = evaluate_moment(base, top, 348)
+    pie = _build_snow_profiles(base, top, 348, cur)
+    assert set(pie["profiles"].keys()) == {"ridge", "piste", "forest"}
+    assert pie["note"]
+    for pid, prof in pie["profiles"].items():
+        assert 1 <= len(prof["layers"]) <= 5
+        assert prof["total_cm"] > 0
+        assert prof["id"] == pid
+        assert prof["label"]
+        assert prof["summary"]
+
+
+def test_wind_transport():
+    now_idx = 348
+    ov_b = {i: {"temp": -5.5, "snow_cm": 0.85, "gust_kmh": 42.0, "wind_dir_deg": 270.0} for i in range(now_idx - 24, now_idx)}
+    ov_t = {i: {"temp": -8.0, "snow_cm": 0.85, "gust_kmh": 60.0, "wind_dir_deg": 270.0} for i in range(now_idx - 24, now_idx)}
+    base = _make_series(hours=360, temp=-5.5, depth_cm=55.0, gust_kmh=40.0, overrides=ov_b)
+    top = _make_series(hours=360, temp=-8.0, depth_cm=55.0, gust_kmh=60.0, overrides=ov_t)
+    cur = evaluate_moment(base, top, now_idx)
+    pie = _build_snow_profiles(base, top, now_idx, cur)
+    ridge = pie["profiles"]["ridge"]
+    piste = pie["profiles"]["piste"]
+    forest = pie["profiles"]["forest"]
+    assert forest["total_cm"] > piste["total_cm"] > ridge["total_cm"]
+    assert any(l["kind"] == "wind" for l in ridge["layers"])
+
+
+def test_calm_profiles_close():
+    now_idx = 348
+    base = _make_series(hours=360, temp=-4.0, depth_cm=60.0, gust_kmh=10.0)
+    top = _make_series(hours=360, temp=-5.0, depth_cm=60.0, gust_kmh=10.0)
+    cur = evaluate_moment(base, top, now_idx)
+    pie = _build_snow_profiles(base, top, now_idx, cur)
+    totals = [p["total_cm"] for p in pie["profiles"].values()]
+    spread = (max(totals) - min(totals)) / max(totals)
+    assert spread <= 0.15
+
+
+def test_thaw_crust_by_elevation():
+    now_idx = 348
+    # Thaw +3C on base ONLY, while top stays -2C, then freezes everywhere
+    ov_b = {i: {"temp": 3.0} for i in range(now_idx - 36, now_idx - 28)}
+    ov_t = {i: {"temp": -2.0} for i in range(now_idx - 36, now_idx - 28)}
+    base = _make_series(hours=360, temp=-3.0, depth_cm=60.0, gust_kmh=12.0, overrides=ov_b)
+    top = _make_series(hours=360, temp=-5.0, depth_cm=70.0, gust_kmh=12.0, overrides=ov_t)
+    cur = evaluate_moment(base, top, now_idx)
+    pie = _build_snow_profiles(base, top, now_idx, cur)
+    assert not any(l["kind"] == "crust" for l in pie["profiles"]["ridge"]["layers"])
+    assert any(l["kind"] == "crust" for l in pie["profiles"]["piste"]["layers"])
+    assert any(l["kind"] == "crust" for l in pie["profiles"]["forest"]["layers"])
+
+
+def test_groomer_removes_old_crust():
+    now_idx = 348
+    # Thaw 5 days ago at ALL elevations (age_days=5 > 2)
+    ov_b = {i: {"temp": 3.0, "rain_mm": 1.2} for i in range(now_idx - 120, now_idx - 110)}
+    ov_t = {i: {"temp": 1.5, "rain_mm": 0.9} for i in range(now_idx - 120, now_idx - 110)}
+    for i in range(now_idx - 24, now_idx):
+        ov_b[i] = {"temp": -4.0, "snow_cm": 0.5}
+        ov_t[i] = {"temp": -6.0, "snow_cm": 0.6}
+    base = _make_series(hours=360, temp=-3.5, depth_cm=60.0, overrides=ov_b)
+    top = _make_series(hours=360, temp=-5.5, depth_cm=75.0, overrides=ov_t)
+    cur = evaluate_moment(base, top, now_idx)
+    pie = _build_snow_profiles(base, top, now_idx, cur)
+    assert any(l["kind"] == "crust" for l in pie["profiles"]["ridge"]["layers"])
+    assert not any(l["kind"] == "crust" for l in pie["profiles"]["piste"]["layers"])
+
+
+def test_sector_split():
+    base = _make_series(hours=120, temp=-3.5, depth_cm=65.0)
+    top = _make_series(hours=120, temp=-6.0, depth_cm=80.0)
+    ev = evaluate_moment(base, top, 96)
+    for t in ev["trails"]:
+        assert t["sector"] in ("piste", "forest")
+    subzones = ev["subzones"]
+    assert 8 <= len(subzones) <= 10
+    vis_by_sid: dict[str, list[dict]] = {}
+    for t in ev["trails"]:
+        if not t["hidden"]:
+            vis_by_sid.setdefault(t["sector_id"], []).append(t)
+    for sz in subzones:
+        grp = vis_by_sid.get(sz["sector_id"], [])
+        assert any(t["length_m"] >= 200 for t in grp), f"Subzone {sz['sector_id']} lacks trail >= 200m"
+
+
+def test_geo_forest_consistency():
+    pistes = _load_geo_pistes()
+    for feat in pistes:
+        pr = feat["properties"]
+        if pr["elev_bot"] >= TREELINE_M + 80:
+            assert pr["forest"] is False, f"{pr['name']} above treeline+80 marked forest=True"
+        if not pr.get("hidden"):
+            assert int(pr["length_m"]) >= 160, f"Visible stub <160m: {pr['name']} ({pr['length_m']}m)"
+
+
+def test_timelapse_gap(tmp_path: Path):
+    docs_dir = tmp_path / "docs"
+    cams_dir = docs_dir / "cams"
+    cams_dir.mkdir(parents=True, exist_ok=True)
+    img_path = cams_dir / "dragobrat_gk.jpg"
+    Image.new("RGB", (800, 450), (190, 200, 215)).save(img_path, format="JPEG")
+
+    t0 = datetime(2026, 12, 27, 8, 0, tzinfo=timezone.utc)
+    cam = {
+        "slug": "dragobrat_gk",
+        "is_fresh": True,
+        "age_hours": 0.2,
+        "local_path": "cams/dragobrat_gk.jpg",
+        "captured_at_utc": t0.isoformat(),
+        "mean_luma": 150.0,
+    }
+    m1 = update_timelapse_archive([cam], docs_dir, t0, True, [])
+    assert len(m1["frames"]["dragobrat_gk"]) == 1
+
+    # Duplicate captured_at must NOT append a second frame
+    m_dup = update_timelapse_archive([cam], docs_dir, t0 + timedelta(minutes=60), True, [])
+    assert len(m_dup["frames"]["dragobrat_gk"]) == 1
+
+    # 60 min newer captured_at -> 2 frames
+    cam2 = dict(cam, captured_at_utc=(t0 + timedelta(minutes=60)).isoformat())
+    m2 = update_timelapse_archive([cam2], docs_dir, t0 + timedelta(minutes=65), True, [])
+    assert len(m2["frames"]["dragobrat_gk"]) == 2
+    assert len(m2["frames"]["dragobrat_gk"]) <= TIMELAPSE_MAX_FRAMES
+
+
+def test_continuous_wind():
+    base = _make_series(hours=120, temp=-4.0, depth_cm=55.0, gust_kmh=55.0)
+    top = _make_series(hours=120, temp=-6.5, depth_cm=65.0, gust_kmh=58.0)
+    ev_w = evaluate_moment(base, top, 96)
+    # Find an exposed (non-forest) trail with aspect Сх (90 deg) vs wind from Сх (90 deg) vs wind from Зх (270 deg)
+    slopes = ev_w["slopes"]
+    t_windward = _score_trails(
+        slopes=slopes,
+        depth_base_cm=55.0,
+        depth_top_cm=65.0,
+        ice_score=45,
+        fog_base={"score": 20},
+        fog_top={"score": 20},
+        cloud_base_m=None,
+        freezing_level_m=1000,
+        day_max_gust_top=58.0,
+        wind_dir_deg=90.0,  # blows FROM East -> Сх aspect is windward!
+        snow_72h_top=12.0,
+        day_max_temp_base=-2.0,
+    )
+    t_leeward = _score_trails(
+        slopes=slopes,
+        depth_base_cm=55.0,
+        depth_top_cm=65.0,
+        ice_score=45,
+        fog_base={"score": 20},
+        fog_top={"score": 20},
+        cloud_base_m=None,
+        freezing_level_m=1000,
+        day_max_gust_top=58.0,
+        wind_dir_deg=270.0,  # blows FROM West -> Сх aspect is leeward!
+        snow_72h_top=12.0,
+        day_max_temp_base=-2.0,
+    )
+    by_id_w = {t["id"]: t for t in t_windward}
+    by_id_l = {t["id"]: t for t in t_leeward}
+    east_open = [t["id"] for t in t_windward if t["aspect"] == "Сх" and t["forest_share"] < 0.2]
+    assert east_open, "Expected open East-facing trails"
+    tid = east_open[0]
+    assert by_id_w[tid]["ice_score"] > by_id_l[tid]["ice_score"]
+    assert by_id_w[tid]["local_depth_cm"] < by_id_l[tid]["local_depth_cm"]

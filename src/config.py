@@ -38,8 +38,53 @@ TIMELAPSE_CAMS = (
     {"slug": "oaza", "short": "Оаза"},
     {"slug": "chaika_base", "short": "Чайка"},
 )
+UPDATE_INTERVAL_HOURS = 1
 TIMELAPSE_MAX_HOURS = 72.0
-TIMELAPSE_MIN_GAP_MINUTES = 120.0
+TIMELAPSE_MIN_GAP_MINUTES = 50.0
+TIMELAPSE_MAX_FRAMES = 72
+
+# Landscape treeline elevation & Snow Pie multi-slope physics constants (Block 5 v9.0)
+TREELINE_M = 1480
+PIE_WIND_BASE_KMH = 25.0
+PIE_WIND_SPAN_KMH = 35.0
+PIE_RIDGE_LOSS_COEF = 0.45
+PIE_PISTE_LOSS_COEF = 0.15
+PIE_FOREST_GAIN_LEE_COEF = 0.25
+PIE_FOREST_GAIN_OTHER_COEF = 0.08
+PIE_GROOMER_COMPACT = 0.80
+PIE_POWDER_SETTLE_PER_DAY = 0.06
+PIE_POWDER_SETTLE_FLOOR = 0.60
+PIE_MELT_CM_PER_DEG = 0.50
+PIE_RAIN_MELT_CM_PER_MM = 0.30
+PIE_PROFILES = (
+    {
+        "id": "ridge",
+        "label": "Хребет",
+        "elev_m": 1650,
+        "examples": "Стіг верх, Жандарм",
+        "wind_k": 1.0,
+        "shade": 1.0,
+        "groomed": False,
+    },
+    {
+        "id": "piste",
+        "label": "Траси",
+        "elev_m": 1500,
+        "examples": "Чайка, Вершина",
+        "wind_k": 0.7,
+        "shade": 0.9,
+        "groomed": True,
+    },
+    {
+        "id": "forest",
+        "label": "Ліс",
+        "elev_m": 1420,
+        "examples": "Журавель, Оаза, лісові гілки",
+        "wind_k": 0.4,
+        "shade": 0.6,
+        "groomed": False,
+    },
+)
 
 DASHBOARD_URL_DEFAULT = "https://westgt.github.io/dragobrat-snow/"
 
