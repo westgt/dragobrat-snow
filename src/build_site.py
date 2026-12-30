@@ -8,6 +8,8 @@ import shutil
 from pathlib import Path
 from typing import Any
 
+from .terrain_sim import write_sim_texture_from_report
+
 GEO_FILE = Path(__file__).resolve().parent / "dragobrat_geo.json"
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 
@@ -387,12 +389,150 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       transition: opacity 0.4s ease;
     }
     .hero-3d-hint.gone { display: none; }
-    .hero.photo-mode .hero-3d-hint { display: none; }
+    .hero.photo-mode .hero-3d-hint,
+    .hero.photo-mode .hero-sim-seg,
+    .hero.photo-mode .hero-sim-legend { display: none !important; }
     body[data-theme="slope"] .hero-view-seg,
-    body[data-theme="slope"] .hero-3d-meta {
-      background: rgba(255, 255, 255, 0.86);
+    body[data-theme="slope"] .hero-sim-seg,
+    body[data-theme="slope"] .hero-3d-meta,
+    body[data-theme="slope"] .hero-sim-legend {
+      background: rgba(255, 255, 255, 0.88);
       border-color: rgba(11, 15, 20, 0.14);
+      color: #0B0F14;
     }
+
+    /* 3D Mountain Simulation Layer Switcher (Реалізм / Сніг / Вітер — v12.0) */
+    .hero-3d-controls {
+      display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0;
+    }
+    .hero-sim-seg {
+      display: inline-flex; padding: 2px; border-radius: 999px; flex-shrink: 0;
+      background: var(--glass); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(94, 200, 255, 0.24);
+    }
+    .hsim-btn {
+      border: none; background: transparent; color: var(--text-2);
+      font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 999px;
+      cursor: pointer; transition: 0.15s ease; white-space: nowrap;
+    }
+    .hsim-btn.active {
+      background: rgba(94, 200, 255, 0.22); color: #AEE6FF;
+      box-shadow: inset 0 0 0 1px rgba(94, 200, 255, 0.48);
+    }
+    body[data-theme="slope"] .hsim-btn.active {
+      background: #0D5E8C; color: #FFFFFF; box-shadow: none;
+    }
+    .hero-sim-legend {
+      position: relative; z-index: 4;
+      display: none; align-items: center; gap: 8px; flex-wrap: nowrap;
+      margin: 0;
+      padding: 4px 10px; border-radius: 999px; max-width: 100%; overflow-x: auto; scrollbar-width: none;
+      background: rgba(11, 15, 20, 0.72); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(238, 244, 246, 0.15);
+      font-size: 10px; font-weight: 600; color: var(--text);
+    }
+    .hero-sim-legend::-webkit-scrollbar { display: none; }
+    .hero-sim-legend.show { display: inline-flex; }
+    .hero-sim-legend span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .sim-sw { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .sim-sw-line { width: 14px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, rgba(204,247,255,0.22), #CCF7FF); display: inline-block; flex-shrink: 0; }
+    body[data-theme="slope"] .sim-sw-line { background: linear-gradient(90deg, rgba(13,94,140,0.25), #0D5E8C); }
+
+    /* Landscape Zone Physics Chips & Embedded Zone Snow Pie inside Map Sheet (v12.0) */
+    .zone-phys-strip {
+      display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px;
+    }
+    .zp-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 8px; border-radius: 999px;
+      background: rgba(237, 235, 229, 0.06);
+      border: 1px solid rgba(237, 235, 229, 0.11);
+      font-size: 11px; font-weight: 500; color: var(--text-2); white-space: nowrap;
+    }
+    .zp-chip.drift { background: rgba(64, 223, 208, 0.12); border-color: rgba(64, 223, 208, 0.30); color: #7EECE2; }
+    .zp-chip.scour { background: rgba(226, 98, 75, 0.12); border-color: rgba(226, 98, 75, 0.30); color: #F0A393; }
+    .zp-chip.surf  { background: rgba(141, 203, 143, 0.10); border-color: rgba(141, 203, 143, 0.25); color: var(--text); }
+    .zp-chip.surf-warn { background: rgba(227, 177, 90, 0.13); border-color: rgba(227, 177, 90, 0.34); color: #F5D28A; }
+    body[data-theme="slope"] .zp-chip { background: rgba(11, 15, 20, 0.05); border-color: rgba(11, 15, 20, 0.12); color: #2B3640; }
+    body[data-theme="slope"] .zp-chip.surf-warn { background: rgba(194, 118, 12, 0.12); border-color: rgba(194, 118, 12, 0.34); color: #8A4F00; }
+    body[data-theme="slope"] .zp-chip.drift { background: rgba(0, 128, 120, 0.12); border-color: rgba(0, 128, 120, 0.32); color: #00665E; }
+    body[data-theme="slope"] .zp-chip.scour { background: rgba(196, 56, 36, 0.10); border-color: rgba(196, 56, 36, 0.28); color: #A82816; }
+
+    .inline-pie-card {
+      margin-top: 10px; padding: 10px 11px; border-radius: 12px;
+      background: rgba(237, 235, 229, 0.035);
+      border: 1px solid rgba(237, 235, 229, 0.10);
+      display: flex; flex-direction: column; gap: 7px;
+    }
+    body[data-theme="slope"] .inline-pie-card {
+      background: rgba(11, 15, 20, 0.035); border-color: rgba(11, 15, 20, 0.11);
+    }
+    .ip-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 11.5px; font-weight: 600; color: var(--text);
+    }
+    .ip-sub { font-size: 10.5px; font-weight: 500; color: var(--text-3); }
+    .ip-stack {
+      display: flex; flex-direction: column; border-radius: 8px; overflow: hidden;
+      border: 1px solid rgba(237, 235, 229, 0.14);
+    }
+    .ip-layer {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 4px 8px; font-size: 11px; line-height: 1.25;
+      border-bottom: 1px solid rgba(13, 14, 13, 0.28);
+    }
+    .ip-layer:last-child { border-bottom: none; }
+    .ip-layer.k-powder { background: rgba(215, 238, 250, 0.20); color: var(--text); }
+    .ip-layer.k-wind   { background: rgba(207, 202, 192, 0.16); color: var(--text); }
+    .ip-layer.k-packed { background: rgba(185, 180, 169, 0.12); color: var(--text); }
+    .ip-layer.k-crust  { background: rgba(227, 177, 90, 0.22); color: #F5CE7E; font-weight: 600; }
+    .ip-layer.k-base   { background: rgba(120, 116, 108, 0.16); color: var(--text-2); }
+    body[data-theme="slope"] .ip-layer.k-powder { background: rgba(0, 130, 195, 0.12); }
+    body[data-theme="slope"] .ip-layer.k-crust  { background: rgba(215, 128, 24, 0.18); color: #8A4A00; }
+    .ip-layer-cm { font-size: 10.5px; color: var(--text-2); white-space: nowrap; }
+    .ip-summary { font-size: 11.5px; color: var(--text-2); line-height: 1.38; }
+
+    .map-sim-insight {
+      margin-top: 5px; padding: 5px 9px; border-radius: 10px;
+      background: rgba(11, 15, 20, 0.72); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(94, 200, 255, 0.24);
+      font-size: 10.5px; line-height: 1.3; color: var(--text); max-width: 300px;
+      pointer-events: auto;
+    }
+    body[data-theme="slope"] .map-sim-insight {
+      background: rgba(255, 255, 255, 0.90); border-color: rgba(13, 94, 140, 0.24); color: #0B0F14;
+    }
+    @media (max-width: 720px) {
+      .map-sim-insight { display: none; }
+      .hero-3d-meta { display: none; }
+    }
+    .pie-seg.zones-seg {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px; width: 100%; border-radius: 14px; padding: 4px;
+    }
+    .pie-seg.zones-seg .pie-tab {
+      width: 100%; justify-content: center; text-align: center;
+      padding: 6px 4px; font-size: 11px; border-radius: 10px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    @media (min-width: 720px) {
+      .pie-seg.zones-seg {
+        display: inline-flex; flex-wrap: wrap; width: auto; border-radius: 999px; padding: 3px;
+      }
+      .pie-seg.zones-seg .pie-tab {
+        width: auto; padding: 5px 11px; font-size: 12px; border-radius: 999px;
+      }
+    }
+    .pie-zone-meta {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px;
+      margin-bottom: 8px; font-size: 11.5px; color: var(--text-2);
+    }
+    .pie-map-link {
+      border: none; background: rgba(237, 235, 229, 0.08); color: var(--text);
+      padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      cursor: pointer; white-space: nowrap;
+    }
+    .pie-map-link:hover { background: rgba(237, 235, 229, 0.16); }
 
     /* Open transparent stage in center of Hero so the 3D mountain breathes & can be orbited */
     .hero-3d-window {
@@ -1269,7 +1409,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       overflow-y: auto;
       transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .sheet.expanded { max-height: 54svh; }
+    .sheet.expanded { max-height: 58svh; }
     .sheet-extra { display: none; margin-top: 10px; flex-direction: column; gap: 10px; }
     .sheet.expanded .sheet-extra { display: flex; }
     .sheet-more-btn {
@@ -1303,7 +1443,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       display: inline-flex; align-items: center; gap: 5px;
       font-size: 12px; font-weight: 600; white-space: nowrap; flex-shrink: 0;
     }
-    .sheet-body { margin-top: 8px; display: flex; flex-direction: column; gap: 9px; }
+    .sheet-body { margin-top: 8px; padding-bottom: 18px; display: flex; flex-direction: column; gap: 9px; }
     .sheet-plain {
       font-size: 13px; color: var(--text-2); line-height: 1.42;
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
@@ -2174,6 +2314,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     const STATE = {
       theme: localStorage.getItem('drago_theme') || 'night', // 'night' | 'slope'
       heroViewMode: '3d', // '3d' | 'photo'
+      heroSimMode: 'realism', // 'realism' | 'snow' | 'wind'
       role: localStorage.getItem('drago_role') || 'both',
       selectedSlope: 'stih',
       selectedSector: null, // 'piste' | 'forest'
@@ -2194,6 +2335,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       hourlyDay: 'today',
       selectedDayIdx: 0,
       pieProfile: 'piste', // 'ridge' | 'piste' | 'forest'
+      pieZone: null,       // landscape zone id ('zhandarm' | 'stih' | 'vershyna' | 'chaika' | 'oaza' | 'zhuravel')
       chartOpen: false,
       chartMode: 'score', // 'score' | 'weather' | 'fog'
       lightboxIdx: 0,
@@ -2231,13 +2373,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     function statusColorClass(status) {
-      if (status === 'good') return 'st-good';
-      if (status === 'warn' || status === 'ok') return 'st-warn';
+      if (status === 'good' || status === 'ok') return 'st-good';
+      if (status === 'warn') return 'st-warn';
+      if (status === 'milk') return 'st-fog';
       return 'st-bad';
     }
     function statusDotClass(status) {
-      if (status === 'good') return 'dot-good';
-      if (status === 'warn' || status === 'ok') return 'dot-warn';
+      if (status === 'good' || status === 'ok') return 'dot-good';
+      if (status === 'warn') return 'dot-warn';
+      if (status === 'milk') return 'dot-fog';
       return 'dot-bad';
     }
     function scoreStatus(sc) {
@@ -2308,6 +2452,26 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         credit.textContent = STATE.heroViewMode === 'photo' ? credit.dataset.labelPhoto : credit.dataset.label3d;
       }
       if (hero3dApi) hero3dApi.setPaused(STATE.heroViewMode === 'photo');
+    }
+
+    function setHeroSimMode(mode) {
+      const m = (mode === 'snow' || mode === 'wind') ? mode : 'realism';
+      STATE.heroSimMode = m;
+      document.querySelectorAll('.hsim-btn').forEach(b => b.classList.toggle('active', b.dataset.hsim === m));
+      if (hero3dApi && hero3dApi.setSimMode) hero3dApi.setSimMode(m);
+      const leg = document.getElementById('heroSimLegend');
+      if (leg) {
+        if (m === 'snow') {
+          leg.innerHTML = '<span><i class="sim-sw" style="background:#38E0FF"></i>М’який</span><span><i class="sim-sw" style="background:#6C9BC8"></i>Щільний</span><span><i class="sim-sw" style="background:#F08A3C"></i>Твердий</span><span><i class="sim-sw" style="background:#9E6B43"></i>Мокрий</span>';
+          leg.classList.add('show');
+        } else if (m === 'wind') {
+          const wUa = window.__REPORT__.terrain_sim?.wind_dir_ua || window.__REPORT__.current?.metrics?.wind_dir_ua || 'Зх';
+          leg.innerHTML = `<span><i class="sim-sw" style="background:#3CE0D0"></i>Надув</span><span><i class="sim-sw" style="background:#EB6F49"></i>Здуто</span><span><i class="sim-sw-line"></i>Потік ${esc(wUa)}</span>`;
+          leg.classList.add('show');
+        } else {
+          leg.classList.remove('show');
+        }
+      }
     }
 
     function buildAltElevatorHtml(cur) {
@@ -2512,6 +2676,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const FS = `
         precision highp float;
         uniform sampler2D uSat;
+        uniform sampler2D uSimTex;
+        uniform float uSimReady;
+        uniform float uSimMode;
         uniform float uTime;
         uniform float uThemeSlope;
         uniform float uDepthNorm;
@@ -2599,12 +2766,59 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
           vec3 col = albedo * mix(nightLight, dayLight, uThemeSlope);
 
-          // Specular ice sheen & alpine rim lighting
+          // Specular ice sheen & alpine rim lighting (modulated by real spatial terrain simulation!)
+          vec4 sim = uSimReady > 0.5 ? texture2D(uSimTex, vUv) : vec4(uDepthNorm, 0.65, 0.5, uIceNorm);
+          float simQual = sim.g;
+          float simWind = (sim.b - 0.5) * 2.0; // -1 = scour, +1 = drift
+          float simIce = sim.a;
+
           vec3 V = normalize(uCamPos - vPos);
           vec3 Hvec = normalize(sunDir + V);
-          float specPow = mix(18.0, 64.0, uIceNorm);
-          float spec = pow(max(dot(N, Hvec), 0.0), specPow) * snowMask * (0.14 + 0.36 * uIceNorm);
+          float effIce = mix(uIceNorm, simIce, uSimReady * 0.55);
+          float specPow = mix(18.0, 64.0, effIce);
+          float spec = pow(max(dot(N, Hvec), 0.0), specPow) * snowMask * (0.14 + 0.38 * effIce);
           col += vec3(0.76, 0.90, 1.0) * spec * mix(0.75, 1.0, uThemeSlope);
+
+          // Mode 1: Real-time 3D Snow Condition Heatmap overlay
+          if (uSimReady > 0.5 && uSimMode > 0.5 && uSimMode < 1.5) {
+            vec3 cWet   = vec3(0.62, 0.42, 0.26);
+            vec3 cIce   = vec3(0.89, 0.36, 0.24);
+            vec3 cHard  = vec3(0.94, 0.54, 0.24);
+            vec3 cPack  = vec3(0.42, 0.61, 0.78);
+            vec3 cSoft  = vec3(0.22, 0.88, 1.00);
+            vec3 heat;
+            if (simQual < 0.27) {
+              heat = mix(cWet, cIce, smoothstep(0.12, 0.27, simQual));
+            } else if (simQual < 0.55) {
+              heat = mix(cIce, cHard, smoothstep(0.27, 0.55, simQual));
+            } else if (simQual < 0.79) {
+              heat = mix(cHard, cPack, smoothstep(0.55, 0.79, simQual));
+            } else {
+              heat = mix(cPack, cSoft, smoothstep(0.79, 0.94, simQual));
+            }
+            float shadeMul = 0.56 + 0.44 * clamp(dot(N, sunDir) * 0.5 + 0.5, 0.0, 1.0);
+            col = mix(col, heat * shadeMul * mix(0.92, 1.08, uThemeSlope), 0.60);
+          }
+
+          // Mode 2: Real-time 3D Wind Scour vs Leeward Drift + animated wind streamlines!
+          if (uSimReady > 0.5 && uSimMode >= 1.5) {
+            float driftAmt = smoothstep(0.03, 0.36, simWind);
+            float scourAmt = smoothstep(0.03, 0.36, -simWind);
+            vec3 driftCol = vec3(0.24, 0.88, 0.82);
+            vec3 scourCol = vec3(0.92, 0.43, 0.28);
+            col = mix(col, driftCol * (0.65 + 0.35 * dot(N, sunDir)), driftAmt * 0.62);
+            col = mix(col, scourCol * (0.65 + 0.35 * dot(N, sunDir)), scourAmt * 0.62);
+
+            // Animated glowing streamlines flowing across the 3D ridge in real uWindDir!
+            vec2 wd = normalize(uWindDir + vec2(0.0001));
+            vec2 perp = vec2(-wd.y, wd.x);
+            float along = dot(vPos.xz, wd) * 2.6 - uTime * 1.45;
+            float across = dot(vPos.xz, perp) * 7.4;
+            float lane = sin(across + fbm(vPos.xz * 1.2) * 1.8);
+            float dash = smoothstep(0.18, 0.92, sin(along + sin(across * 0.5) * 1.4));
+            float stream = smoothstep(0.62, 0.94, lane) * dash * smoothstep(0.20, 0.66, vH);
+            col = mix(col, vec3(0.84, 0.98, 1.0), stream * 0.78);
+          }
 
           float rim = pow(1.0 - max(dot(N, V), 0.0), 2.8) * smoothstep(0.40, 0.95, vH);
           col += mix(vec3(0.30, 0.52, 0.76), vec3(0.68, 0.84, 0.98), uThemeSlope) * rim * 0.36;
@@ -2692,6 +2906,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const locMeta = gl.getAttribLocation(prog, 'aMeta');
       const uMvp = gl.getUniformLocation(prog, 'uMvp');
       const uSat = gl.getUniformLocation(prog, 'uSat');
+      const uSimTex = gl.getUniformLocation(prog, 'uSimTex');
+      const uSimReady = gl.getUniformLocation(prog, 'uSimReady');
+      const uSimMode = gl.getUniformLocation(prog, 'uSimMode');
       const uTime = gl.getUniformLocation(prog, 'uTime');
       const uThemeSlope = gl.getUniformLocation(prog, 'uThemeSlope');
       const uDepthNorm = gl.getUniformLocation(prog, 'uDepthNorm');
@@ -2770,7 +2987,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         pinNodes.sort((a, b) => a.prio - b.prio);
       }
 
-      let vbo = null, ibo = null, idxCount = 0, satTex = null;
+      let vbo = null, ibo = null, idxCount = 0, satTex = null, simTex = null, simReady = 0.0;
+      let simModeVal = STATE.heroSimMode === 'snow' ? 1.0 : STATE.heroSimMode === 'wind' ? 2.0 : 0.0;
       let ready = false, paused = false, destroyed = false, rafId = null;
       let cssW = 1, cssH = 1, safeTopY = 104, safeBotY = 480;
       const initYaw = (window.innerWidth < window.innerHeight * 0.85) ? 0.42 : 0.14;
@@ -2872,6 +3090,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, satTex);
         gl.uniform1i(uSat, 0);
+        gl.uniform1f(uSimReady, simReady);
+        gl.uniform1f(uSimMode, simModeVal);
+        if (simTex) {
+          gl.activeTexture(gl.TEXTURE1);
+          gl.bindTexture(gl.TEXTURE_2D, simTex);
+          gl.uniform1i(uSimTex, 1);
+        }
 
         gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
         const stride = 10 * 4;
@@ -3033,6 +3258,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         gl.generateMipmap(gl.TEXTURE_2D);
 
+        // Load real terrain simulation RGBA texture (non-blocking — falls back gracefully if absent)
+        loadImg('./mountain/sim_now.png').then(simImg => {
+          if (destroyed) return;
+          simTex = gl.createTexture();
+          gl.bindTexture(gl.TEXTURE_2D, simTex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, simImg);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          simReady = 1.0;
+        }).catch(() => { simReady = 0.0; });
+
         ready = true;
         if (!paused) rafId = requestAnimationFrame(renderFrame);
       }).catch(() => {
@@ -3058,6 +3296,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           if (!paused && ready && !rafId) rafId = requestAnimationFrame(renderFrame);
         },
         setScrubNorm(v) { scrubNorm = v; },
+        setSimMode(mode) { simModeVal = mode === 'snow' ? 1.0 : mode === 'wind' ? 2.0 : 0.0; },
         orbitBy(dyaw) { targetYaw = Math.max(-0.48, Math.min(0.88, targetYaw + dyaw)); },
         destroy() {
           destroyed = true;
@@ -3602,20 +3841,47 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         })
       };
 
-      return { lifts: rawGeo.lifts, pistes, peaks: rawGeo.peaks };
+      const slopeMap = Object.fromEntries(getLiveSlopes().map(s => [s.id, s]));
+      const simZones = window.__REPORT__.terrain_sim?.zones || {};
+      const zones = {
+        type: 'FeatureCollection',
+        features: (rawGeo.zones?.features || []).map(f => {
+          const zid = f.properties?.zone_id || 'stih';
+          const sl = slopeMap[zid] || {};
+          const sz = simZones[zid] || {};
+          const st = sl.status || 'warn';
+          const defSec = sl.sectors ? (sl.sectors[sl.default_sector] || Object.values(sl.sectors)[0]) : null;
+          const icePct = Number(defSec?.ice_score ?? sz.sim_ice_pct ?? sl.ice_score ?? 40);
+          const fogPct = Number(sl.fog_score ?? 35);
+          return {
+            ...f,
+            properties: {
+              ...f.properties,
+              zone_id: zid,
+              landscape_short: sz.landscape_short || sl.landscape_short || sl.short_name || zid,
+              color_snow: defSec?.color_snow || statusHalo(st),
+              color_ice: defSec?.color_ice || (icePct >= 62 ? '#E2624B' : icePct >= 42 ? '#E3B15A' : '#8DCB8F'),
+              color_fog: defSec?.color_fog || (fogPct >= 70 ? '#BDB7A9' : fogPct >= 45 ? '#E3B15A' : '#8DCB8F'),
+            }
+          };
+        })
+      };
+
+      return { lifts: rawGeo.lifts, pistes, peaks: rawGeo.peaks, zones };
     }
 
     function renderLiftPinInner(s) {
       const modeProp = colorPropForMode(STATE.mapColorMode);
+      const label = s.landscape_short || s.short_name;
       if (s.has_both_sectors && s.sectors?.piste && s.sectors?.forest) {
         const pCol = s.sectors.piste[modeProp] || '#E3B15A';
         const fCol = s.sectors.forest[modeProp] || '#8DCB8F';
-        return `<span class="sm-half"><span class="dot" style="background:${pCol};"></span><span>${esc(s.short_name)}</span></span><span class="sm-sep"></span><span class="sm-half"><span class="sm-tree" aria-hidden="true">🌲</span><span class="dot" style="background:${fCol};"></span></span>`;
+        return `<span class="sm-half"><span class="dot" style="background:${pCol};"></span><span>${esc(label)}</span></span><span class="sm-sep"></span><span class="sm-half"><span class="sm-tree" aria-hidden="true">🌲</span><span class="dot" style="background:${fCol};"></span></span>`;
       }
       const onlySec = s.sectors ? (s.sectors[s.default_sector] || Object.values(s.sectors)[0]) : null;
       const col = onlySec ? (onlySec[modeProp] || '#E3B15A') : (s.status === 'good' ? '#8DCB8F' : s.status === 'bad' ? '#E2624B' : '#E3B15A');
-      const tree = (s.default_sector === 'forest') ? '<span class="sm-tree" aria-hidden="true">🌲</span>' : '';
-      return `<span class="dot" style="background:${col};"></span>${tree}<span>${esc(s.short_name)}</span>`;
+      const tree = (s.default_sector === 'forest' || Number(s.forest_pct || 0) >= 45) ? '<span class="sm-tree" aria-hidden="true">🌲</span>' : '';
+      return `<span class="dot" style="background:${col};"></span>${tree}<span>${esc(label)}</span>`;
     }
 
     function initWindStreamlines() {
@@ -3779,6 +4045,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const geo = buildEnrichedGeo();
       if (mapInstance && mapInstance.getSource('drago-pistes')) {
         mapInstance.getSource('drago-pistes')?.setData(geo.pistes);
+        mapInstance.getSource('drago-zones')?.setData(geo.zones);
         if (fr && mapInstance.setSky) {
           const foggy = fr.fog_top_score >= 60;
           mapInstance.setSky({
@@ -3878,6 +4145,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           mapInstance.setPaintProperty(lyr, 'line-color', ['get', prop]);
         }
       });
+      if (mapInstance.getLayer('zones-fill')) {
+        mapInstance.setPaintProperty('zones-fill', 'fill-color', ['get', prop]);
+      }
+      if (mapInstance.getLayer('zones-outline')) {
+        mapInstance.setPaintProperty('zones-outline', 'line-color', ['get', prop]);
+      }
       getLiveSlopes().forEach(s => {
         const mk = mapMarkers[s.id];
         if (mk) mk.el.innerHTML = renderLiftPinInner(s);
@@ -3935,14 +4208,20 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       subzoneMarkers.forEach(item => item.marker.remove());
       subzoneMarkers = [];
       const modeProp = colorPropForMode(STATE.mapColorMode);
+      const slopeMap = Object.fromEntries(getLiveSlopes().map(s => [s.id, s]));
       const list = getLiveSubzones().slice().sort((a, b) => (b.score || 0) - (a.score || 0));
       list.forEach(sz => {
         const el = document.createElement('button');
         el.className = 'slope-marker subzone-pin zoom-hidden';
         el.dataset.sectorId = sz.sector_id;
         const col = sz[modeProp] || sz.color_snow || '#E3B15A';
-        const tree = sz.sector === 'forest' ? '<span class="sm-tree" aria-hidden="true">🌲</span>' : '';
-        el.innerHTML = `<span class="dot" style="background:${col};"></span>${tree}<span>${esc(sz.short_label)}</span><span class="num" style="opacity:0.78;">${sz.score}</span>`;
+        const sl = slopeMap[sz.zone_id];
+        const baseName = sl?.landscape_short || sz.short_label;
+        const pinLabel = sl?.has_both_sectors
+          ? `${baseName} · ${sz.sector === 'forest' ? 'ліс' : 'траси'}`
+          : baseName;
+        const tree = (sz.sector === 'forest' || Number(sl?.forest_pct || 0) >= 45) ? '<span class="sm-tree" aria-hidden="true">🌲</span>' : '';
+        el.innerHTML = `<span class="dot" style="background:${col};"></span>${tree}<span>${esc(pinLabel)}</span><span class="num" style="opacity:0.78;">${sz.score}</span>`;
         el.addEventListener('click', (ev) => {
           ev.stopPropagation();
           selectSlope(sz.zone_id, true, sz.sector);
@@ -4005,6 +4284,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             encoding: 'terrarium',
             maxzoom: 15
           },
+          'drago-zones':  { type: 'geojson', data: geo.zones },
           'drago-pistes': { type: 'geojson', data: geo.pistes },
           'drago-lifts':  { type: 'geojson', data: geo.lifts },
           'drago-peaks':  { type: 'geojson', data: geo.peaks }
@@ -4044,6 +4324,26 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
               'hillshade-shadow-color': '#0D0E0D',
               'hillshade-highlight-color': 'rgba(237,235,229,0.35)',
               'hillshade-accent-color': '#2A2C29'
+            }
+          },
+          {
+            id: 'zones-fill',
+            type: 'fill',
+            source: 'drago-zones',
+            paint: {
+              'fill-color': ['get', 'color_snow'],
+              'fill-opacity': ['case', ['==', ['get', 'zone_id'], STATE.selectedSlope], 0.24, 0.11]
+            }
+          },
+          {
+            id: 'zones-outline',
+            type: 'line',
+            source: 'drago-zones',
+            paint: {
+              'line-color': ['get', 'color_snow'],
+              'line-width': ['case', ['==', ['get', 'zone_id'], STATE.selectedSlope], 2.4, 1.1],
+              'line-dasharray': [3, 2],
+              'line-opacity': ['case', ['==', ['get', 'zone_id'], STATE.selectedSlope], 0.92, 0.44]
             }
           },
           {
@@ -4211,6 +4511,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       mapInstance.on('load', () => {
         mapInstance.on('click', () => closeLayersPop());
+        mapInstance.on('click', 'zones-fill', (e) => {
+          const hitPistes = mapInstance.queryRenderedFeatures(e.point, { layers: ['pistes-hit'] });
+          if (hitPistes && hitPistes.length) return;
+          const f = e.features && e.features[0];
+          const zid = f?.properties?.zone_id;
+          if (zid) selectSlope(zid, true);
+        });
         mapInstance.on('click', 'pistes-hit', (e) => {
           const f = e.features && e.features[0];
           if (!f) return;
@@ -4293,6 +4600,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const secId = `${STATE.selectedSlope}_${STATE.selectedSector || 'piste'}`;
       mapInstance.setFilter('piste-selected', ['==', ['get', 'trail_id'], STATE.selectedTrailId || '__none__']);
       mapInstance.setFilter('piste-selected-glow', ['==', ['get', 'trail_id'], STATE.selectedTrailId || '__none__']);
+      if (mapInstance.getLayer('zones-fill')) {
+        mapInstance.setPaintProperty('zones-fill', 'fill-opacity', ['case', ['==', ['get', 'zone_id'], STATE.selectedSlope], 0.25, 0.11]);
+      }
+      if (mapInstance.getLayer('zones-outline')) {
+        mapInstance.setPaintProperty('zones-outline', 'line-width', ['case', ['==', ['get', 'zone_id'], STATE.selectedSlope], 2.5, 1.1]);
+        mapInstance.setPaintProperty('zones-outline', 'line-opacity', ['case', ['==', ['get', 'zone_id'], STATE.selectedSlope], 0.94, 0.44]);
+      }
       if (mapInstance.getLayer('pistes-glow')) {
         mapInstance.setFilter('pistes-glow', ['==', ['get', 'sector_id'], secId]);
         mapInstance.setPaintProperty('pistes-glow', 'line-opacity', hasTrail ? 0.08 : 0.36);
@@ -4324,6 +4638,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       updateMapHighlights();
       renderSlopeSheet(s);
+      if (window.__REPORT__.snow_pie?.zone_profiles?.[id]) {
+        STATE.pieZone = id;
+        renderSnowPie();
+      }
 
       if (fly && mapInstance) {
         const sec = s.sectors && s.sectors[STATE.selectedSector];
@@ -4348,11 +4666,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       STATE.selectedTrailId = null;
       updateMapHighlights();
       renderSlopeSheet(s);
+      if (window.__REPORT__.snow_pie?.zone_profiles?.[s.id]) {
+        STATE.pieZone = s.id;
+        renderSnowPie();
+      }
     }
 
-    function jumpToSnowPie(profileId) {
-      if (profileId && window.__REPORT__.snow_pie?.profiles?.[profileId]) {
-        STATE.pieProfile = profileId;
+    function jumpToSnowPie(profileOrZoneId) {
+      const sp = window.__REPORT__.snow_pie;
+      if (profileOrZoneId && sp?.zone_profiles?.[profileOrZoneId]) {
+        STATE.pieZone = profileOrZoneId;
+        renderSnowPie();
+      } else if (profileOrZoneId && sp?.profiles?.[profileOrZoneId]) {
+        STATE.pieProfile = profileOrZoneId;
         renderSnowPie();
       }
       document.getElementById('snowPieBox')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -4373,6 +4699,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       updateMapHighlights();
       renderTrailSheet(t);
+      if (window.__REPORT__.snow_pie?.zone_profiles?.[t.zone_id]) {
+        STATE.pieZone = t.zone_id;
+        renderSnowPie();
+      }
       const sh = document.getElementById('slopeSheet');
       if (sh) {
         sh.classList.toggle('expanded', STATE.sheetMode === 'expanded');
@@ -4680,7 +5010,43 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const dispIce = sec ? sec.ice_score : s.ice_score;
       const dispWind = sec ? sec.wind_kmh : s.wind_kmh;
       const dispElev = sec ? sec.elevation : s.elevation;
-      const pieTarget = sec ? sec.pie_profile : (s.pie_profile || 'piste');
+      const zoneTitle = (STATE.sheetExpanded || isDesk)
+        ? (s.landscape_name || s.name)
+        : (s.landscape_short || s.short_name);
+      const zoneSub = `${dispElev} · ${s.lifts_hint || s.lifts}`;
+      const simZones = window.__REPORT__.terrain_sim?.zones || {};
+      const sz = simZones[s.id] || null;
+      const zp = window.__REPORT__.snow_pie?.zone_profiles?.[s.id] || null;
+      const hasCrust = Boolean(zp?.has_buried_crust);
+      const iceLabel = dispIce >= 70
+        ? 'Дуже слизько / лід'
+        : hasCrust
+          ? 'Скоринка під снігом'
+          : dispIce >= 48
+            ? 'Твердо / скоринка'
+            : dispIce >= 28
+              ? 'Щільний сніг'
+              : dispIce >= 15
+                ? 'Мало льоду'
+                : 'М’яко, без льоду';
+      const physStripHtml = sz ? (() => {
+        const wd = Number(sz.sim_wind_delta_cm || 0);
+        const wdChip = wd >= 1.5
+          ? `<span class="zp-chip drift num">вітер +${wd.toFixed(0)} см</span>`
+          : wd <= -1.5
+            ? `<span class="zp-chip scour num">вітер −${Math.abs(wd).toFixed(0)} см</span>`
+            : `<span class="zp-chip num">вітер рівно</span>`;
+        const surfWarn = hasCrust || /скорин|здуто|тверд|мокр/i.test(String(sz.sim_surface_label || ''));
+        return `
+          <div class="zone-phys-strip">
+            <span class="zp-chip ${surfWarn ? 'surf-warn' : 'surf'}">${esc(sz.sim_surface_label)}</span>
+            <span class="zp-chip num">схил ${esc(sz.aspect_ua)} · ${Math.round(sz.slope_deg)}°</span>
+            <span class="zp-chip num">${sz.forest_pct}% лісу</span>
+            ${wdChip}
+          </div>
+        `;
+      })() : '';
+      const inlinePieHtml = buildInlineSnowPieHtml(s.id, null);
       const pluralUa = (n, one, few, many) => {
         const m10 = n % 10, m100 = n % 100;
         if (m10 === 1 && m100 !== 11) return one;
@@ -4715,8 +5081,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       sh.innerHTML = `
         <div class="sheet-head" onclick="toggleSheet()">
           <div class="sheet-title-wrap">
-            <div class="sheet-title">${esc(STATE.sheetExpanded || isDesk ? s.name : s.short_name)}${esc(timeTag)}</div>
-            <div class="sheet-meta">${esc(dispElev)} · ${esc(s.lifts)}</div>
+            <div class="sheet-title">${esc(zoneTitle)}${esc(timeTag)}</div>
+            <div class="sheet-meta">${esc(zoneSub)}</div>
           </div>
           <div class="sheet-status ${statusColorClass(dispStatus)}">
             <span class="dot ${statusDotClass(dispStatus)}"></span>
@@ -4726,8 +5092,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <div class="sheet-body">
           ${sectorSwitchHtml}
           <div class="sheet-plain">${esc(dispSummary)}</div>
-          <button class="sheet-more-btn" onclick="toggleSheet()">Детальніше · ${zoneTrails.length} ${secNoun} і камера ${ICONS.chevronUp}</button>
+          ${physStripHtml}
+          <button class="sheet-more-btn" onclick="toggleSheet()">Пиріг снігу зони · ${zoneTrails.length} ${secNoun} і камера ${ICONS.chevronUp}</button>
           <div class="sheet-extra">
+            ${inlinePieHtml}
             <div class="sheet-metrics">
               <div class="sm-item">
                 <span class="sm-k">Сноуборд · Лижі</span>
@@ -4735,7 +5103,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
               </div>
               <div class="sm-item">
                 <span class="sm-k">Покриття й лід</span>
-                <span class="sm-v num">${esc(dispIce >= 70 ? 'Дуже слизько / лід' : dispIce >= 48 ? 'Твердо / скоринка' : dispIce >= 28 ? 'Щільний сніг' : 'М’яко, без льоду')} (${dispIce}%)</span>
+                <span class="sm-v num">${esc(iceLabel)} (${dispIce}%)</span>
               </div>
               <div class="sm-item">
                 <span class="sm-k">Видимість тут</span>
@@ -4746,7 +5114,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 <span class="sm-v num">${fmtTemp(s.temp_c)} · ${dispWind} км/г</span>
               </div>
             </div>
-            <button class="pie-jump-btn" onclick="jumpToSnowPie('${esc(pieTarget)}')">Пиріг снігу для цього схилу →</button>
             ${cam ? `
               <div class="sheet-cam" onclick="openLightboxBySlug('${esc(cam.slug)}')">
                 <img src="${esc(cam.local_path || cam.url)}" data-live-url="${esc(cam.url)}" alt="${esc(cam.name)}" />
@@ -4785,7 +5152,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       ` : '';
       sh.innerHTML = `
         ${bannerHtml}
-        <button class="back-zone-btn" onclick="selectSlope('${esc(t.zone_id)}', false)">← До зони «${esc(parent ? parent.short_name : t.zone_id)}»</button>
+        <button class="back-zone-btn" onclick="selectSlope('${esc(t.zone_id)}', false)">← До зони «${esc(parent ? (parent.landscape_short || parent.short_name) : t.zone_id)}»</button>
         <div class="sheet-head" onclick="toggleSheet()">
           <div class="sheet-title-wrap">
             <div class="sheet-title">${esc(t.name)}${esc(timeTag)}</div>
@@ -4799,8 +5166,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <div class="sheet-body">
           <div class="sheet-plain">${esc(t.summary)}</div>
           ${flyBtnHtml}
-          <button class="sheet-more-btn" onclick="toggleSheet()">Оцінки, вітер і камера ${ICONS.chevronUp}</button>
+          <button class="sheet-more-btn" onclick="toggleSheet()">Пиріг снігу зони, вітер і камера ${ICONS.chevronUp}</button>
           <div class="sheet-extra">
+            ${buildInlineSnowPieHtml(t.zone_id, t)}
             <div class="sheet-metrics">
               <div class="sm-item">
                 <span class="sm-k">Сноуборд · Лижі</span>
@@ -5032,8 +5400,46 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       `;
     }
 
+    function buildInlineSnowPieHtml(zoneId, trailOpt) {
+      const sp = window.__REPORT__.snow_pie;
+      if (!sp) return '';
+      const prof = sp.zone_profiles?.[zoneId] || sp.profiles?.piste || sp;
+      const layers = prof.layers || [];
+      if (!layers.length) return '';
+      const totalCm = Math.max(1, Math.round(Number(prof.total_cm || 1)));
+      const titleArea = trailOpt
+        ? `Пиріг снігу · ${prof.landscape_short || prof.label} (${trailOpt.aspect})`
+        : `Пиріг снігу зони · ${prof.landscape_short || prof.label}`;
+      const rowsHtml = layers.map(l => {
+        const tag = l.risk ? ' ⚠ ризик зриву' : (l.kind === 'crust' ? ' · слизько' : '');
+        return `
+          <div class="ip-layer k-${esc(l.kind)}">
+            <span>${esc(l.name)}${esc(tag)}</span>
+            <span class="ip-layer-cm num">~${Math.max(1, Math.round(l.cm))} см · ${esc(l.date_label)}</span>
+          </div>
+        `;
+      }).join('');
+      return `
+        <div class="inline-pie-card">
+          <div class="ip-head">
+            <span>${esc(titleArea)}</span>
+            <span class="ip-sub num">~${totalCm} см · ${prof.elev_m || 1500} м</span>
+          </div>
+          <div class="ip-stack">${rowsHtml}</div>
+          <div class="ip-summary">${esc(prof.summary)}</div>
+          <button class="pie-jump-btn" onclick="jumpToSnowPie('${esc(zoneId)}')">Повний 14-денний розріз і порівняння зон →</button>
+        </div>
+      `;
+    }
+
     function setPieProfile(pid) {
-      if (!window.__REPORT__.snow_pie?.profiles?.[pid]) return;
+      const sp = window.__REPORT__.snow_pie;
+      if (sp?.zone_profiles?.[pid]) {
+        STATE.pieZone = pid;
+        renderSnowPie();
+        return;
+      }
+      if (!sp?.profiles?.[pid]) return;
       STATE.pieProfile = pid;
       renderSnowPie();
     }
@@ -5054,17 +5460,22 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const pieRoot = window.__REPORT__.snow_pie;
       const el = document.getElementById('snowPieBox');
       if (!el || !pieRoot) return;
-      const profiles = pieRoot.profiles || { piste: pieRoot };
-      const activeKey = profiles[STATE.pieProfile] ? STATE.pieProfile : (pieRoot.default || 'piste');
-      STATE.pieProfile = activeKey;
+      const hasZoneProfs = Boolean(pieRoot.zone_profiles && Object.keys(pieRoot.zone_profiles).length > 0);
+      const profiles = hasZoneProfs ? pieRoot.zone_profiles : (pieRoot.profiles || { piste: pieRoot });
+      const defaultKey = hasZoneProfs
+        ? (STATE.selectedSlope && profiles[STATE.selectedSlope] ? STATE.selectedSlope : (pieRoot.default_zone || 'stih'))
+        : (pieRoot.default || 'piste');
+      const wantedKey = hasZoneProfs ? (STATE.pieZone || defaultKey) : STATE.pieProfile;
+      const activeKey = profiles[wantedKey] ? wantedKey : defaultKey;
+      if (hasZoneProfs) STATE.pieZone = activeKey;
+      else STATE.pieProfile = activeKey;
+
       const prof = profiles[activeKey] || pieRoot;
       const layers = prof.layers || [];
       const totalCm = Math.max(1, Number(prof.total_cm || 1));
-      const srcLabel = activeKey === 'ridge'
-        ? 'оцінка · хребет'
-        : activeKey === 'forest'
-          ? 'оцінка · ліс'
-          : 'оцінка · траси';
+      const srcLabel = hasZoneProfs
+        ? `зона · ${prof.landscape_short || prof.label}`
+        : (activeKey === 'ridge' ? 'оцінка · хребет' : activeKey === 'forest' ? 'оцінка · ліс' : 'оцінка · траси');
 
       // SVG geometry: viewBox="0 0 340 268", ruler x=0..30, snow column x=36..178, soil y=242..256
       const svgH = 268;
@@ -5160,16 +5571,29 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         return shape + sepLine + crustDetail + leader;
       }).join('');
 
-      const tabOrder = ['ridge', 'piste', 'forest'].filter(k => profiles[k]);
+      const tabOrder = hasZoneProfs
+        ? ['zhandarm', 'stih', 'vershyna', 'chaika', 'oaza', 'zhuravel'].filter(k => profiles[k])
+        : ['ridge', 'piste', 'forest'].filter(k => profiles[k]);
+      const wdVal = Number(prof.sim_wind_delta_cm || 0);
+      const wdTxt = wdVal >= 1.5
+        ? ` · надув +${wdVal.toFixed(0)} см`
+        : wdVal <= -1.5
+          ? ` · здуто −${Math.abs(wdVal).toFixed(0)} см`
+          : '';
       const tabsHtml = tabOrder.length > 1 ? `
         <div class="pie-tabs-row">
-          <div class="pie-seg" role="tablist" aria-label="Профіль схилу">
+          <div class="pie-seg ${hasZoneProfs ? 'zones-seg' : ''}" role="tablist" aria-label="Ландшафтна зона">
             ${tabOrder.map(k => `
-              <button class="pie-tab ${k === activeKey ? 'active' : ''}" data-pie-prof="${esc(k)}" onclick="setPieProfile('${esc(k)}')">${esc(profiles[k].label)}</button>
+              <button class="pie-tab ${k === activeKey ? 'active' : ''}" data-pie-prof="${esc(k)}" onclick="setPieProfile('${esc(k)}')">${esc(profiles[k].landscape_short || profiles[k].label)}</button>
             `).join('')}
           </div>
         </div>
-        <div class="pie-examples">${esc(prof.examples || '')} · ~${prof.elev_m || 1500} м</div>
+        ${hasZoneProfs ? `
+          <div class="pie-zone-meta">
+            <span class="num"><strong>${esc(prof.landscape_name || prof.label)}</strong> · ~${prof.elev_m || 1500} м · ${esc(prof.aspect_ua || 'Сх')} · ${prof.forest_pct ?? 0}% лісу${esc(wdTxt)}</span>
+            <button class="pie-map-link" onclick="jumpToMapSlope('${esc(activeKey)}')">На карті ↗</button>
+          </div>
+        ` : `<div class="pie-examples">${esc(prof.examples || '')} · ~${prof.elev_m || 1500} м</div>`}
       ` : '';
 
       el.innerHTML = `
@@ -5809,14 +6233,26 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const heroIsVeryFresh = heroCam && heroCam.age_hours <= 0.6;
       const overallStatus = scoreStatus(c.scores.overall);
 
-      // Honest snow cover phrasing (unified ~30 cm across Hero, Forecast, and Snow Pie!)
+      // Unified snow depth range from 6-zone simulation (matches Map & Snow Pie!)
       const isCamCal = m.depth_source === 'model+cam' || m.depth_source === 'model+cam_cached';
-      const coverMain = isCamCal ? 'Є сніг' : `~${Math.round(m.depth_top_cm)} см`;
+      const simZList = Object.values(r.snow_pie?.zone_profiles || {});
+      const zDepths = simZList.map(z => Math.round(Number(z.total_cm || 0))).filter(v => v > 0);
+      const zMin = zDepths.length ? Math.min(...zDepths) : Math.round(m.depth_top_cm);
+      const zMax = zDepths.length ? Math.max(...zDepths) : Math.round(m.depth_top_cm);
+      const zoneRangeTxt = zMin < zMax ? `${zMin}–${zMax} см` : `~${zMax} см`;
+      const coverMain = isCamCal ? zoneRangeTxt : `~${Math.round(m.depth_top_cm)} см`;
       const coverSub = m.depth_source === 'model+cam'
-        ? `~${Math.round(m.depth_top_cm)} см за камерами · модель ${Math.round(m.depth_model_cm)} см`
+        ? `по зонах · камери ~${Math.round(m.depth_top_cm)} см`
         : m.depth_source === 'model+cam_cached'
-          ? `~${Math.round(m.depth_top_cm)} см (камера ${m.cam_cache_time_kyiv || ''}) · модель ${Math.round(m.depth_model_cm)}`.trim()
+          ? `по зонах · камера ${m.cam_cache_time_kyiv || ''}`.trim()
           : `за 72 год: +${m.snow_72h_top_cm} см`;
+
+      const maxIceSlope = slopes.length
+        ? slopes.reduce((a, b) => ((b.ice_score || 0) > (a.ice_score || 0) ? b : a), slopes[0])
+        : null;
+      const heroIceSub = (maxIceSlope && (maxIceSlope.ice_score || 0) >= c.ice.score + 12)
+        ? `${c.ice.label} · ${maxIceSlope.landscape_short || maxIceSlope.short_name}\u00A0${maxIceSlope.ice_score}%`
+        : c.ice.label;
 
       // Only ONE red accent at a time (Claude anti-alarm-fatigue rule!)
       const iceIsPrimaryAlert = c.ice.score >= 65;
@@ -5945,9 +6381,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             </div>
 
             <div class="hero-3d-bar">
-              <div class="hero-view-seg" role="tablist" aria-label="Режим фону гори">
-                <button class="hv-btn ${STATE.heroViewMode !== 'photo' ? 'active' : ''}" data-hview="3d" onclick="setHeroViewMode('3d')">3D Гора</button>
-                <button class="hv-btn ${STATE.heroViewMode === 'photo' ? 'active' : ''}" data-hview="photo" onclick="setHeroViewMode('photo')">Фото</button>
+              <div class="hero-3d-controls">
+                <div class="hero-view-seg" role="tablist" aria-label="Режим фону гори">
+                  <button class="hv-btn ${STATE.heroViewMode !== 'photo' ? 'active' : ''}" data-hview="3d" onclick="setHeroViewMode('3d')">3D Гора</button>
+                  <button class="hv-btn ${STATE.heroViewMode === 'photo' ? 'active' : ''}" data-hview="photo" onclick="setHeroViewMode('photo')">Фото</button>
+                </div>
+                <div class="hero-sim-seg" role="tablist" aria-label="Шар симуляції на 3D-горі">
+                  <button class="hsim-btn ${STATE.heroSimMode === 'realism' ? 'active' : ''}" data-hsim="realism" onclick="setHeroSimMode('realism')">Реалізм</button>
+                  <button class="hsim-btn ${STATE.heroSimMode === 'snow' ? 'active' : ''}" data-hsim="snow" onclick="setHeroSimMode('snow')">Сніг</button>
+                  <button class="hsim-btn ${STATE.heroSimMode === 'wind' ? 'active' : ''}" data-hsim="wind" onclick="setHeroSimMode('wind')">Вітер</button>
+                </div>
+                <div id="heroSimLegend" class="hero-sim-legend"></div>
               </div>
               <div class="hero-3d-meta num">
                 <span class="meta-mob">${esc(heroMetaMob)}</span>
@@ -6001,12 +6445,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                   <div class="hud-s num">${esc(coverSub)}</div>
                 </div>
                 <div class="hud-cell">
-                  <div class="hud-k"><span>Лід · 72 год</span><span class="dot ${iceIsPrimaryAlert ? 'dot-bad' : 'dot-mute'}"></span></div>
+                  <div class="hud-k"><span>Лід · курорт</span><span class="dot ${iceIsPrimaryAlert ? 'dot-bad' : 'dot-mute'}"></span></div>
                   <div class="hud-v num">${c.ice.score}%</div>
-                  <div class="hud-s ${iceIsPrimaryAlert ? 'st-bad' : ''}">${esc(c.ice.label)}</div>
+                  <div class="hud-s ${iceIsPrimaryAlert ? 'st-bad' : ''}">${esc(heroIceSub)}</div>
                 </div>
                 <div class="hud-cell">
-                  <div class="hud-k"><span>Видимість</span>${ICONS.fog}</div>
+                  <div class="hud-k"><span>Видимість · 1700 м</span>${ICONS.fog}</div>
                   <div class="hud-v num">${(c.fog.top_1700.vis_m/1000).toFixed(1)} км</div>
                   <div class="hud-s">${esc(c.fog.cloud_base_text)}</div>
                 </div>
@@ -6061,6 +6505,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             </div>
 
             <div class="map-offline-pill num" id="mapOfflineBadge">${ICONS.cloudOff}<span>Офлайн · підкладка з кешу · траси й оцінки від ${esc(shortReportDateTime(r))}</span></div>
+            ${c.plain?.sim_insight ? `<div class="map-sim-insight">${esc(c.plain.sim_insight)}</div>` : ''}
           </div>
 
           <div id="mapLegend" class="map-legend-pill"></div>
@@ -6411,6 +6856,7 @@ def build_site(docs_dir: Path, report: dict[str, Any]) -> None:
     history = update_history(data_dir / "history.json", report)
 
     _copy_static_assets(docs_dir=docs_dir)
+    write_sim_texture_from_report(report, docs_dir / "mountain" / "sim_now.png")
     (docs_dir / "manifest.json").write_text(json.dumps(PWA_MANIFEST, ensure_ascii=False, indent=2), encoding="utf-8")
 
     geo_data = json.loads(GEO_FILE.read_text(encoding="utf-8")) if GEO_FILE.exists() else {"lifts": {"type": "FeatureCollection", "features": []}, "pistes": {"type": "FeatureCollection", "features": []}, "peaks": {"type": "FeatureCollection", "features": []}}

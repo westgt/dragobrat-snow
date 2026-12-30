@@ -31,6 +31,7 @@ const SHELL_LIST = [
   './fonts/inter-tight-700-latin.woff2',
   './mountain/dem_256.png',
   './mountain/sat_1024.jpg',
+  './mountain/sim_now.png',
 ];
 
 const TILE_HOSTS = [

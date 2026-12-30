@@ -368,3 +368,94 @@ def test_v11_3d_mountain_assets_and_hero(tmp_path: Path):
     assert "unpkg.com" not in html and "cdn.jsdelivr.net" not in html and "fonts.googleapis.com" not in html
 
 
+def test_v12_terrain_sim_landscape_zones_and_zone_snow_pie(tmp_path: Path):
+    from PIL import Image
+    from src.build_site import build_site
+    from src.terrain_sim import ZONE_ORDER
+
+    fx = _make_collected_fixture(
+        {i: {"snow_cm": 1.0, "temp": -3.0, "wind_kmh": 35.0, "gust_kmh": 55.0, "wind_dir_deg": 270.0} for i in range(310, 349)},
+        {i: {"snow_cm": 1.4, "temp": -6.5, "wind_kmh": 48.0, "gust_kmh": 72.0, "wind_dir_deg": 270.0} for i in range(310, 349)},
+        gust_top=55.0,
+    )
+    rep = score_all(fx)
+
+    # 1. Terrain simulation ran across all 6 real DEM landscape zones
+    tsim = rep.get("terrain_sim")
+    assert tsim and tsim.get("grid_size") == 64
+    assert set(tsim["zones"].keys()) == set(ZONE_ORDER)
+    assert tsim.get("insight") and len(tsim["insight"]) >= 20
+    assert rep["current"]["plain"].get("sim_insight") == tsim["insight"]
+    assert tsim.get("sim_tex_png_b64")
+
+    # Ridge (zhandarm) vs deep forest (zhuravel) must diverge physically
+    z_ridge = tsim["zones"]["zhandarm"]
+    z_forest = tsim["zones"]["zhuravel"]
+    assert z_ridge["forest_pct"] < z_forest["forest_pct"]
+    assert z_ridge["elev_avg_m"] > z_forest["elev_avg_m"] + 300
+    assert z_ridge["sim_wind_delta_cm"] < 0.0, f"Expected alpine ridge scour under 72 km/h gusts, got {z_ridge['sim_wind_delta_cm']}"
+    assert z_ridge["sim_wind_delta_cm"] < z_forest["sim_wind_delta_cm"]
+
+    # 2. Zone-linked 14-day Snow Pie exists for all 6 zones while legacy 3 profiles stay intact
+    pie = rep["snow_pie"]
+    assert set(pie["profiles"].keys()) == {"ridge", "piste", "forest"}
+    zp = pie.get("zone_profiles")
+    assert zp and set(zp.keys()) == set(ZONE_ORDER)
+    assert pie.get("default_zone") in ZONE_ORDER
+    for zid in ZONE_ORDER:
+        prof = zp[zid]
+        assert prof.get("landscape_name")
+        assert 1200 <= int(prof.get("elev_m", 0)) <= 1800
+        assert isinstance(prof.get("layers"), list)
+        assert prof.get("sim_surface_label")
+        if prof["layers"]:
+            assert sum(max(1, int(round(l["cm"]))) for l in prof["layers"]) == int(round(prof["total_cm"]))
+
+    # 3. Current slopes carry landscape identity & Single Source of Truth sync with terrain_sim & zone_profiles
+    slopes = rep["current"]["slopes"]
+    assert len(slopes) == len(ZONE_ORDER)
+    for sl in slopes:
+        zid = sl["id"]
+        assert sl.get("landscape_name")
+        assert sl.get("landscape_short")
+        assert sl.get("sim_surface_label") == tsim["zones"][zid]["sim_surface_label"] == zp[zid]["sim_surface_label"]
+        assert sl.get("sim_depth_cm") is not None
+        if zp[zid].get("has_buried_crust"):
+            assert sl["ice_score"] >= 46
+            assert "без льоду" not in (sl.get("ice_word") or "").lower()
+        if float(sl.get("sim_wind_delta_cm") or 0.0) <= -1.5:
+            assert "вітер у спину" not in (sl.get("plain_summary") or "").lower()
+
+    # 4. Zero forbidden jargon across the full report JSON
+    blob = json.dumps(rep, ensure_ascii=False)
+    assert not re.search(r"\b(наст|насту|пухляк)\w*", blob, re.IGNORECASE)
+
+    # 5. Built site emits 64x64 RGBA sim_now.png, precaches it, and wires v12.0 UI
+    docs_dir = tmp_path / "docs"
+    build_site(docs_dir, rep)
+
+    sim_png = docs_dir / "mountain" / "sim_now.png"
+    assert sim_png.exists() and sim_png.stat().st_size > 200
+    with Image.open(sim_png) as im:
+        assert im.size == (64, 64)
+        assert im.mode == "RGBA"
+
+    sw = (docs_dir / "sw.js").read_text(encoding="utf-8")
+    assert "./mountain/sim_now.png" in sw
+
+    html = (docs_dir / "index.html").read_text(encoding="utf-8")
+    for token in (
+        'data-hsim="snow"',
+        'data-hsim="wind"',
+        "setHeroSimMode",
+        "drago-zones",
+        "zones-fill",
+        "buildInlineSnowPieHtml",
+        "mountain/sim_now.png",
+        "zone_profiles",
+    ):
+        assert token in html, f"Expected '{token}' in built v12.0 index.html"
+    assert "unpkg.com" not in html and "cdn.jsdelivr.net" not in html and "fonts.googleapis.com" not in html
+
+
+
