@@ -32,6 +32,7 @@ const SHELL_LIST = [
   './mountain/dem_256.png',
   './mountain/sat_1024.jpg',
   './mountain/sim_now.png',
+  './mountain/zones_mask.png',
 ];
 
 const TILE_HOSTS = [

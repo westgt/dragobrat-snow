@@ -245,6 +245,8 @@ def _load_terrain_grid() -> dict[str, Any]:
             es = [elev[k] for k in cells]
             fs = [forest[k] for k in cells]
             sls = [slope_deg[k] for k in cells]
+            us = [(k % n) / max(1, n - 1) for k in cells]
+            vs = [(k // n) / max(1, n - 1) for k in cells]
             s_sin = sum(math.sin(math.radians(aspect_deg[k])) for k in cells)
             s_cos = sum(math.cos(math.radians(aspect_deg[k])) for k in cells)
             mean_asp = (math.degrees(math.atan2(s_sin, s_cos)) + 360.0) % 360.0
@@ -257,6 +259,8 @@ def _load_terrain_grid() -> dict[str, Any]:
                 "aspect_ua": _deg_to_compass(mean_asp),
                 "forest_pct": int(round(100.0 * sum(fs) / len(fs))),
                 "solar_idx": round(sum(solar_south[k] for k in cells) / len(cells), 2),
+                "center_u": round(sum(us) / len(us), 4),
+                "center_v": round(sum(vs) / len(vs), 4),
                 "cell_count": len(cells),
             }
         else:
@@ -269,8 +273,12 @@ def _load_terrain_grid() -> dict[str, Any]:
                 "aspect_ua": "Сх",
                 "forest_pct": 20 if cfg["wind_k"] > 0.7 else 55,
                 "solar_idx": 0.35,
+                "center_u": 0.5,
+                "center_v": 0.5,
                 "cell_count": 0,
             }
+
+    zones_mask_b64 = _encode_zones_mask_png_b64(bb, zone_polys, size=128)
 
     _TERRAIN_CACHE = {
         "n": n,
@@ -284,8 +292,124 @@ def _load_terrain_grid() -> dict[str, Any]:
         "zone_cells": zone_cells,
         "cell_zone": cell_zone,
         "zone_static": zone_static,
+        "zones_mask_png_b64": zones_mask_b64,
     }
     return _TERRAIN_CACHE
+
+
+def _encode_zones_mask_png_b64(
+    bb: dict[str, float],
+    zone_polys: list[tuple[str, list[list[float]]]],
+    size: int = 128,
+) -> str:
+    """Rasterize the 6 landscape zone polygons into a crisp 128x128 RGBA lookup texture for WebGL."""
+    z_to_idx = {zid: i + 1 for i, zid in enumerate(ZONE_ORDER)}
+    grid = [0] * (size * size)
+    for j in range(size):
+        lat = bb["lat_max"] - (j / max(1, size - 1)) * (bb["lat_max"] - bb["lat_min"])
+        for i in range(size):
+            lon = bb["lon_min"] + (i / max(1, size - 1)) * (bb["lon_max"] - bb["lon_min"])
+            for zid, poly in zone_polys:
+                if _pt_in_poly(lon, lat, poly):
+                    grid[j * size + i] = z_to_idx.get(zid, 0)
+                    break
+
+    buf = bytearray(size * size * 4)
+    for j in range(size):
+        for i in range(size):
+            z = grid[j * size + i]
+            border = 0
+            if z > 0:
+                for dj, di in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                    nj, ni = j + dj, i + di
+                    if nj < 0 or nj >= size or ni < 0 or ni >= size or grid[nj * size + ni] != z:
+                        border = 255
+                        break
+                if border == 0:
+                    for dj, di in ((-2, 0), (2, 0), (0, -2), (0, 2), (-1, -1), (1, 1), (-1, 1), (1, -1)):
+                        nj, ni = j + dj, i + di
+                        if nj < 0 or nj >= size or ni < 0 or ni >= size or grid[nj * size + ni] != z:
+                            border = 125
+                            break
+            o = (j * size + i) * 4
+            buf[o] = z * 40
+            buf[o + 1] = border
+            buf[o + 2] = 255 if z > 0 else 0
+            buf[o + 3] = 255
+
+    im = Image.frombytes("RGBA", (size, size), bytes(buf))
+    out = io.BytesIO()
+    im.save(out, format="PNG", optimize=True)
+    return base64.b64encode(out.getvalue()).decode("ascii")
+
+
+def compute_cloud_coverage(
+    cloud_base_m: float | int | None,
+    fog_top_score: float | int,
+    zone_stats: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Compute exact 3D cloud deck geometry and which of the 6 landscape zones are inside the cloud."""
+    stats = zone_stats if zone_stats is not None else _load_terrain_grid()["zone_static"]
+    fog_sc = float(fog_top_score or 0.0)
+    if cloud_base_m is None or fog_sc < 38.0:
+        return {
+            "cloud_base_m": None,
+            "cloud_top_m": None,
+            "cloud_density": 0.0,
+            "covered_zones": [],
+            "partial_zones": [],
+            "clear_zones": list(ZONE_ORDER),
+            "cloud_coverage_pct": 0,
+            "cloud_status_ua": "Хмара вище вершин — по всій горі ясно",
+        }
+
+    cb = int(round(float(cloud_base_m)))
+    thickness = int(round(260.0 + _clamp((fog_sc - 38.0) / 62.0, 0.0, 1.0) * 200.0))
+    ct = min(2150, cb + thickness)
+    density = round(_clamp((fog_sc - 30.0) / 60.0, 0.24, 0.96), 2)
+
+    covered: list[str] = []
+    partial: list[str] = []
+    clear: list[str] = []
+    for zid in ZONE_ORDER:
+        st = stats.get(zid) or {}
+        e_min = int(st.get("elev_min_m", LANDSCAPE_ZONES[zid]["base_elev_m"] - 60))
+        e_avg = int(st.get("elev_avg_m", LANDSCAPE_ZONES[zid]["base_elev_m"]))
+        e_max = int(st.get("elev_max_m", LANDSCAPE_ZONES[zid]["base_elev_m"] + 80))
+        if cb <= e_min + 25 or (cb <= e_avg - 15 and fog_sc >= 55):
+            covered.append(zid)
+        elif cb < e_max - 15:
+            partial.append(zid)
+        else:
+            clear.append(zid)
+
+    cov_pct = int(round(100.0 * (len(covered) + 0.5 * len(partial)) / max(1, len(ZONE_ORDER))))
+    cov_names = [LANDSCAPE_ZONES[z]["landscape_short"] for z in covered]
+    part_names = [LANDSCAPE_ZONES[z]["landscape_short"] for z in partial]
+    clr_names = [LANDSCAPE_ZONES[z]["landscape_short"] for z in clear]
+
+    if len(covered) == len(ZONE_ORDER):
+        status_ua = f"Хмара з {cb} м · накриває всю гору (всі 6 зон у молоці)"
+    elif cov_names and clr_names:
+        top_txt = ", ".join(cov_names[:3])
+        status_ua = f"Хмара з {cb} м · закриває {top_txt} · нижче ясно ({', '.join(clr_names[:2])})"
+    elif cov_names:
+        status_ua = f"Хмара з {cb} м · у молоці {', '.join(cov_names[:3])}, нижче край хмари"
+    elif part_names:
+        status_ua = f"Край хмари на {cb} м · чіпляє верх ({', '.join(part_names[:2])}), нижче чисто"
+    else:
+        status_ua = f"Висока хмара (~{cb} м) · схили відкриті"
+
+    return {
+        "cloud_base_m": cb,
+        "cloud_top_m": ct,
+        "cloud_density": density,
+        "covered_zones": covered,
+        "partial_zones": partial,
+        "clear_zones": clear,
+        "cloud_coverage_pct": cov_pct,
+        "cloud_status_ua": status_ua,
+    }
 
 
 def _surface_state_ua(
@@ -378,6 +502,17 @@ def write_sim_texture_from_report(report: dict[str, Any], out_path: Path) -> boo
     """Decode `terrain_sim.sim_tex_png_b64` from report and write `docs/mountain/sim_now.png`."""
     sim = report.get("terrain_sim")
     b64 = sim.get("sim_tex_png_b64") if isinstance(sim, dict) else None
+    if not b64:
+        return False
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_bytes(base64.b64decode(b64))
+    return True
+
+
+def write_zones_mask_from_report(report: dict[str, Any], out_path: Path) -> bool:
+    """Decode `terrain_sim.zones_mask_png_b64` from report and write `docs/mountain/zones_mask.png`."""
+    sim = report.get("terrain_sim")
+    b64 = sim.get("zones_mask_png_b64") if isinstance(sim, dict) else None
     if not b64:
         return False
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -644,6 +779,8 @@ def run_terrain_simulation(
             "aspect_ua": st_geo["aspect_ua"],
             "forest_pct": st_geo["forest_pct"],
             "solar_idx": st_geo["solar_idx"],
+            "center_u": st_geo.get("center_u", 0.5),
+            "center_v": st_geo.get("center_v", 0.5),
             "sim_depth_cm": z_depth_r,
             "sim_fresh_cm": z_fresh_r,
             "sim_wind_delta_cm": z_wdelta_r,
@@ -698,6 +835,8 @@ def run_terrain_simulation(
         "max_scour_cm": scoured_z["sim_wind_delta_cm"],
         "max_drift_cm": drifted_z["sim_wind_delta_cm"],
         "insight": insight,
+        "zone_order": list(ZONE_ORDER),
         "zones": zones_out,
         "sim_tex_png_b64": tex_b64,
+        "zones_mask_png_b64": grid["zones_mask_png_b64"],
     }

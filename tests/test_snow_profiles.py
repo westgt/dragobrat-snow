@@ -371,7 +371,15 @@ def test_v11_3d_mountain_assets_and_hero(tmp_path: Path):
 def test_v12_terrain_sim_landscape_zones_and_zone_snow_pie(tmp_path: Path):
     from PIL import Image
     from src.build_site import build_site
-    from src.terrain_sim import ZONE_ORDER
+    from src.terrain_sim import ZONE_ORDER, compute_cloud_coverage
+
+    # Direct cloud coverage check at mid-mountain cloud deck (1460 m)
+    cc_mid = compute_cloud_coverage(1460, 78)
+    assert cc_mid["cloud_base_m"] == 1460
+    assert cc_mid["cloud_coverage_pct"] >= 30
+    assert "zhandarm" in cc_mid["covered_zones"]
+    assert "zhuravel" in cc_mid["clear_zones"]
+    assert "Хмара з 1460 м" in cc_mid["cloud_status_ua"]
 
     fx = _make_collected_fixture(
         {i: {"snow_cm": 1.0, "temp": -3.0, "wind_kmh": 35.0, "gust_kmh": 55.0, "wind_dir_deg": 270.0} for i in range(310, 349)},
@@ -456,6 +464,83 @@ def test_v12_terrain_sim_landscape_zones_and_zone_snow_pie(tmp_path: Path):
     ):
         assert token in html, f"Expected '{token}' in built v12.0 index.html"
     assert "unpkg.com" not in html and "cdn.jsdelivr.net" not in html and "fonts.googleapis.com" not in html
+
+
+def test_v13_unified_3d_hub_cloud_deck_and_zones_mask(tmp_path: Path):
+    from PIL import Image
+    from src.build_site import build_site
+    from src.terrain_sim import ZONE_ORDER, compute_cloud_coverage
+
+    # Direct cloud coverage check at mid-mountain cloud deck (1460 m)
+    cc_mid = compute_cloud_coverage(1460, 78)
+    assert cc_mid["cloud_base_m"] == 1460
+    assert cc_mid["cloud_coverage_pct"] >= 30
+    assert "zhandarm" in cc_mid["covered_zones"]
+    assert "zhuravel" in cc_mid["clear_zones"]
+    assert "Хмара з 1460 м" in cc_mid["cloud_status_ua"]
+
+    fx = _make_collected_fixture(
+        {i: {"snow_cm": 0.8, "temp": -2.5, "wind_kmh": 28.0, "gust_kmh": 44.0, "wind_dir_deg": 265.0} for i in range(320, 349)},
+        {i: {"snow_cm": 1.1, "temp": -5.5, "wind_kmh": 38.0, "gust_kmh": 60.0, "wind_dir_deg": 265.0} for i in range(320, 349)},
+        gust_top=48.0,
+    )
+    rep = score_all(fx)
+
+    # 1. Zones mask PNG encoded in terrain_sim + center_u/center_v on every zone
+    tsim = rep["terrain_sim"]
+    assert tsim.get("zones_mask_png_b64")
+    assert list(tsim.get("zone_order", [])) == list(ZONE_ORDER)
+    for zid in ZONE_ORDER:
+        z = tsim["zones"][zid]
+        assert 0.0 <= z["center_u"] <= 1.0
+        assert 0.0 <= z["center_v"] <= 1.0
+
+    # 2. Cloud deck coverage & movement trajectory on current and all map_frames
+    frames = rep.get("map_frames") or []
+    assert len(frames) >= 2
+    cdeck = rep["current"].get("cloud_deck")
+    assert cdeck is not None
+    assert 0 <= cdeck["cloud_coverage_pct"] <= 100
+    assert isinstance(cdeck["covered_zones"], list)
+    assert isinstance(cdeck["clear_zones"], list)
+    assert cdeck["cloud_status_ua"]
+    for fr in frames:
+        assert 0 <= fr["cloud_coverage_pct"] <= 100
+        assert isinstance(fr["covered_zones"], list)
+        assert isinstance(fr["clear_zones"], list)
+        assert fr.get("cloud_status_ua")
+        assert fr.get("cloud_trend_ua")
+
+    # 3. Built site emits 128x128 RGBA zones_mask.png, precaches it, and wires unified v13.0 3D Hub + Satellite Modal
+    docs_dir = tmp_path / "docs"
+    build_site(docs_dir, rep)
+
+    zm_png = docs_dir / "mountain" / "zones_mask.png"
+    assert zm_png.exists() and zm_png.stat().st_size > 200
+    with Image.open(zm_png) as im:
+        assert im.size == (128, 128)
+        assert im.mode == "RGBA"
+
+    sw = (docs_dir / "sw.js").read_text(encoding="utf-8")
+    assert "./mountain/zones_mask.png" in sw
+
+    html = (docs_dir / "index.html").read_text(encoding="utf-8")
+    for token in (
+        "v13-hub",
+        'data-hsim="cloud"',
+        "openSatMap",
+        "closeSatMap",
+        "selectHubZone",
+        "mountain/zones_mask.png",
+        "hubZoneInspector",
+        "hubCloudStatus",
+        "hubCloudTrend",
+        "sat-modal",
+    ):
+        assert token in html, f"Expected '{token}' in built v13.0 index.html"
+    assert "unpkg.com" not in html and "cdn.jsdelivr.net" not in html and "fonts.googleapis.com" not in html
+    assert not re.search(r"\b(наст|насту|пухляк)\w*", html, re.IGNORECASE)
+
 
 
 

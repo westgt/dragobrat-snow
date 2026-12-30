@@ -8,7 +8,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-from .terrain_sim import write_sim_texture_from_report
+from .terrain_sim import write_sim_texture_from_report, write_zones_mask_from_report
 
 GEO_FILE = Path(__file__).resolve().parent / "dragobrat_geo.json"
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
@@ -533,6 +533,239 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       cursor: pointer; white-space: nowrap;
     }
     .pie-map-link:hover { background: rgba(237, 235, 229, 0.16); }
+
+    /* ============================================================
+       v13.0 UNIFIED 3D MOUNTAIN COMMAND CENTER + SATELLITE MODAL
+       ============================================================ */
+    .m3d-pin.active .m3d-chip {
+      background: #EEF4F6; color: #0B0F14;
+      border-color: rgba(94, 200, 255, 0.85);
+      box-shadow: 0 0 0 2px rgba(94, 200, 255, 0.32), 0 6px 18px rgba(0, 0, 0, 0.55);
+      font-weight: 700; transform: translateY(-2px);
+    }
+    .m3d-pin.active .m3d-elev { opacity: 0.78; }
+    .m3d-pin.in-cloud .m3d-chip { border-color: rgba(196, 212, 226, 0.45); }
+    .m3d-cloud-tag { font-size: 9.5px; opacity: 0.85; margin-left: 1px; }
+    body[data-theme="slope"] .m3d-pin.active .m3d-chip {
+      background: #0D5E8C; color: #FFFFFF; border-color: #0D5E8C;
+    }
+
+    .hero.v13-hub {
+      min-height: auto; height: auto; overflow: visible;
+      padding: 0; display: flex; flex-direction: column; justify-content: flex-start;
+      background: var(--bg);
+    }
+    .hub-stage {
+      position: relative; width: 100%; height: 56svh; min-height: 400px; max-height: 510px;
+      overflow: hidden; flex-shrink: 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .hero.v13-hub .hero-top {
+      position: relative; z-index: 8; padding: calc(12px + var(--safe-top)) 14px 0;
+    }
+    .hero.v13-hub .hero-scrim {
+      background: linear-gradient(180deg, rgba(8,14,22,0.56) 0%, rgba(8,14,22,0.04) 24%, rgba(8,14,22,0.02) 72%, rgba(11,15,20,0.78) 100%);
+    }
+    body[data-theme="slope"] .hero.v13-hub .hero-scrim {
+      background: linear-gradient(180deg, rgba(242,244,245,0.44) 0%, rgba(242,244,245,0.02) 24%, rgba(242,244,245,0.02) 76%, rgba(242,244,245,0.74) 100%);
+    }
+    .hub-sat-btn {
+      display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+      height: 28px; padding: 0 10px; border-radius: 999px;
+      background: rgba(94, 200, 255, 0.14); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(94, 200, 255, 0.36); color: #CBEFFF;
+      font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap;
+      transition: 0.15s ease;
+    }
+    .hub-sat-btn:hover { background: rgba(94, 200, 255, 0.24); }
+    @media (max-width: 559px) { .hub-sat-btn { display: none; } }
+    body[data-theme="slope"] .hub-sat-btn {
+      background: rgba(13, 94, 140, 0.12); border-color: rgba(13, 94, 140, 0.34); color: #0B4A6E;
+    }
+    .hub-stage-foot { display: none; }
+    .hub-cloud-badge {
+      display: inline-flex; align-items: center; gap: 6px; pointer-events: auto;
+      padding: 5px 10px; border-radius: 12px; max-width: 100%;
+      background: rgba(11, 15, 20, 0.78); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(196, 214, 228, 0.24);
+      font-size: 11px; line-height: 1.28; color: var(--text);
+    }
+    body[data-theme="slope"] .hub-cloud-badge {
+      background: rgba(255, 255, 255, 0.90); border-color: rgba(11, 15, 20, 0.15); color: #0B0F14;
+    }
+
+    /* Unified Time & Cloud Timeline Bar */
+    .hub-time-card {
+      margin: 10px 14px 0; padding: 8px 10px; border-radius: 16px;
+      background: rgba(17, 22, 29, 0.92); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--line);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    body[data-theme="slope"] .hub-time-card {
+      background: rgba(255, 255, 255, 0.94); border-color: rgba(11, 15, 20, 0.14);
+    }
+    .hub-time-meta {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      font-size: 11px; line-height: 1.3; color: var(--text-2);
+    }
+    .hub-time-meta strong { color: var(--text); font-weight: 600; }
+    .hub-time-trend { color: #9EDBFF; font-weight: 500; }
+    body[data-theme="slope"] .hub-time-trend { color: #0D5E8C; }
+    .hub-time-row {
+      position: relative; display: flex; align-items: center; gap: 6px; padding-bottom: 2px;
+    }
+
+    /* Unified Command Rail (6 Zones + Snow Inspector + Verdict KPIs) */
+    .hub-panel-wrap {
+      padding: 10px 14px 18px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .hub-card {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 16px; padding: 12px 13px;
+      display: flex; flex-direction: column; gap: 9px;
+    }
+    .hub-verdict-top {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .hub-kword-sm {
+      font-family: var(--font-display); font-weight: 700; font-size: 24px;
+      letter-spacing: -0.03em; line-height: 1.05; color: var(--text);
+    }
+    .hub-verdict-sub { font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.25; }
+    .hub-verdict-why { font-size: 12px; color: var(--text-2); line-height: 1.38; }
+    .hub-scores-row {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      font-size: 12px; color: var(--text-2);
+    }
+    .hub-scores-row strong { color: var(--text); font-weight: 700; }
+    .hub-kpi-4 {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px;
+    }
+    .hub-kpi {
+      background: var(--surface-hi); border: 1px solid var(--line);
+      border-radius: 11px; padding: 8px 9px; display: flex; flex-direction: column; gap: 2px; min-width: 0;
+    }
+    .hub-kpi-k { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; color: var(--text-3); }
+    .hub-kpi-v { font-family: var(--font-display); font-size: 16px; font-weight: 700; color: var(--text); line-height: 1.15; }
+    .hub-kpi-s { font-size: 10.5px; color: var(--text-2); line-height: 1.25; }
+
+    /* 6-Zone Tactile Selector Grid */
+    .hub-zones-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 11.5px; font-weight: 600; color: var(--text-2);
+    }
+    .hub-zones-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px;
+    }
+    .hz-btn {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+      padding: 6px 7px; border-radius: 11px; text-align: left; cursor: pointer;
+      background: rgba(237, 235, 229, 0.04); border: 1px solid var(--line);
+      color: var(--text); transition: 0.14s ease; min-width: 0;
+    }
+    .hz-btn:hover { background: rgba(237, 235, 229, 0.08); }
+    .hz-btn.active {
+      background: rgba(94, 200, 255, 0.14); border-color: rgba(94, 200, 255, 0.55);
+      box-shadow: inset 0 0 0 1px rgba(94, 200, 255, 0.22);
+    }
+    body[data-theme="slope"] .hz-btn { background: rgba(11, 15, 20, 0.035); }
+    body[data-theme="slope"] .hz-btn.active { background: rgba(13, 94, 140, 0.12); border-color: #0D5E8C; }
+    .hz-top { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 3px; }
+    .hz-name { font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hz-sub { font-size: 10px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; }
+
+    /* Tactile Snow Texture Visual Swatch inside Selected Zone Inspector */
+    .snow-tex-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 7px 10px; border-radius: 11px; border: 1px solid var(--line);
+      font-size: 11.5px; line-height: 1.3;
+    }
+    .snow-tex-bar.tex-powder {
+      background: linear-gradient(120deg, rgba(56, 224, 255, 0.16), rgba(140, 210, 255, 0.08));
+      border-color: rgba(56, 224, 255, 0.34);
+    }
+    .snow-tex-bar.tex-crust {
+      background: linear-gradient(120deg, rgba(240, 138, 60, 0.18), rgba(226, 98, 75, 0.08));
+      border-color: rgba(240, 138, 60, 0.38);
+    }
+    .snow-tex-bar.tex-packed {
+      background: linear-gradient(120deg, rgba(108, 155, 200, 0.16), rgba(141, 203, 143, 0.07));
+      border-color: rgba(108, 155, 200, 0.32);
+    }
+    .snow-tex-bar.tex-wet {
+      background: linear-gradient(120deg, rgba(158, 107, 67, 0.22), rgba(158, 107, 67, 0.08));
+      border-color: rgba(158, 107, 67, 0.40);
+    }
+    .snow-tex-title { font-weight: 700; color: var(--text); }
+    .snow-tex-feel { font-size: 11px; color: var(--text-2); margin-top: 1px; }
+    .hub-sat-full-btn {
+      width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 12px; border-radius: 12px; cursor: pointer;
+      background: rgba(94, 200, 255, 0.12); border: 1px solid rgba(94, 200, 255, 0.32);
+      color: var(--text); font-size: 12px; font-weight: 600; transition: 0.15s ease;
+    }
+    .hub-sat-full-btn:hover { background: rgba(94, 200, 255, 0.20); }
+
+    /* On-Demand Satellite Map Modal (keeps MapLibre 100% functional without duplicating Screen 1!) */
+    .map-section.sat-modal {
+      display: none; position: fixed; inset: 0; z-index: 190;
+      width: 100%; height: 100dvh; background: var(--bg);
+    }
+    .map-section.sat-modal.open { display: block; }
+    .sat-close-btn {
+      display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 12px;
+      border-radius: 999px; border: 1px solid rgba(238, 244, 246, 0.28);
+      background: rgba(11, 15, 20, 0.88); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    body[data-theme="slope"] .sat-close-btn {
+      background: rgba(255, 255, 255, 0.94); border-color: rgba(11, 15, 20, 0.20); color: #0B0F14;
+    }
+    .hub-card .role-switch {
+      height: 30px; padding: 3px; gap: 2px;
+      display: inline-flex; width: auto; max-width: none;
+    }
+    .hub-card .role-btn {
+      padding: 0 10px; font-size: 11.5px; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    @media (min-width: 960px) {
+      .hero.v13-hub {
+        height: 100svh; min-height: 780px; max-height: 980px;
+        position: relative; overflow: hidden; display: block;
+        padding: 0 !important;
+      }
+      .hero.v13-hub .role-switch { display: inline-flex !important; }
+      .hub-stage {
+        position: absolute; inset: 0; height: 100%; max-height: none; border-bottom: none;
+      }
+      .hero.v13-hub .hero-top {
+        position: absolute; top: 14px; left: 20px; right: 20px; padding: 0; pointer-events: none;
+      }
+      .hero.v13-hub .hero-top .hero-nav,
+      .hero.v13-hub .hero-top .hero-3d-bar { pointer-events: auto; }
+      .hero.v13-hub .hero-3d-bar { margin-left: 386px; margin-top: 8px; }
+      .hero.v13-hub .hub-stage-foot { display: none; }
+      .hero.v13-hub .alt-elev { right: 20px; top: 112px; }
+      .hub-panel-wrap {
+        position: absolute; left: 20px; top: 64px; bottom: 16px; width: 372px; z-index: 9;
+        padding: 0; overflow-y: auto; scrollbar-width: thin;
+        gap: 9px;
+      }
+      .hub-panel-wrap .hub-card {
+        background: rgba(14, 19, 25, 0.86); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+        box-shadow: 0 12px 34px rgba(0, 0, 0, 0.42);
+      }
+      body[data-theme="slope"] .hub-panel-wrap .hub-card {
+        background: rgba(255, 255, 255, 0.92); box-shadow: 0 10px 28px rgba(11, 15, 20, 0.14);
+      }
+      .hub-time-card {
+        position: absolute; left: 408px; right: 76px; bottom: 16px; z-index: 9;
+        margin: 0 auto; max-width: 790px;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+      }
+    }
 
     /* Open transparent stage in center of Hero so the 3D mountain breathes & can be orbited */
     .hero-3d-window {
@@ -2237,19 +2470,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <div id="app"></div>
 
   <nav class="dock" aria-label="Навігація">
-    <a class="dock-a active" href="#sec-hero" data-sec="sec-hero">
+    <a class="dock-a active" href="#sec-hero" data-sec="sec-hero" onclick="closeSatMap()">
       <svg class="ic" viewBox="0 0 24 24"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>
-      <span>Стан</span>
+      <span>3D Гора</span>
     </a>
-    <a class="dock-a" href="#sec-map" data-sec="sec-map">
+    <a class="dock-a" href="#sec-map" data-sec="sec-map" onclick="openSatMap(); return false;">
       <svg class="ic" viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>
-      <span>3D Карта</span>
+      <span>Супутник</span>
     </a>
-    <a class="dock-a" href="#sec-forecast" data-sec="sec-forecast">
+    <a class="dock-a" href="#sec-forecast" data-sec="sec-forecast" onclick="closeSatMap()">
       <svg class="ic" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
       <span>Прогноз</span>
     </a>
-    <a class="dock-a" href="#sec-cams" data-sec="sec-cams">
+    <a class="dock-a" href="#sec-cams" data-sec="sec-cams" onclick="closeSatMap()">
       <svg class="ic" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
       <span>Камери</span>
     </a>
@@ -2314,7 +2547,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     const STATE = {
       theme: localStorage.getItem('drago_theme') || 'night', // 'night' | 'slope'
       heroViewMode: '3d', // '3d' | 'photo'
-      heroSimMode: 'realism', // 'realism' | 'snow' | 'wind'
+      heroSimMode: 'realism', // 'realism' | 'snow' | 'cloud' | 'wind'
+      satMapOpen: false,
       role: localStorage.getItem('drago_role') || 'both',
       selectedSlope: 'stih',
       selectedSector: null, // 'piste' | 'forest'
@@ -2455,7 +2689,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     function setHeroSimMode(mode) {
-      const m = (mode === 'snow' || mode === 'wind') ? mode : 'realism';
+      const m = (mode === 'snow' || mode === 'wind' || mode === 'cloud') ? mode : 'realism';
       STATE.heroSimMode = m;
       document.querySelectorAll('.hsim-btn').forEach(b => b.classList.toggle('active', b.dataset.hsim === m));
       if (hero3dApi && hero3dApi.setSimMode) hero3dApi.setSimMode(m);
@@ -2465,8 +2699,16 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           leg.innerHTML = '<span><i class="sim-sw" style="background:#38E0FF"></i>М’який</span><span><i class="sim-sw" style="background:#6C9BC8"></i>Щільний</span><span><i class="sim-sw" style="background:#F08A3C"></i>Твердий</span><span><i class="sim-sw" style="background:#9E6B43"></i>Мокрий</span>';
           leg.classList.add('show');
         } else if (m === 'wind') {
-          const wUa = window.__REPORT__.terrain_sim?.wind_dir_ua || window.__REPORT__.current?.metrics?.wind_dir_ua || 'Зх';
+          const fr = getActiveFrame();
+          const wUa = fr?.wind_dir_ua || window.__REPORT__.terrain_sim?.wind_dir_ua || window.__REPORT__.current?.metrics?.wind_dir_ua || 'Зх';
           leg.innerHTML = `<span><i class="sim-sw" style="background:#3CE0D0"></i>Надув</span><span><i class="sim-sw" style="background:#EB6F49"></i>Здуто</span><span><i class="sim-sw-line"></i>Потік ${esc(wUa)}</span>`;
+          leg.classList.add('show');
+        } else if (m === 'cloud') {
+          const fr = getActiveFrame();
+          const cb = fr?.cloud_base_m;
+          leg.innerHTML = cb
+            ? `<span><i class="sim-sw" style="background:#DCE7F2"></i>Хмара вище ${cb} м</span><span><i class="sim-sw" style="background:#8DCB8F"></i>Ясно нижче</span>`
+            : '<span><i class="sim-sw" style="background:#8DCB8F"></i>Хмар на схилах немає</span>';
           leg.classList.add('show');
         } else {
           leg.classList.remove('show');
@@ -2479,9 +2721,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (!m3) return '';
       const minE = 1280, maxE = 1865;
       const pct = (e) => Math.max(2, Math.min(98, ((maxE - e) / (maxE - minE)) * 100));
-      const cloudM = cur.fog?.cloud_base_m;
-      const fogTop = cur.fog?.top_1700?.score || 0;
-      const hasCloud = Boolean(cloudM && fogTop >= 42 && cloudM <= maxE);
+      const fr = getActiveFrame();
+      const cloudM = fr?.cloud_base_m ?? cur.fog?.cloud_base_m;
+      const fogTop = fr?.fog_top_score ?? (cur.fog?.top_1700?.score || 0);
+      const hasCloud = Boolean(cloudM && fogTop >= 35 && cloudM <= maxE);
       const cloudH = hasCloud ? pct(Math.max(minE, cloudM)) : 0;
       const forestH = 100 - pct(m3.treeline_m || 1480);
       const freezeM = cur.metrics?.freezing_level_m;
@@ -2490,16 +2733,38 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <div class="alt-elev" id="altElevator" role="slider" aria-label="Лазерний зріз висоти по 3D-горі" aria-valuemin="${minE}" aria-valuemax="${maxE}" aria-valuenow="1550">
           <div class="alt-elev-pill num" id="altElevPill">1550 м</div>
           <div class="alt-elev-track" id="altElevTrack">
-            ${hasCloud ? `<div class="alt-elev-cloud" style="height:${cloudH.toFixed(1)}%;"></div>` : ''}
+            <div class="alt-elev-cloud" id="altElevCloudFill" style="height:${hasCloud ? cloudH.toFixed(1) : 0}%;${hasCloud ? '' : 'display:none;'}"></div>
             <div class="alt-elev-forest" style="height:${forestH.toFixed(1)}%;"></div>
             <span class="alt-elev-tick num" style="top:2%;">1865 м</span>
-            ${hasCloud ? `<span class="alt-elev-tick num" style="top:${cloudH.toFixed(1)}%;color:var(--fog);">☁ ${cloudM}</span>` : ''}
+            <span class="alt-elev-tick num" id="altElevCloudTick" style="top:${cloudH.toFixed(1)}%;color:var(--fog);${hasCloud ? '' : 'display:none;'}">${hasCloud ? `☁ ${cloudM}` : ''}</span>
             ${hasFreeze ? `<span class="alt-elev-tick num" style="top:${pct(freezeM).toFixed(1)}%;color:var(--freeze);">0°C</span>` : ''}
             <span class="alt-elev-tick num" style="top:98%;">1280 м</span>
             <div class="alt-elev-thumb" id="altElevThumb" style="top:52%;"></div>
           </div>
         </div>
       `;
+    }
+
+    function updateAltElevatorCloud(fr) {
+      const fill = document.getElementById('altElevCloudFill');
+      const tick = document.getElementById('altElevCloudTick');
+      if (!fill || !tick) return;
+      const minE = 1280, maxE = 1865;
+      const pct = (e) => Math.max(2, Math.min(98, ((maxE - e) / (maxE - minE)) * 100));
+      const cloudM = fr?.cloud_base_m;
+      const fogTop = Number(fr?.fog_top_score || 0);
+      const hasCloud = Boolean(cloudM && fogTop >= 35 && cloudM <= maxE);
+      if (hasCloud) {
+        const h = pct(Math.max(minE, cloudM)).toFixed(1);
+        fill.style.display = '';
+        fill.style.height = `${h}%`;
+        tick.style.display = '';
+        tick.style.top = `${h}%`;
+        tick.textContent = `☁ ${cloudM}`;
+      } else {
+        fill.style.display = 'none';
+        tick.style.display = 'none';
+      }
     }
 
     function initAltElevator() {
@@ -2517,12 +2782,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const demMin = Number(m3.min_elev_m || 855);
       const demSpan = Math.max(1, Number(m3.max_elev_m || 1873) - demMin);
       const treeM = Number(m3.treeline_m || 1480);
-      const cloudM = cur.fog?.cloud_base_m;
-      const fogTop = cur.fog?.top_1700?.score || 0;
       const tempBase = Number(m.temp_now_base ?? 0);
       const tempTop = Number(m.temp_now_top ?? -2);
-      const gustTop = Number(m.day_max_gust_top_kmh ?? 20);
-      const gustBase = Math.max(5, gustTop * 0.56);
       const landmarks = m3.landmarks || [];
       let dragging = false;
       let hideTimer = null;
@@ -2530,13 +2791,18 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       function applyAtY(clientY) {
         const rect = track.getBoundingClientRect();
         if (rect.height <= 0) return;
+        const fr = getActiveFrame();
+        const cloudM = fr?.cloud_base_m ?? cur.fog?.cloud_base_m;
+        const fogTop = Number(fr?.fog_top_score ?? (cur.fog?.top_1700?.score || 0));
+        const gustTop = Number(fr?.gust_top_kmh ?? m.day_max_gust_top_kmh ?? 20);
+        const gustBase = Math.max(5, gustTop * 0.56);
         const frac = Math.max(0.02, Math.min(0.98, (clientY - rect.top) / rect.height));
         const elev = Math.round(maxE - frac * (maxE - minE));
         const ratio = (elev - 1350) / 350;
         const tempC = tempBase + ratio * (tempTop - tempBase);
         const windKmh = Math.max(4, Math.round(gustBase + ratio * (gustTop - gustBase)));
         let cond = 'Видно';
-        if (cloudM && fogTop >= 42 && elev >= cloudM) cond = 'У хмарі';
+        if (cloudM && fogTop >= 35 && elev >= cloudM) cond = 'У хмарі';
         else if (elev < treeM) cond = 'У лісі';
 
         let nearest = landmarks[0];
@@ -2627,13 +2893,51 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       return o;
     }
 
+    function _m4Invert(m) {
+      const inv = new Float32Array(16);
+      inv[0] = m[5]*m[10]*m[15] - m[5]*m[11]*m[14] - m[9]*m[6]*m[15] + m[9]*m[7]*m[14] + m[13]*m[6]*m[11] - m[13]*m[7]*m[10];
+      inv[4] = -m[4]*m[10]*m[15] + m[4]*m[11]*m[14] + m[8]*m[6]*m[15] - m[8]*m[7]*m[14] - m[12]*m[6]*m[11] + m[12]*m[7]*m[10];
+      inv[8] = m[4]*m[9]*m[15] - m[4]*m[11]*m[13] - m[8]*m[5]*m[15] + m[8]*m[7]*m[13] + m[12]*m[5]*m[11] - m[12]*m[7]*m[9];
+      inv[12] = -m[4]*m[9]*m[14] + m[4]*m[10]*m[13] + m[8]*m[5]*m[14] - m[8]*m[6]*m[13] - m[12]*m[5]*m[10] + m[12]*m[6]*m[9];
+      inv[1] = -m[1]*m[10]*m[15] + m[1]*m[11]*m[14] + m[9]*m[2]*m[15] - m[9]*m[3]*m[14] - m[13]*m[2]*m[11] + m[13]*m[3]*m[10];
+      inv[5] = m[0]*m[10]*m[15] - m[0]*m[11]*m[14] - m[8]*m[2]*m[15] + m[8]*m[3]*m[14] + m[12]*m[2]*m[11] - m[12]*m[3]*m[10];
+      inv[9] = -m[0]*m[9]*m[15] + m[0]*m[11]*m[13] + m[8]*m[1]*m[15] - m[8]*m[3]*m[13] - m[12]*m[1]*m[11] + m[12]*m[3]*m[9];
+      inv[13] = m[0]*m[9]*m[14] - m[0]*m[10]*m[13] - m[8]*m[1]*m[14] + m[8]*m[2]*m[13] + m[12]*m[1]*m[10] - m[12]*m[2]*m[9];
+      inv[2] = m[1]*m[6]*m[15] - m[1]*m[7]*m[14] - m[5]*m[2]*m[15] + m[5]*m[3]*m[14] + m[13]*m[2]*m[7] - m[13]*m[3]*m[6];
+      inv[6] = -m[0]*m[6]*m[15] + m[0]*m[7]*m[14] + m[4]*m[2]*m[15] - m[4]*m[3]*m[14] - m[12]*m[2]*m[7] + m[12]*m[3]*m[6];
+      inv[10] = m[0]*m[5]*m[15] - m[0]*m[7]*m[13] - m[4]*m[1]*m[15] + m[4]*m[3]*m[13] + m[12]*m[1]*m[7] - m[12]*m[3]*m[5];
+      inv[14] = -m[0]*m[5]*m[14] + m[0]*m[6]*m[13] + m[4]*m[1]*m[14] - m[4]*m[2]*m[13] - m[12]*m[1]*m[6] + m[12]*m[2]*m[5];
+      inv[3] = -m[1]*m[6]*m[11] + m[1]*m[7]*m[10] + m[5]*m[2]*m[11] - m[5]*m[3]*m[10] - m[9]*m[2]*m[7] + m[9]*m[3]*m[6];
+      inv[7] = m[0]*m[6]*m[11] - m[0]*m[7]*m[10] - m[4]*m[2]*m[11] + m[4]*m[3]*m[10] + m[8]*m[2]*m[7] - m[8]*m[3]*m[6];
+      inv[11] = -m[0]*m[5]*m[11] + m[0]*m[7]*m[9] + m[4]*m[1]*m[11] - m[4]*m[3]*m[9] - m[8]*m[1]*m[7] + m[8]*m[3]*m[5];
+      inv[15] = m[0]*m[5]*m[10] - m[0]*m[6]*m[9] - m[4]*m[1]*m[10] + m[4]*m[2]*m[9] + m[8]*m[1]*m[6] - m[8]*m[2]*m[5];
+      const det = m[0]*inv[0] + m[1]*inv[4] + m[2]*inv[8] + m[3]*inv[12];
+      if (!det || Math.abs(det) < 1e-12) return null;
+      const invDet = 1.0 / det;
+      for (let i = 0; i < 16; i++) inv[i] *= invDet;
+      return inv;
+    }
+
+    const HUB_ZONE_ORDER = ['zhandarm', 'stih', 'vershyna', 'chaika', 'oaza', 'zhuravel'];
+    function _zoneIndexOf(zid) {
+      const idx = HUB_ZONE_ORDER.indexOf(zid);
+      return idx >= 0 ? (idx + 1) : 0;
+    }
+    function _hexToRgb01(hex) {
+      const s = String(hex || '#E3B15A').replace('#', '');
+      const n = parseInt(s.length === 3 ? s.split('').map(c => c + c).join('') : s, 16);
+      if (!Number.isFinite(n)) return [0.9, 0.7, 0.35];
+      return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+    }
+
     function initHero3DMountain() {
       if (hero3dApi) { hero3dApi.destroy(); hero3dApi = null; }
       const canvas = document.getElementById('hero3dCanvas');
       const pinsHost = document.getElementById('hero3dPins');
       const heroSec = document.getElementById('sec-hero');
+      const stageEl = document.getElementById('hubStage') || heroSec;
       const m3 = window.__GEO__?.mountain_3d;
-      if (!canvas || !heroSec || !m3) {
+      if (!canvas || !heroSec || !stageEl || !m3) {
         setHeroViewMode('photo');
         return;
       }
@@ -2647,11 +2951,38 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       const cur = window.__REPORT__.current;
       const m = cur.metrics || {};
+      const bb = m3.bbox || { lon_min: 24.198, lon_max: 24.274, lat_min: 48.212, lat_max: 48.268 };
       const minE = Number(m3.min_elev_m || 855);
       const maxE = Number(m3.max_elev_m || 1873);
       const spanE = Math.max(1, maxE - minE);
       const WORLD_W = 4.4, WORLD_D = 4.4, WORLD_H = 1.18;
 
+      function compile(type, src) {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+          console.error('WebGL shader error:', gl.getShaderInfoLog(sh));
+          return null;
+        }
+        return sh;
+      }
+      function linkProg(vsSrc, fsSrc) {
+        const vs = compile(gl.VERTEX_SHADER, vsSrc);
+        const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+        if (!vs || !fs) return null;
+        const p = gl.createProgram();
+        gl.attachShader(p, vs);
+        gl.attachShader(p, fs);
+        gl.linkProgram(p);
+        if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+          console.error('WebGL link error:', gl.getProgramInfoLog(p));
+          return null;
+        }
+        return p;
+      }
+
+      /* ---- PASS 1: 3D TERRAIN + LIVING SNOW MICRO-TEXTURES + 6 LANDSCAPE ZONES ---- */
       const VS = `
         attribute vec3 aPos;
         attribute vec3 aNorm;
@@ -2677,14 +3008,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         precision highp float;
         uniform sampler2D uSat;
         uniform sampler2D uSimTex;
+        uniform sampler2D uZoneTex;
         uniform float uSimReady;
+        uniform float uZoneReady;
+        uniform float uSelectedZone;
         uniform float uSimMode;
         uniform float uTime;
         uniform float uThemeSlope;
         uniform float uDepthNorm;
         uniform float uIceNorm;
         uniform float uCloudBase;
+        uniform float uCloudTop;
         uniform float uCloudDensity;
+        uniform float uWindSpeed;
         uniform float uFreezeNorm;
         uniform float uScrubNorm;
         uniform vec2 uWindDir;
@@ -2728,29 +3064,52 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           vec3 sat = texture2D(uSat, vUv).rgb;
           float satLuma = dot(sat, vec3(0.299, 0.587, 0.114));
 
-          // Micro-relief normal perturbation from real satellite texture luminance
+          vec4 sim = uSimReady > 0.5 ? texture2D(uSimTex, vUv) : vec4(uDepthNorm, 0.65, 0.5, uIceNorm);
+          float simDepth = sim.r;
+          float simQual = sim.g;
+          float simWind = (sim.b - 0.5) * 2.0; // -1 = scour, +1 = drift
+          float simIce = sim.a;
+
+          // Micro-relief normal perturbation from satellite + physical snow sastrugi grooves!
           float px = 1.0 / 1024.0;
           float lx = dot(texture2D(uSat, vUv + vec2(px, 0.0)).rgb, vec3(0.3, 0.59, 0.11)) - satLuma;
           float ly = dot(texture2D(uSat, vUv + vec2(0.0, px)).rgb, vec3(0.3, 0.59, 0.11)) - satLuma;
           vec3 N = normalize(vNorm + vec3(-lx * 2.2, 0.0, -ly * 2.2));
           float steep = clamp(1.0 - N.y, 0.0, 1.0);
 
-          // Natural alpine materials: Carpathian rock, spruce forest (with OSM cleared pistes!), wind-sculpted snow
+          // Wind-sculpted sastrugi ripples on scoured high slopes
+          vec2 wd = normalize(uWindDir + vec2(0.0001));
+          vec2 wPerp = vec2(-wd.y, wd.x);
+          float scourStrength = smoothstep(-0.04, -0.32, simWind) * smoothstep(0.30, 0.65, vH) * (1.0 - vForest * 0.8);
+          float sasPhase = dot(vPos.xz, wPerp) * 34.0 + fbm(vPos.xz * 7.5) * 3.8;
+          float sasWave = sin(sasPhase);
+          N = normalize(N + vec3(wPerp.x, 0.0, wPerp.y) * sasWave * scourStrength * 0.22);
+
+          // Natural alpine materials: Carpathian rock, spruce forest, living snow pack
           float driftNoise = fbm(vUv * 18.0 + vec2(2.3, 1.1));
-          float elevSnow = smoothstep(0.14, 0.52, vH + (uDepthNorm - 0.5) * 0.22 + (driftNoise - 0.5) * 0.14);
+          float localDepth = mix(uDepthNorm, simDepth, uSimReady * 0.45);
+          float elevSnow = smoothstep(0.14, 0.50, vH + (localDepth - 0.5) * 0.22 + (driftNoise - 0.5) * 0.14);
           float slopeSnow = smoothstep(0.46, 0.11, steep + (driftNoise - 0.5) * 0.08);
-          float snowMask = clamp(elevSnow * slopeSnow * (0.58 + 0.42 * uDepthNorm), 0.0, 1.0);
+          float snowMask = clamp(elevSnow * slopeSnow * (0.60 + 0.40 * localDepth), 0.0, 1.0);
 
           vec3 rockCol = mix(sat * 0.58, vec3(0.17, 0.20, 0.24), 0.55);
           vec3 forestBase = mix(sat * 0.62, vec3(0.08, 0.17, 0.14), 0.62);
-          // Snow-dusted pine treetop speckles
           float treeNoise = vnoise(vUv * 140.0);
           vec3 forestCol = mix(forestBase, vec3(0.76, 0.84, 0.90), smoothstep(0.62, 0.92, treeNoise) * snowMask * 0.58);
-          vec3 snowCol = mix(vec3(0.84, 0.90, 0.95), vec3(0.97, 0.99, 1.0), 0.5 + 0.5 * driftNoise);
+
+          // Living physical snow tint per zone: powdery bright cyan-white, wind-scoured cool blue-slate, icy glass, wet warm-grey
+          vec3 snowSoft = vec3(0.95, 0.985, 1.00);
+          vec3 snowPack = vec3(0.84, 0.90, 0.95);
+          vec3 snowCrust = vec3(0.74, 0.85, 0.94);
+          vec3 snowWet = vec3(0.72, 0.75, 0.77);
+          vec3 snowCol = mix(snowPack, snowSoft, smoothstep(0.55, 0.88, simQual) * 0.8 + 0.2 * driftNoise);
+          snowCol = mix(snowCol, snowCrust, smoothstep(0.40, 0.78, simIce) * 0.55);
+          snowCol = mix(snowCol, snowWet, smoothstep(0.32, 0.12, simQual) * 0.58);
+          // Subtle shadow troughs inside sastrugi grooves
+          snowCol *= (1.0 - scourStrength * (0.5 - 0.5 * sasWave) * 0.14);
 
           vec3 albedo = mix(rockCol, snowCol, snowMask);
           albedo = mix(albedo, forestCol, clamp(vForest * (1.0 - steep * 0.8), 0.0, 0.92));
-          // Subtle detail imprint from real satellite ortho
           albedo *= (0.86 + 0.24 * satLuma);
 
           // Dual Alpine Lighting: Deep Alpine Night/Twilight vs Sun-Glare Daylight
@@ -2759,27 +3118,28 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           float hemi = 0.5 + 0.5 * N.y;
 
           vec3 dayLight = mix(vec3(0.42, 0.56, 0.74), vec3(1.02, 0.99, 0.95), ndl * 0.86 + hemi * 0.14);
-          vec3 nightLight = mix(vec3(0.09, 0.15, 0.24), vec3(0.68, 0.82, 0.98), ndl * 0.80 + hemi * 0.20);
-          // Subtle warm twilight alpenglow along high ridges in night mode
+          vec3 nightLight = mix(vec3(0.11, 0.17, 0.27), vec3(0.72, 0.85, 1.0), ndl * 0.80 + hemi * 0.20);
           float alpenglow = smoothstep(0.58, 0.98, vH) * max(dot(N, normalize(vec3(-0.65, 0.35, 0.55))), 0.0);
           nightLight += vec3(0.32, 0.20, 0.22) * alpenglow;
 
           vec3 col = albedo * mix(nightLight, dayLight, uThemeSlope);
 
-          // Specular ice sheen & alpine rim lighting (modulated by real spatial terrain simulation!)
-          vec4 sim = uSimReady > 0.5 ? texture2D(uSimTex, vUv) : vec4(uDepthNorm, 0.65, 0.5, uIceNorm);
-          float simQual = sim.g;
-          float simWind = (sim.b - 0.5) * 2.0; // -1 = scour, +1 = drift
-          float simIce = sim.a;
-
+          // Crystalline ice crust specular sheen + diamond-dust powder sparkle!
           vec3 V = normalize(uCamPos - vPos);
           vec3 Hvec = normalize(sunDir + V);
-          float effIce = mix(uIceNorm, simIce, uSimReady * 0.55);
-          float specPow = mix(18.0, 64.0, effIce);
-          float spec = pow(max(dot(N, Hvec), 0.0), specPow) * snowMask * (0.14 + 0.38 * effIce);
-          col += vec3(0.76, 0.90, 1.0) * spec * mix(0.75, 1.0, uThemeSlope);
+          float effIce = mix(uIceNorm, simIce, uSimReady * 0.65);
+          float specPow = mix(20.0, 76.0, effIce);
+          float spec = pow(max(dot(N, Hvec), 0.0), specPow) * snowMask * (0.14 + 0.46 * effIce);
+          col += mix(vec3(0.74, 0.90, 1.0), vec3(0.84, 0.95, 1.0), effIce) * spec * mix(0.80, 1.05, uThemeSlope);
 
-          // Mode 1: Real-time 3D Snow Condition Heatmap overlay
+          // View-dependent snow crystal sparkle on soft / drifted snow
+          float softCrystal = clamp(smoothstep(0.62, 0.90, simQual) + smoothstep(0.05, 0.32, simWind) * 0.65, 0.0, 1.0);
+          vec2 sparkCell = floor(vUv * 410.0 + vec2(dot(V.xz, vec2(1.7, -1.3)) * 1.4));
+          float sparkRnd = hash21(sparkCell);
+          float sparkle = step(0.986, sparkRnd) * softCrystal * snowMask * (1.0 - vForest * 0.7) * (0.45 + 0.55 * ndl);
+          col += vec3(0.78, 0.96, 1.0) * sparkle * mix(0.72, 0.95, uThemeSlope);
+
+          // Mode 1: Real-time 3D Snow Condition Heatmap overlay (with snow crystal & crust texture intact)
           if (uSimReady > 0.5 && uSimMode > 0.5 && uSimMode < 1.5) {
             vec3 cWet   = vec3(0.62, 0.42, 0.26);
             vec3 cIce   = vec3(0.89, 0.36, 0.24);
@@ -2797,31 +3157,44 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
               heat = mix(cPack, cSoft, smoothstep(0.79, 0.94, simQual));
             }
             float shadeMul = 0.56 + 0.44 * clamp(dot(N, sunDir) * 0.5 + 0.5, 0.0, 1.0);
-            col = mix(col, heat * shadeMul * mix(0.92, 1.08, uThemeSlope), 0.60);
+            col = mix(col, heat * shadeMul * mix(0.94, 1.08, uThemeSlope), 0.62);
+            col += vec3(0.82, 0.98, 1.0) * sparkle * 0.65;
           }
 
           // Mode 2: Real-time 3D Wind Scour vs Leeward Drift + animated wind streamlines!
-          if (uSimReady > 0.5 && uSimMode >= 1.5) {
+          if (uSimReady > 0.5 && uSimMode > 1.5 && uSimMode < 2.5) {
             float driftAmt = smoothstep(0.03, 0.36, simWind);
             float scourAmt = smoothstep(0.03, 0.36, -simWind);
             vec3 driftCol = vec3(0.24, 0.88, 0.82);
             vec3 scourCol = vec3(0.92, 0.43, 0.28);
-            col = mix(col, driftCol * (0.65 + 0.35 * dot(N, sunDir)), driftAmt * 0.62);
-            col = mix(col, scourCol * (0.65 + 0.35 * dot(N, sunDir)), scourAmt * 0.62);
+            col = mix(col, driftCol * (0.65 + 0.35 * dot(N, sunDir)), driftAmt * 0.64);
+            col = mix(col, scourCol * (0.65 + 0.35 * dot(N, sunDir)), scourAmt * 0.64);
 
-            // Animated glowing streamlines flowing across the 3D ridge in real uWindDir!
-            vec2 wd = normalize(uWindDir + vec2(0.0001));
-            vec2 perp = vec2(-wd.y, wd.x);
-            float along = dot(vPos.xz, wd) * 2.6 - uTime * 1.45;
-            float across = dot(vPos.xz, perp) * 7.4;
+            float flowSpd = 0.9 + uWindSpeed * 0.025;
+            float along = dot(vPos.xz, wd) * 2.6 - uTime * flowSpd;
+            float across = dot(vPos.xz, wPerp) * 7.4;
             float lane = sin(across + fbm(vPos.xz * 1.2) * 1.8);
             float dash = smoothstep(0.18, 0.92, sin(along + sin(across * 0.5) * 1.4));
             float stream = smoothstep(0.62, 0.94, lane) * dash * smoothstep(0.20, 0.66, vH);
-            col = mix(col, vec3(0.84, 0.98, 1.0), stream * 0.78);
+            col = mix(col, vec3(0.84, 0.98, 1.0), stream * 0.80);
+          }
+
+          // Mode 3: Cloud Ceiling & Clear-Zone Visibility Focus ("Хмара")
+          if (uSimMode >= 2.5) {
+            float clearZone = 1.0 - smoothstep(uCloudBase - 0.02, uCloudBase + 0.025, vH);
+            if (uCloudDensity > 0.03 && uCloudBase < 1.15) {
+              col = mix(col, col * vec3(0.86, 1.10, 0.92) + vec3(0.02, 0.09, 0.05), clearZone * 0.34);
+              float deckRing = 1.0 - smoothstep(0.0, 0.011, abs(vH - uCloudBase));
+              float deckHalo = 1.0 - smoothstep(0.0, 0.038, abs(vH - uCloudBase));
+              col = mix(col, vec3(0.65, 0.88, 1.0), deckHalo * 0.30 * uCloudDensity);
+              col = mix(col, vec3(0.95, 0.99, 1.0), deckRing * 0.92 * uCloudDensity);
+            } else {
+              col = mix(col, col * vec3(0.88, 1.08, 0.92), 0.20);
+            }
           }
 
           float rim = pow(1.0 - max(dot(N, V), 0.0), 2.8) * smoothstep(0.40, 0.95, vH);
-          col += mix(vec3(0.30, 0.52, 0.76), vec3(0.68, 0.84, 0.98), uThemeSlope) * rim * 0.36;
+          col += mix(vec3(0.30, 0.52, 0.76), vec3(0.68, 0.84, 0.98), uThemeSlope) * rim * 0.34;
 
           // Warm golden alpine resort village lights glowing in Dragobrat valley (Night mode!)
           float nightFactor = 1.0 - uThemeSlope;
@@ -2834,33 +3207,47 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             col += vec3(1.0, 0.68, 0.28) * glow * nightFactor * (1.0 - uCloudDensity * 0.35);
           }
 
-          // Subtle 100m topographic contour lines for crisp 3D alpine legibility
+          // Subtle 100m topographic contour lines
           float elevM = 855.0 + vH * 1018.0;
           float c100 = abs(fract(elevM / 100.0 + 0.5) - 0.5);
           float contour = 1.0 - smoothstep(0.0, 0.032, c100);
-          col = mix(col, mix(vec3(0.82, 0.92, 1.0), vec3(0.15, 0.24, 0.34), uThemeSlope), contour * 0.075);
+          col = mix(col, mix(vec3(0.82, 0.92, 1.0), vec3(0.15, 0.24, 0.34), uThemeSlope), contour * 0.068);
 
-          // Volumetric animated 3D cloud / milk bank enveloping peaks above real cloud_base_m!
+          // Subtle active zone tint on 3D DEM (crisp vector borders are drawn smoothly in Pass 2!)
+          if (uZoneReady > 0.5) {
+            vec4 zm = texture2D(uZoneTex, vUv);
+            float zIdx = floor(zm.r * 255.0 / 40.0 + 0.5);
+            float isSel = step(0.5, zIdx) * (1.0 - step(0.35, abs(zIdx - uSelectedZone)));
+            vec3 selTint = mix(vec3(0.38, 0.84, 1.0), vec3(0.06, 0.44, 0.76), uThemeSlope);
+            col = mix(col, selTint, isSel * 0.09);
+          }
+
+          // Surface cloud contact mist + subtle cloud-base altitude horizon line!
           if (uCloudDensity > 0.01 && uCloudBase < 1.15) {
-            vec2 flow = uWindDir * uTime * 0.045;
+            vec2 flow = uWindDir * uTime * (0.042 + uWindSpeed * 0.0014);
             float n1 = fbm(vPos.xz * 1.15 + flow);
             float n2 = fbm(vPos.xz * 2.4 - flow * 0.65 + vec2(4.2, 1.7));
-            float cloudWave = (n1 * 0.65 + n2 * 0.35 - 0.5) * 0.14;
-            float inCloud = smoothstep(uCloudBase - 0.055, uCloudBase + 0.13, vH + cloudWave);
-            float wisps = smoothstep(0.28, 0.78, n1 * 0.7 + n2 * 0.3);
-            float cAlpha = clamp(inCloud * uCloudDensity * (0.48 + 0.38 * wisps), 0.0, 0.84);
-            vec3 cloudColNight = mix(vec3(0.46, 0.53, 0.60), vec3(0.76, 0.82, 0.87), clamp(n1 + vH * 0.35, 0.0, 1.0));
-            vec3 cloudColDay = mix(vec3(0.78, 0.84, 0.89), vec3(0.97, 0.98, 1.0), clamp(n1 + 0.25, 0.0, 1.0));
+            float cloudWave = (n1 * 0.65 + n2 * 0.35 - 0.5) * 0.075;
+            float inCloud = smoothstep(uCloudBase - 0.032, uCloudBase + 0.095, vH + cloudWave);
+            float belowTop = 1.0 - smoothstep(uCloudTop - 0.05, uCloudTop + 0.12, vH);
+            float wisps = smoothstep(0.24, 0.78, n1 * 0.68 + n2 * 0.32);
+            float cAlpha = clamp(inCloud * belowTop * uCloudDensity * (0.42 + 0.34 * wisps), 0.0, 0.78);
+            vec3 cloudColNight = mix(vec3(0.50, 0.58, 0.68), vec3(0.84, 0.89, 0.94), clamp(n1 + vH * 0.35, 0.0, 1.0));
+            vec3 cloudColDay = mix(vec3(0.78, 0.84, 0.90), vec3(0.98, 0.99, 1.0), clamp(n1 + 0.25, 0.0, 1.0));
             col = mix(col, mix(cloudColNight, cloudColDay, uThemeSlope), cAlpha);
+
+            // Subtle luminous boundary ribbon right at real cloud_base_m
+            float baseRibbon = 1.0 - smoothstep(0.0, 0.0075, abs(vH - uCloudBase));
+            col = mix(col, vec3(0.82, 0.94, 1.0), baseRibbon * uCloudDensity * (uSimMode >= 2.5 ? 0.65 : 0.24));
           }
 
-          // Glowing 0°C freezing isotherm directly on 3D terrain (when in mountain range)
+          // Glowing 0°C freezing isotherm directly on 3D terrain
           if (uFreezeNorm > 0.35 && uFreezeNorm < 0.99) {
             float fLine = 1.0 - smoothstep(0.0, 0.0085, abs(vH - uFreezeNorm));
-            col = mix(col, vec3(0.37, 0.78, 1.0), fLine * 0.85);
+            col = mix(col, vec3(0.37, 0.78, 1.0), fLine * 0.82);
           }
 
-          // Interactive Laser Altitude Slice Ring when scrubbing the right-hand elevator!
+          // Interactive Laser Altitude Slice Ring when scrubbing the right-hand elevator
           if (uScrubNorm >= 0.0) {
             float distH = abs(vH - uScrubNorm);
             float ring = 1.0 - smoothstep(0.0, 0.009, distH);
@@ -2869,7 +3256,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             col = mix(col, vec3(0.95, 0.99, 1.0), ring * 0.95);
           }
 
-          // Seamless circular atmospheric distance fade into Hero sky (ZERO boxy square edges!)
+          // Seamless circular atmospheric distance fade into Hero sky
           float rad = length((vUv - 0.5) * 2.0);
           float edgeFade = 1.0 - smoothstep(0.68, 0.98, rad);
           vec3 skyMist = mix(vec3(0.06, 0.11, 0.18), vec3(0.84, 0.89, 0.93), uThemeSlope);
@@ -2880,25 +3267,141 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
       `;
 
-      function compile(type, src) {
-        const sh = gl.createShader(type);
-        gl.shaderSource(sh, src);
-        gl.compileShader(sh);
-        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-          console.error('WebGL shader error:', gl.getShaderInfoLog(sh));
-          return null;
+      /* ---- PASS 2: 41 DRAPED 3D SKI TRAILS + 14 LIFTS ---- */
+      const TRAIL_VS = `
+        attribute vec3 aPos;
+        attribute vec3 aCol;
+        attribute float aZone;
+        uniform mat4 uMvp;
+        varying vec3 vCol;
+        varying float vZone;
+        varying float vH;
+        void main() {
+          vCol = aCol;
+          vZone = aZone;
+          vH = aPos.y / 1.18;
+          gl_Position = uMvp * vec4(aPos, 1.0);
         }
-        return sh;
-      }
-      const vs = compile(gl.VERTEX_SHADER, VS);
-      const fs = compile(gl.FRAGMENT_SHADER, FS);
-      if (!vs || !fs) { setHeroViewMode('photo'); return; }
-      const prog = gl.createProgram();
-      gl.attachShader(prog, vs);
-      gl.attachShader(prog, fs);
-      gl.linkProgram(prog);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { setHeroViewMode('photo'); return; }
-      gl.useProgram(prog);
+      `;
+      const TRAIL_FS = `
+        precision mediump float;
+        uniform float uSelectedZone;
+        uniform float uCloudBase;
+        uniform float uCloudDensity;
+        varying vec3 vCol;
+        varying float vZone;
+        varying float vH;
+        void main() {
+          float isBorder = step(9.5, vZone);
+          float rawZ = isBorder > 0.5 ? (vZone - 10.0) : vZone;
+          float isLift = (1.0 - isBorder) * (1.0 - step(0.5, rawZ));
+          float isSel = step(0.5, rawZ) * (1.0 - step(0.35, abs(rawZ - uSelectedZone)));
+          float baseAlpha = isBorder > 0.5
+            ? (isSel > 0.5 ? 0.88 : 0.14)
+            : (isLift > 0.5 ? 0.32 : (isSel > 0.5 ? 0.94 : 0.28));
+          float inCloud = smoothstep(uCloudBase - 0.02, uCloudBase + 0.08, vH) * uCloudDensity;
+          float alpha = baseAlpha * (1.0 - inCloud * (isBorder > 0.5 ? 0.30 : 0.55));
+          vec3 c = isSel > 0.5 ? mix(vCol, vec3(1.0), isBorder > 0.5 ? 0.10 : 0.18) : vCol;
+          gl_FragColor = vec4(c, alpha);
+        }
+      `;
+
+      /* ---- PASS 3: LITERAL VOLUMETRIC 3D CLOUD / FOG DECK FLOATING AT REAL cloud_base_m ---- */
+      const CLOUD_VS = `
+        attribute vec2 aPos;
+        uniform mat4 uMvp;
+        uniform float uSliceY;
+        varying vec2 vUv;
+        varying vec3 vWorld;
+        void main() {
+          vUv = aPos * 0.5 + 0.5;
+          vec3 wp = vec3(aPos.x * 2.2, uSliceY, aPos.y * 2.2);
+          vWorld = wp;
+          gl_Position = uMvp * vec4(wp, 1.0);
+        }
+      `;
+      const CLOUD_FS = `
+        precision highp float;
+        uniform sampler2D uDemTex;
+        uniform float uSliceH;
+        uniform float uSliceFrac;
+        uniform float uCloudDensity;
+        uniform float uTime;
+        uniform float uWindSpeed;
+        uniform float uThemeSlope;
+        uniform float uSimMode;
+        uniform vec2 uWindDir;
+        varying vec2 vUv;
+        varying vec3 vWorld;
+
+        float hash21(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+        float vnoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
+            mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
+        float fbm(vec2 p) {
+          float v = 0.0;
+          float a = 0.5;
+          mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+          for (int i = 0; i < 4; i++) {
+            v += a * vnoise(p);
+            p = rot * p * 2.02;
+            a *= 0.5;
+          }
+          return v;
+        }
+
+        void main() {
+          vec4 dem = texture2D(uDemTex, vUv);
+          float terrainH = (dem.r * 255.0 * 256.0 + dem.g * 255.0) / 65535.0;
+
+          // Soft volumetric wrap around ridges & peaks (disappears cleanly inside solid rock)
+          float aboveTerrain = smoothstep(terrainH - 0.038, terrainH + 0.048, uSliceH);
+          // Denser orographic cloud billowing right where moist air hits the Carpathian ridge!
+          float orographic = 1.0 + 0.48 * exp(-abs(uSliceH - terrainH) * 8.0);
+
+          vec2 flow = uWindDir * uTime * (0.060 + uWindSpeed * 0.0022);
+          vec2 p1 = vWorld.xz * 0.88 + flow + vec2(uSliceFrac * 0.65, -uSliceFrac * 0.38);
+          vec2 p2 = vWorld.xz * 1.95 - flow * 0.52 + vec2(3.7 + uSliceFrac * 1.35, 1.9);
+          float n1 = fbm(p1);
+          float n2 = fbm(p2);
+          float billow = smoothstep(0.24, 0.74, n1 * 0.66 + n2 * 0.34);
+
+          // Vertical cloud profile: fuller dense belly near cloud_base, fluffy wispy crown
+          float vertEnv = sin(clamp(uSliceFrac, 0.06, 0.94) * 3.14159);
+          vertEnv = mix(0.48, 1.0, vertEnv);
+
+          // Radial fade so cloud deck melts organically into sky horizon
+          float rad = length((vUv - 0.5) * 2.0);
+          float edgeFade = 1.0 - smoothstep(0.54, 0.96, rad);
+
+          float modeBoost = uSimMode >= 2.5 ? 1.42 : 1.08;
+          float alpha = clamp(aboveTerrain * billow * vertEnv * edgeFade * uCloudDensity * orographic * 0.27 * modeBoost, 0.0, 0.58);
+          if (alpha < 0.006) discard;
+
+          // Rich 3D volumetric shading: cool blue-slate cloud underside -> luminous snow-white top puffs
+          float lightMix = clamp(uSliceFrac * 0.62 + n1 * 0.38, 0.0, 1.0);
+          vec3 cNight = mix(vec3(0.42, 0.52, 0.64), vec3(0.90, 0.94, 0.98), lightMix);
+          vec3 cDay = mix(vec3(0.70, 0.78, 0.86), vec3(1.0, 1.0, 1.0), lightMix);
+          vec3 col = mix(cNight, cDay, uThemeSlope);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `;
+
+      const prog = linkProg(VS, FS);
+      const trailProg = linkProg(TRAIL_VS, TRAIL_FS);
+      const cloudProg = linkProg(CLOUD_VS, CLOUD_FS);
+      if (!prog) { setHeroViewMode('photo'); return; }
 
       const locPos = gl.getAttribLocation(prog, 'aPos');
       const locNorm = gl.getAttribLocation(prog, 'aNorm');
@@ -2907,21 +3410,47 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const uMvp = gl.getUniformLocation(prog, 'uMvp');
       const uSat = gl.getUniformLocation(prog, 'uSat');
       const uSimTex = gl.getUniformLocation(prog, 'uSimTex');
+      const uZoneTex = gl.getUniformLocation(prog, 'uZoneTex');
       const uSimReady = gl.getUniformLocation(prog, 'uSimReady');
+      const uZoneReady = gl.getUniformLocation(prog, 'uZoneReady');
+      const uSelectedZone = gl.getUniformLocation(prog, 'uSelectedZone');
       const uSimMode = gl.getUniformLocation(prog, 'uSimMode');
       const uTime = gl.getUniformLocation(prog, 'uTime');
       const uThemeSlope = gl.getUniformLocation(prog, 'uThemeSlope');
       const uDepthNorm = gl.getUniformLocation(prog, 'uDepthNorm');
       const uIceNorm = gl.getUniformLocation(prog, 'uIceNorm');
       const uCloudBase = gl.getUniformLocation(prog, 'uCloudBase');
+      const uCloudTop = gl.getUniformLocation(prog, 'uCloudTop');
       const uCloudDensity = gl.getUniformLocation(prog, 'uCloudDensity');
+      const uWindSpeed = gl.getUniformLocation(prog, 'uWindSpeed');
       const uFreezeNorm = gl.getUniformLocation(prog, 'uFreezeNorm');
       const uScrubNorm = gl.getUniformLocation(prog, 'uScrubNorm');
       const uWindDir = gl.getUniformLocation(prog, 'uWindDir');
       const uCamPos = gl.getUniformLocation(prog, 'uCamPos');
       const uLights = gl.getUniformLocation(prog, 'uLights[0]');
 
-      // Upload real resort valley light coordinates
+      const tLocPos = trailProg ? gl.getAttribLocation(trailProg, 'aPos') : -1;
+      const tLocCol = trailProg ? gl.getAttribLocation(trailProg, 'aCol') : -1;
+      const tLocZone = trailProg ? gl.getAttribLocation(trailProg, 'aZone') : -1;
+      const tuMvp = trailProg ? gl.getUniformLocation(trailProg, 'uMvp') : null;
+      const tuSelZone = trailProg ? gl.getUniformLocation(trailProg, 'uSelectedZone') : null;
+      const tuCloudBase = trailProg ? gl.getUniformLocation(trailProg, 'uCloudBase') : null;
+      const tuCloudDensity = trailProg ? gl.getUniformLocation(trailProg, 'uCloudDensity') : null;
+
+      const cLocPos = cloudProg ? gl.getAttribLocation(cloudProg, 'aPos') : -1;
+      const cuMvp = cloudProg ? gl.getUniformLocation(cloudProg, 'uMvp') : null;
+      const cuSliceY = cloudProg ? gl.getUniformLocation(cloudProg, 'uSliceY') : null;
+      const cuDemTex = cloudProg ? gl.getUniformLocation(cloudProg, 'uDemTex') : null;
+      const cuSliceH = cloudProg ? gl.getUniformLocation(cloudProg, 'uSliceH') : null;
+      const cuSliceFrac = cloudProg ? gl.getUniformLocation(cloudProg, 'uSliceFrac') : null;
+      const cuCloudDensity = cloudProg ? gl.getUniformLocation(cloudProg, 'uCloudDensity') : null;
+      const cuTime = cloudProg ? gl.getUniformLocation(cloudProg, 'uTime') : null;
+      const cuWindSpeed = cloudProg ? gl.getUniformLocation(cloudProg, 'uWindSpeed') : null;
+      const cuThemeSlope = cloudProg ? gl.getUniformLocation(cloudProg, 'uThemeSlope') : null;
+      const cuSimMode = cloudProg ? gl.getUniformLocation(cloudProg, 'uSimMode') : null;
+      const cuWindDir = cloudProg ? gl.getUniformLocation(cloudProg, 'uWindDir') : null;
+
+      gl.useProgram(prog);
       const lightArr = new Float32Array(16);
       (m3.resort_lights || []).slice(0, 8).forEach((lt, i) => {
         lightArr[i * 2] = lt.u;
@@ -2929,48 +3458,98 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       });
       gl.uniform2fv(uLights, lightArr);
 
-      // Static weather uniforms
       const depthNorm = Math.max(0.15, Math.min(1.0, Number(m.depth_top_cm || 30) / 55.0));
       const iceNorm = Math.max(0.0, Math.min(1.0, Number(cur.ice?.score || 0) / 100.0));
-      const fogTop = Number(cur.fog?.top_1700?.score || 0);
-      const cloudM = cur.fog?.cloud_base_m;
-      const cloudBaseNorm = (cloudM && fogTop >= 42) ? (cloudM - minE) / spanE : 2.0;
-      const cloudDensity = fogTop >= 42 ? Math.max(0.28, Math.min(1.0, (fogTop - 32) / 55.0)) : 0.0;
       const freezeM = Number(m.freezing_level_m ?? 0);
       const freezeNorm = (freezeM - minE) / spanE;
-      const wRad = ((Number(m.wind_dir_deg || 270) + 180) * Math.PI) / 180;
-
       gl.uniform1f(uDepthNorm, depthNorm);
       gl.uniform1f(uIceNorm, iceNorm);
-      gl.uniform1f(uCloudBase, cloudBaseNorm);
-      gl.uniform1f(uCloudDensity, cloudDensity);
       gl.uniform1f(uFreezeNorm, freezeNorm);
-      gl.uniform2f(uWindDir, Math.sin(wRad), -Math.cos(wRad));
 
-      // Create interactive 3D-projected landmark pins with priority ordering
-      const slopeMap = Object.fromEntries((cur.slopes || []).map(s => [s.id, s]));
+      // Animated weather targets (smoothly lerped whenever Time-Machine frame changes!)
+      function frameCloudParams(fr) {
+        const fogScore = Number(fr?.fog_top_score ?? cur.fog?.top_1700?.score ?? 0);
+        const cbM = fr?.cloud_base_m ?? cur.fog?.cloud_base_m ?? null;
+        const ctM = fr?.cloud_top_m ?? (cbM ? Math.min(2200, cbM + 360) : null);
+        const dens = typeof fr?.cloud_density === 'number'
+          ? fr.cloud_density
+          : (fogScore >= 35 ? Math.max(0.24, Math.min(0.95, (fogScore - 26) / 62.0)) : 0.0);
+        const has = Boolean(cbM && dens > 0.03 && cbM <= maxE + 90);
+        const wDeg = Number(fr?.wind_dir_deg ?? m.wind_dir_deg ?? 270);
+        const wRad = ((wDeg + 180) * Math.PI) / 180;
+        const wSpd = Number(fr?.gust_top_kmh ?? m.day_max_gust_top_kmh ?? 18);
+        return {
+          baseNorm: has ? (cbM - minE) / spanE : 1.35,
+          topNorm: has ? ((ctM || (cbM + 360)) - minE) / spanE : 1.65,
+          density: has ? dens : 0.0,
+          baseM: has ? cbM : null,
+          wx: Math.sin(wRad),
+          wz: -Math.cos(wRad),
+          wSpd,
+        };
+      }
+      const initW = frameCloudParams(getActiveFrame());
+      let curCloudBase = initW.baseNorm, tgtCloudBase = initW.baseNorm;
+      let curCloudTop = initW.topNorm, tgtCloudTop = initW.topNorm;
+      let curCloudDensity = initW.density, tgtCloudDensity = initW.density;
+      let curCloudBaseM = initW.baseM;
+      let curWindX = initW.wx, tgtWindX = initW.wx;
+      let curWindZ = initW.wz, tgtWindZ = initW.wz;
+      let curWindSpd = initW.wSpd, tgtWindSpd = initW.wSpd;
+
+      // Create interactive 3D-projected zone pins (click -> selects zone right inside 3D Hub!)
       const statusCol = (st) => st === 'good' ? 'var(--good)' : st === 'bad' ? 'var(--bad)' : st === 'milk' ? 'var(--fog)' : 'var(--warn)';
-      const mobilePinIds = new Set(['blyznytsia', 'zhandarm', 'stih', 'oaza']);
-      const pinPriority = { blyznytsia: 1, stih: 2, zhandarm: 3, oaza: 4, vershyna: 5, chaika: 6, zhuravel: 7 };
+      const pinPriority = { blyznytsia: 1, zhandarm: 2, stih: 3, vershyna: 4, chaika: 5, oaza: 6, zhuravel: 7 };
+      const zoneYawPresets = {
+        zhandarm: 0.40,
+        stih: 0.14,
+        vershyna: 0.08,
+        chaika: -0.02,
+        oaza: -0.10,
+        zhuravel: -0.18,
+      };
       const pinNodes = [];
+      function refreshPinBadges() {
+        const slopeMap = Object.fromEntries(getLiveSlopes().map(s => [s.id, s]));
+        for (const pn of pinNodes) {
+          const sl = pn.zoneId ? slopeMap[pn.zoneId] : null;
+          const dotCol = sl ? statusCol(sl.status) : 'var(--text)';
+          const isAct = Boolean(pn.zoneId && pn.zoneId === STATE.selectedSlope);
+          const inCloud = Boolean(curCloudBaseM && tgtCloudDensity > 0.14 && pn.elevM >= curCloudBaseM);
+          pn.el.classList.toggle('active', isAct);
+          pn.el.classList.toggle('in-cloud', inCloud);
+          const dot1 = pn.el.querySelector('.m3d-chip .dot');
+          const dot2 = pn.el.querySelector('.m3d-dot');
+          const cld = pn.el.querySelector('.m3d-cloud-tag');
+          if (dot1) dot1.style.background = dotCol;
+          if (dot2) dot2.style.background = dotCol;
+          if (cld) cld.style.display = inCloud ? '' : 'none';
+          const w = pn.el.offsetWidth;
+          const h = pn.el.offsetHeight;
+          if (w > 0) pn.pw = w;
+          if (h > 0) pn.ph = h;
+        }
+      }
       if (pinsHost) {
         pinsHost.innerHTML = '';
+        const slopeMap = Object.fromEntries(getLiveSlopes().map(s => [s.id, s]));
         (m3.landmarks || []).forEach(lm => {
           const sl = lm.zone_id ? slopeMap[lm.zone_id] : null;
           const dotCol = sl ? statusCol(sl.status) : 'var(--text)';
-          const deskOnly = !mobilePinIds.has(lm.id);
+          const labelTxt = sl ? (sl.landscape_short || lm.label) : lm.label;
           const btn = document.createElement(lm.zone_id ? 'button' : 'div');
-          btn.className = `m3d-pin ${lm.zone_id ? '' : 'non-click'} ${deskOnly ? 'desk-only' : ''}`;
+          btn.className = `m3d-pin ${lm.zone_id ? '' : 'non-click'}`;
           if (lm.zone_id) {
             btn.type = 'button';
-            btn.title = `${lm.label} (${lm.elev_m} м)${sl ? ' · ' + sl.status_label : ''}`;
-            btn.addEventListener('click', (ev) => { ev.stopPropagation(); jumpToMapSlope(lm.zone_id); });
+            btn.title = `${labelTxt} (${lm.elev_m} м)${sl ? ' · ' + sl.status_label : ''}`;
+            btn.addEventListener('click', (ev) => { ev.stopPropagation(); selectHubZone(lm.zone_id, true); });
           }
           btn.innerHTML = `
             <span class="m3d-chip">
               <span class="dot" style="background:${dotCol};width:6px;height:6px;"></span>
-              <span>${esc(lm.label)}</span>
+              <span>${esc(labelTxt)}</span>
               <span class="m3d-elev num">${lm.elev_m}м</span>
+              <span class="m3d-cloud-tag" style="display:none;" aria-hidden="true">☁</span>
             </span>
             <span class="m3d-stem"></span>
             <span class="m3d-dot" style="background:${dotCol};"></span>
@@ -2980,37 +3559,188 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           const wz = (lm.v - 0.5) * WORLD_D;
           const wy = ((lm.elev_m - minE) / spanE) * WORLD_H;
           pinNodes.push({
-            el: btn, id: lm.id, deskOnly, prio: pinPriority[lm.id] ?? 99,
+            el: btn, id: lm.id, zoneId: lm.zone_id || null, elevM: lm.elev_m,
+            prio: pinPriority[lm.id] ?? 99,
             wx, wy, wz, pw: btn.offsetWidth || 0, ph: btn.offsetHeight || 0
           });
         });
-        pinNodes.sort((a, b) => a.prio - b.prio);
+        refreshPinBadges();
       }
 
-      let vbo = null, ibo = null, idxCount = 0, satTex = null, simTex = null, simReady = 0.0;
-      let simModeVal = STATE.heroSimMode === 'snow' ? 1.0 : STATE.heroSimMode === 'wind' ? 2.0 : 0.0;
+      let vbo = null, ibo = null, idxCount = 0;
+      let trailVbo = null, trailVertCount = 0;
+      let cloudVbo = null;
+      let satTex = null, simTex = null, zoneTex = null, demTex = null;
+      let simReady = 0.0, zoneReady = 0.0;
+      let hGrid = null, hGridN = 0;
+      let zoneMaskRaw = null, zoneMaskW = 0, zoneMaskH = 0;
+      let selectedZoneIdx = _zoneIndexOf(STATE.selectedSlope);
+      let simModeVal = STATE.heroSimMode === 'snow' ? 1.0 : STATE.heroSimMode === 'wind' ? 2.0 : STATE.heroSimMode === 'cloud' ? 3.0 : 0.0;
       let ready = false, paused = false, destroyed = false, rafId = null;
-      let cssW = 1, cssH = 1, safeTopY = 104, safeBotY = 480;
-      const initYaw = (window.innerWidth < window.innerHeight * 0.85) ? 0.42 : 0.14;
+      let cssW = 1, cssH = 1, safeTopY = 104, safeBotY = 440;
+      let lastMvp = null;
+      const initYaw = (window.innerWidth < 960) ? 0.28 : 0.14;
       let yaw = initYaw, targetYaw = initYaw;
-      let pitch = 0.29, targetPitch = 0.29;
+      let pitch = 0.30, targetPitch = 0.30;
       let themeBlend = STATE.theme === 'slope' ? 1.0 : 0.0;
       let scrubNorm = -1.0;
       const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const startTime = performance.now();
 
+      function sampleDEM(u, v) {
+        if (!hGrid || hGridN < 2) return 0.5;
+        const cu = Math.max(0, Math.min(1, u)) * (hGridN - 1);
+        const cv = Math.max(0, Math.min(1, v)) * (hGridN - 1);
+        const x0 = Math.floor(cu), y0 = Math.floor(cv);
+        const x1 = Math.min(hGridN - 1, x0 + 1), y1 = Math.min(hGridN - 1, y0 + 1);
+        const fx = cu - x0, fy = cv - y0;
+        const h00 = hGrid[y0 * hGridN + x0];
+        const h10 = hGrid[y0 * hGridN + x1];
+        const h01 = hGrid[y1 * hGridN + x0];
+        const h11 = hGrid[y1 * hGridN + x1];
+        return (h00 * (1 - fx) + h10 * fx) * (1 - fy) + (h01 * (1 - fx) + h11 * fx) * fy;
+      }
+
+      function rebuildTrailBuffer() {
+        if (!trailProg || !hGrid) return;
+        const rawGeo = window.__GEO__ || {};
+        const trailMap = Object.fromEntries(getLiveTrails().map(t => [t.id, t]));
+        const lonSpan = Math.max(1e-6, bb.lon_max - bb.lon_min);
+        const latSpan = Math.max(1e-6, bb.lat_max - bb.lat_min);
+        const pts = [];
+
+        const pushLine = (coords, rgb, zIdx, yOff) => {
+          if (!Array.isArray(coords) || coords.length < 2) return;
+          for (let i = 0; i < coords.length - 1; i++) {
+            const c0 = coords[i], c1 = coords[i + 1];
+            const u0 = (c0[0] - bb.lon_min) / lonSpan;
+            const v0 = (bb.lat_max - c0[1]) / latSpan;
+            const u1 = (c1[0] - bb.lon_min) / lonSpan;
+            const v1 = (bb.lat_max - c1[1]) / latSpan;
+            if (u0 < 0 || u0 > 1 || v0 < 0 || v0 > 1 || u1 < 0 || u1 > 1 || v1 < 0 || v1 > 1) continue;
+            const x0 = (u0 - 0.5) * WORLD_W, z0 = (v0 - 0.5) * WORLD_D, y0 = sampleDEM(u0, v0) * WORLD_H + yOff;
+            const x1 = (u1 - 0.5) * WORLD_W, z1 = (v1 - 0.5) * WORLD_D, y1 = sampleDEM(u1, v1) * WORLD_H + yOff;
+            pts.push(x0, y0, z0, rgb[0], rgb[1], rgb[2], zIdx);
+            pts.push(x1, y1, z1, rgb[0], rgb[1], rgb[2], zIdx);
+          }
+        };
+
+        (rawGeo.pistes?.features || []).forEach(f => {
+          const tid = f.properties?.trail_id;
+          const tr = trailMap[tid];
+          const zid = tr?.zone_id || f.properties?.zone_id || 'stih';
+          const zIdx = _zoneIndexOf(zid);
+          const hex = tr?.color_snow || '#E3B15A';
+          const rgb = _hexToRgb01(hex);
+          const geom = f.geometry;
+          if (!geom) return;
+          if (geom.type === 'LineString') pushLine(geom.coordinates, rgb, zIdx, 0.013);
+          else if (geom.type === 'MultiLineString') (geom.coordinates || []).forEach(part => pushLine(part, rgb, zIdx, 0.013));
+        });
+
+        (rawGeo.lifts?.features || []).forEach(f => {
+          const geom = f.geometry;
+          if (!geom) return;
+          const rgb = [0.92, 0.94, 0.96];
+          if (geom.type === 'LineString') pushLine(geom.coordinates, rgb, 0.0, 0.018);
+          else if (geom.type === 'MultiLineString') (geom.coordinates || []).forEach(part => pushLine(part, rgb, 0.0, 0.018));
+        });
+
+        // Smooth 3D draped vector boundaries for the 6 landscape zones (zero jagged pixel edges!)
+        (rawGeo.zones?.features || []).forEach(f => {
+          const zid = f.properties?.zone_id;
+          const zIdx = _zoneIndexOf(zid);
+          if (!zIdx) return;
+          const ring = f.geometry?.coordinates?.[0];
+          if (!Array.isArray(ring) || ring.length < 3) return;
+          const dense = [];
+          for (let i = 0; i < ring.length - 1; i++) {
+            const a = ring[i], b = ring[i + 1];
+            const sub = 6;
+            for (let s = 0; s < sub; s++) {
+              const frac = s / sub;
+              dense.push([a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac]);
+            }
+          }
+          dense.push(ring[ring.length - 1]);
+          pushLine(dense, [0.45, 0.90, 1.0], 10.0 + zIdx, 0.015);
+        });
+
+        if (!trailVbo) trailVbo = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, trailVbo);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pts), gl.DYNAMIC_DRAW);
+        trailVertCount = pts.length / 7;
+      }
+
+      function pickZoneAtClient(clientX, clientY) {
+        if (!lastMvp || !hGrid || !zoneMaskRaw) return null;
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return null;
+        const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
+        const ndcY = 1 - ((clientY - rect.top) / rect.height) * 2;
+        const inv = _m4Invert(lastMvp);
+        if (!inv) return null;
+        const unproj = (z) => {
+          const x = inv[0]*ndcX + inv[4]*ndcY + inv[8]*z + inv[12];
+          const y = inv[1]*ndcX + inv[5]*ndcY + inv[9]*z + inv[13];
+          const zz = inv[2]*ndcX + inv[6]*ndcY + inv[10]*z + inv[14];
+          const w = inv[3]*ndcX + inv[7]*ndcY + inv[11]*z + inv[15];
+          return w ? [x/w, y/w, zz/w] : null;
+        };
+        const pNear = unproj(-1), pFar = unproj(1);
+        if (!pNear || !pFar) return null;
+        const dx = pFar[0] - pNear[0], dy = pFar[1] - pNear[1], dz = pFar[2] - pNear[2];
+        const steps = 72;
+        let prevT = 0;
+        let hitU = -1, hitV = -1;
+        for (let i = 1; i <= steps; i++) {
+          const t = i / steps;
+          const px = pNear[0] + dx * t;
+          const py = pNear[1] + dy * t;
+          const pz = pNear[2] + dz * t;
+          const u = px / WORLD_W + 0.5;
+          const v = pz / WORLD_D + 0.5;
+          if (u >= 0.02 && u <= 0.98 && v >= 0.02 && v <= 0.98) {
+            const th = sampleDEM(u, v) * WORLD_H;
+            if (py <= th) {
+              // Binary refine intersection
+              let lo = prevT, hi = t;
+              for (let k = 0; k < 6; k++) {
+                const mid = (lo + hi) * 0.5;
+                const mx = pNear[0] + dx * mid, my = pNear[1] + dy * mid, mz = pNear[2] + dz * mid;
+                const mu = mx / WORLD_W + 0.5, mv = mz / WORLD_D + 0.5;
+                if (my <= sampleDEM(mu, mv) * WORLD_H) hi = mid;
+                else lo = mid;
+              }
+              const fx = pNear[0] + dx * hi, fz = pNear[2] + dz * hi;
+              hitU = fx / WORLD_W + 0.5;
+              hitV = fz / WORLD_D + 0.5;
+              break;
+            }
+          }
+          prevT = t;
+        }
+        if (hitU < 0 || hitV < 0) return null;
+        const zx = Math.max(0, Math.min(zoneMaskW - 1, Math.round(hitU * (zoneMaskW - 1))));
+        const zy = Math.max(0, Math.min(zoneMaskH - 1, Math.round(hitV * (zoneMaskH - 1))));
+        const rVal = zoneMaskRaw[(zy * zoneMaskW + zx) * 4];
+        const zIdx = Math.round(rVal / 40);
+        if (zIdx >= 1 && zIdx <= HUB_ZONE_ORDER.length) return HUB_ZONE_ORDER[zIdx - 1];
+        return null;
+      }
+
       function resize() {
-        const rect = heroSec.getBoundingClientRect();
+        const rect = stageEl.getBoundingClientRect();
         const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
         cssW = Math.max(1, rect.width);
         cssH = Math.max(1, rect.height);
         canvas.width = Math.round(cssW * dpr);
         canvas.height = Math.round(cssH * dpr);
         gl.viewport(0, 0, canvas.width, canvas.height);
-        const topEl = heroSec.querySelector('.hero-top');
-        const botEl = heroSec.querySelector('.hero-bottom');
+        const topEl = stageEl.querySelector('.hero-top');
+        const isDesk = window.innerWidth >= 960;
         if (topEl) safeTopY = Math.round(topEl.getBoundingClientRect().bottom - rect.top) + 4;
-        if (botEl) safeBotY = Math.round(botEl.getBoundingClientRect().top - rect.top) + 6;
+        safeBotY = isDesk ? Math.round(cssH - 112) : Math.round(cssH - 46);
         for (const pn of pinNodes) {
           const w = pn.el.offsetWidth;
           const h = pn.el.offsetHeight;
@@ -3021,13 +3751,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       resize();
       window.addEventListener('resize', resize);
 
-      // Drag horizontally to gently orbit the 3D Dragobrat mountain (pan-y keeps vertical mobile scroll silky!)
-      let dragActive = false, lastX = 0, lastY = 0;
+      // Orbit drag + click-on-mountain zone picking
+      let dragActive = false, lastX = 0, lastY = 0, downX = 0, downY = 0, movedDist = 0;
       canvas.addEventListener('pointerdown', (ev) => {
         if (STATE.heroViewMode !== '3d') return;
         dragActive = true;
-        lastX = ev.clientX;
-        lastY = ev.clientY;
+        downX = lastX = ev.clientX;
+        downY = lastY = ev.clientY;
+        movedDist = 0;
         canvas.classList.add('dragging');
         document.getElementById('hero3dHint')?.classList.add('gone');
       });
@@ -3035,15 +3766,20 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         if (!dragActive) return;
         const dx = ev.clientX - lastX;
         const dy = ev.clientY - lastY;
+        movedDist += Math.hypot(dx, dy);
         lastX = ev.clientX;
         lastY = ev.clientY;
-        targetYaw = Math.max(-0.48, Math.min(0.88, targetYaw - dx * 0.0045));
-        targetPitch = Math.max(0.20, Math.min(0.54, targetPitch + dy * 0.0022));
+        targetYaw = Math.max(-0.55, Math.min(0.88, targetYaw - dx * 0.0045));
+        targetPitch = Math.max(0.20, Math.min(0.56, targetPitch + dy * 0.0022));
       });
-      const stopDrag = () => {
+      const stopDrag = (ev) => {
         if (!dragActive) return;
         dragActive = false;
         canvas.classList.remove('dragging');
+        if (ev && ev.type === 'pointerup' && movedDist < 7) {
+          const picked = pickZoneAtClient(ev.clientX, ev.clientY);
+          if (picked) selectHubZone(picked, true);
+        }
       };
       window.addEventListener('pointerup', stopDrag);
       window.addEventListener('pointercancel', stopDrag);
@@ -3051,17 +3787,25 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       function renderFrame(now) {
         if (destroyed || paused || !ready) { rafId = null; return; }
         const t = (now - startTime) * 0.001;
-        const idleSway = reducedMotion ? 0 : Math.sin(t * 0.26) * 0.04;
+        const idleSway = reducedMotion ? 0 : Math.sin(t * 0.24) * 0.032;
         yaw += (targetYaw + idleSway - yaw) * 0.08;
         pitch += (targetPitch - pitch) * 0.08;
         const goalTheme = STATE.theme === 'slope' ? 1.0 : 0.0;
         themeBlend += (goalTheme - themeBlend) * 0.14;
 
+        // Smooth animated transitions for 3D cloud deck & wind when scrubbing Time-Machine!
+        curCloudBase += (tgtCloudBase - curCloudBase) * 0.09;
+        curCloudTop += (tgtCloudTop - curCloudTop) * 0.09;
+        curCloudDensity += (tgtCloudDensity - curCloudDensity) * 0.09;
+        curWindX += (tgtWindX - curWindX) * 0.08;
+        curWindZ += (tgtWindZ - curWindZ) * 0.08;
+        curWindSpd += (tgtWindSpd - curWindSpd) * 0.08;
+
         const aspect = cssW / Math.max(1, cssH);
-        const isPort = aspect < 0.85;
-        const fovy = (isPort ? 58 : 38) * Math.PI / 180;
-        const dist = isPort ? 8.05 : 4.30;
-        const target = [-0.26, isPort ? 0.24 : 0.25, isPort ? -0.07 : 0.02];
+        const isDesk = window.innerWidth >= 960;
+        const fovy = (isDesk ? 38 : (aspect < 0.95 ? 46 : 41)) * Math.PI / 180;
+        const dist = isDesk ? 4.55 : (aspect < 0.95 ? 5.10 : 4.65);
+        const target = [-0.14, isDesk ? 0.27 : 0.30, 0.02];
         const eye = [
           target[0] + Math.cos(yaw) * Math.cos(pitch) * dist,
           target[1] + Math.sin(pitch) * dist + 0.12,
@@ -3069,33 +3813,53 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         ];
 
         const proj = _m4Perspective(fovy, aspect, 0.1, 30.0);
-        // Frame the iconic Blyznytsia -> Zhandarm -> Stih ridge cleanly inside the open sky window!
-        proj[9] -= isPort ? 0.15 : 0.02;
+        if (isDesk) {
+          // Shift mountain elegantly to the right of the 372px left Command Rail!
+          proj[8] -= 0.21;
+          proj[9] += 0.03;
+        } else {
+          proj[9] += 0.04;
+        }
         const view = _m4LookAt(eye, target, [0, 1, 0]);
         const mvp = _m4Mul(proj, view);
+        lastMvp = mvp;
 
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         gl.enable(gl.DEPTH_TEST);
+        gl.depthMask(true);
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
+        /* ---- DRAW PASS 1: 3D TERRAIN ---- */
         gl.useProgram(prog);
         gl.uniformMatrix4fv(uMvp, false, mvp);
         gl.uniform1f(uTime, reducedMotion ? 0 : t);
         gl.uniform1f(uThemeSlope, themeBlend);
         gl.uniform1f(uScrubNorm, scrubNorm);
         gl.uniform3f(uCamPos, eye[0], eye[1], eye[2]);
+        gl.uniform1f(uCloudBase, curCloudBase);
+        gl.uniform1f(uCloudTop, curCloudTop);
+        gl.uniform1f(uCloudDensity, curCloudDensity);
+        gl.uniform1f(uWindSpeed, curWindSpd);
+        gl.uniform2f(uWindDir, curWindX, curWindZ);
+        gl.uniform1f(uSimReady, simReady);
+        gl.uniform1f(uZoneReady, zoneReady);
+        gl.uniform1f(uSelectedZone, selectedZoneIdx);
+        gl.uniform1f(uSimMode, simModeVal);
 
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, satTex);
         gl.uniform1i(uSat, 0);
-        gl.uniform1f(uSimReady, simReady);
-        gl.uniform1f(uSimMode, simModeVal);
         if (simTex) {
           gl.activeTexture(gl.TEXTURE1);
           gl.bindTexture(gl.TEXTURE_2D, simTex);
           gl.uniform1i(uSimTex, 1);
+        }
+        if (zoneTex) {
+          gl.activeTexture(gl.TEXTURE2);
+          gl.bindTexture(gl.TEXTURE_2D, zoneTex);
+          gl.uniform1i(uZoneTex, 2);
         }
 
         gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
@@ -3112,26 +3876,86 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
         gl.drawElements(gl.TRIANGLES, idxCount, gl.UNSIGNED_SHORT, 0);
 
-        // Project 3D landmark pins with strict edge margins + priority-ordered 2D T-shape anti-collision!
-        const marginL = isPort ? 14 : 20;
-        const marginR = isPort ? 66 : 78;
+        gl.disableVertexAttribArray(locPos);
+        gl.disableVertexAttribArray(locNorm);
+        gl.disableVertexAttribArray(locUv);
+        gl.disableVertexAttribArray(locMeta);
+
+        /* ---- DRAW PASS 2: 3D SKI TRAILS & LIFTS ---- */
+        if (trailProg && trailVbo && trailVertCount > 0) {
+          gl.useProgram(trailProg);
+          gl.uniformMatrix4fv(tuMvp, false, mvp);
+          gl.uniform1f(tuSelZone, selectedZoneIdx);
+          gl.uniform1f(tuCloudBase, curCloudBase);
+          gl.uniform1f(tuCloudDensity, curCloudDensity);
+          gl.bindBuffer(gl.ARRAY_BUFFER, trailVbo);
+          const tStride = 7 * 4;
+          gl.enableVertexAttribArray(tLocPos);
+          gl.vertexAttribPointer(tLocPos, 3, gl.FLOAT, false, tStride, 0);
+          gl.enableVertexAttribArray(tLocCol);
+          gl.vertexAttribPointer(tLocCol, 3, gl.FLOAT, false, tStride, 12);
+          gl.enableVertexAttribArray(tLocZone);
+          gl.vertexAttribPointer(tLocZone, 1, gl.FLOAT, false, tStride, 24);
+          gl.drawArrays(gl.LINES, 0, trailVertCount);
+          gl.disableVertexAttribArray(tLocPos);
+          gl.disableVertexAttribArray(tLocCol);
+          gl.disableVertexAttribArray(tLocZone);
+        }
+
+        /* ---- DRAW PASS 3: VOLUMETRIC 7-SLICE 3D CLOUD / FOG DECK ---- */
+        if (cloudProg && cloudVbo && demTex && curCloudDensity > 0.02 && curCloudBase < 1.18) {
+          gl.useProgram(cloudProg);
+          gl.depthMask(false);
+          gl.uniformMatrix4fv(cuMvp, false, mvp);
+          gl.uniform1f(cuCloudDensity, curCloudDensity);
+          gl.uniform1f(cuTime, reducedMotion ? 0 : t);
+          gl.uniform1f(cuWindSpeed, curWindSpd);
+          gl.uniform1f(cuThemeSlope, themeBlend);
+          gl.uniform1f(cuSimMode, simModeVal);
+          gl.uniform2f(cuWindDir, curWindX, curWindZ);
+          gl.activeTexture(gl.TEXTURE3);
+          gl.bindTexture(gl.TEXTURE_2D, demTex);
+          gl.uniform1i(cuDemTex, 3);
+
+          gl.bindBuffer(gl.ARRAY_BUFFER, cloudVbo);
+          gl.enableVertexAttribArray(cLocPos);
+          gl.vertexAttribPointer(cLocPos, 2, gl.FLOAT, false, 0, 0);
+
+          const SLICES = 11;
+          const loH = Math.max(0.18, curCloudBase);
+          const hiH = Math.max(loH + 0.16, Math.min(1.24, curCloudTop));
+          for (let s = 0; s < SLICES; s++) {
+            const frac = SLICES > 1 ? s / (SLICES - 1) : 0.5;
+            const sh = loH + (hiH - loH) * frac;
+            gl.uniform1f(cuSliceH, sh);
+            gl.uniform1f(cuSliceY, sh * WORLD_H);
+            gl.uniform1f(cuSliceFrac, frac);
+            gl.drawArrays(gl.TRIANGLES, 0, 6);
+          }
+          gl.disableVertexAttribArray(cLocPos);
+          gl.depthMask(true);
+        }
+
+        /* ---- PROJECT 3D LANDMARK / ZONE PINS (selected zone always has top priority!) ---- */
+        const marginL = isDesk ? 404 : 10;
+        const marginR = isDesk ? 78 : 56;
         const placed = [];
         const rectsHit = (a, b, padX, padY) =>
           !(a[1] + padX < b[0] || b[1] + padX < a[0] || a[3] + padY < b[2] || b[3] + padY < a[2]);
-        for (const pn of pinNodes) {
-          if (pn.deskOnly && isPort) {
-            pn.el.style.opacity = '0';
-            pn.el.style.pointerEvents = 'none';
-            continue;
-          }
+        const orderedPins = pinNodes.slice().sort((a, b) => {
+          const pa = (a.zoneId && a.zoneId === STATE.selectedSlope) ? 0 : a.prio;
+          const pb = (b.zoneId && b.zoneId === STATE.selectedSlope) ? 0 : b.prio;
+          return pa - pb;
+        });
+        for (const pn of orderedPins) {
           const cx = mvp[0] * pn.wx + mvp[4] * pn.wy + mvp[8] * pn.wz + mvp[12];
           const cy = mvp[1] * pn.wx + mvp[5] * pn.wy + mvp[9] * pn.wz + mvp[13];
           const cw = mvp[3] * pn.wx + mvp[7] * pn.wy + mvp[11] * pn.wz + mvp[15];
           if (cw > 0.1) {
             const sx = ((cx / cw) * 0.5 + 0.5) * cssW;
             const sy = (0.5 - (cy / cw) * 0.5) * cssH;
-            const pw = pn.pw || pn.el.offsetWidth || 104;
-            const ph = pn.ph || pn.el.offsetHeight || 36;
+            const pw = pn.pw || pn.el.offsetWidth || 96;
+            const ph = pn.ph || pn.el.offsetHeight || 34;
             const halfW = pw * 0.5;
             let visible = (sx - halfW) >= marginL
               && (sx + halfW) <= (cssW - marginR)
@@ -3142,9 +3966,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
               const stemBox = [sx - 7, sx + 7, sy - 14, sy + 2];
               for (const p of placed) {
                 if (
-                  rectsHit(chipBox, p.chip, 6, 4) ||
-                  rectsHit(chipBox, p.stem, 4, 3) ||
-                  rectsHit(stemBox, p.chip, 4, 3)
+                  rectsHit(chipBox, p.chip, 5, 3) ||
+                  rectsHit(chipBox, p.stem, 3, 2) ||
+                  rectsHit(stemBox, p.chip, 3, 2)
                 ) {
                   visible = false;
                   break;
@@ -3164,7 +3988,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         rafId = requestAnimationFrame(renderFrame);
       }
 
-      // Load local offline dem_256.png + sat_1024.jpg in parallel
       const loadImg = (url) => new Promise((res, rej) => {
         const im = new Image();
         im.onload = () => res(im);
@@ -3182,7 +4005,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const raw = tctx.getImageData(0, 0, dw, dh).data;
 
         const GRID = 176;
-        const hGrid = new Float32Array(GRID * GRID);
+        hGridN = GRID;
+        hGrid = new Float32Array(GRID * GRID);
         const fGrid = new Float32Array(GRID * GRID);
         for (let j = 0; j < GRID; j++) {
           const sy = Math.min(dh - 1, Math.round((j / (GRID - 1)) * (dh - 1)));
@@ -3249,6 +4073,25 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
         gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
 
+        // Cloud quad buffer (-1..1 in XZ)
+        if (cloudProg) {
+          cloudVbo = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, cloudVbo);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+            -1, -1,  1, -1,  -1, 1,
+             1, -1,  1,  1,  -1, 1,
+          ]), gl.STATIC_DRAW);
+        }
+
+        // Upload DEM texture with NEAREST so 16-bit R*256+G height never interpolates byte wrap!
+        demTex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, demTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, demImg);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+
         satTex = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, satTex);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, satImg);
@@ -3258,7 +4101,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         gl.generateMipmap(gl.TEXTURE_2D);
 
-        // Load real terrain simulation RGBA texture (non-blocking — falls back gracefully if absent)
+        // Build 3D draped ski trails + lifts right on top of hGrid!
+        rebuildTrailBuffer();
+
+        // Load terrain simulation RGBA texture
         loadImg('./mountain/sim_now.png').then(simImg => {
           if (destroyed) return;
           simTex = gl.createTexture();
@@ -3271,6 +4117,28 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           simReady = 1.0;
         }).catch(() => { simReady = 0.0; });
 
+        // Load 6-zone lookup + outline mask (NEAREST for crisp zone IDs + CPU raycast picking)
+        loadImg('./mountain/zones_mask.png').then(zImg => {
+          if (destroyed) return;
+          zoneTex = gl.createTexture();
+          gl.bindTexture(gl.TEXTURE_2D, zoneTex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, zImg);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+          zoneReady = 1.0;
+          try {
+            const zc = document.createElement('canvas');
+            zc.width = zImg.width; zc.height = zImg.height;
+            const zctx = zc.getContext('2d');
+            zctx.drawImage(zImg, 0, 0);
+            zoneMaskRaw = zctx.getImageData(0, 0, zc.width, zc.height).data;
+            zoneMaskW = zc.width;
+            zoneMaskH = zc.height;
+          } catch (_) {}
+        }).catch(() => { zoneReady = 0.0; });
+
         ready = true;
         if (!paused) rafId = requestAnimationFrame(renderFrame);
       }).catch(() => {
@@ -3278,26 +4146,47 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       });
 
       const obs = new IntersectionObserver(entries => {
-        const vis = Boolean(entries[0]?.isIntersecting) && !document.hidden && STATE.heroViewMode === '3d';
+        const vis = Boolean(entries[0]?.isIntersecting) && !document.hidden && STATE.heroViewMode === '3d' && !STATE.satMapOpen;
         paused = !vis;
         if (!paused && ready && !rafId) rafId = requestAnimationFrame(renderFrame);
       }, { threshold: 0.04 });
-      obs.observe(heroSec);
+      obs.observe(stageEl);
 
       const onVis = () => {
-        paused = document.hidden || STATE.heroViewMode !== '3d';
+        paused = document.hidden || STATE.heroViewMode !== '3d' || STATE.satMapOpen;
         if (!paused && ready && !rafId) rafId = requestAnimationFrame(renderFrame);
       };
       document.addEventListener('visibilitychange', onVis);
 
       hero3dApi = {
         setPaused(pVal) {
-          paused = Boolean(pVal) || document.hidden;
+          paused = Boolean(pVal) || document.hidden || STATE.satMapOpen;
           if (!paused && ready && !rafId) rafId = requestAnimationFrame(renderFrame);
         },
         setScrubNorm(v) { scrubNorm = v; },
-        setSimMode(mode) { simModeVal = mode === 'snow' ? 1.0 : mode === 'wind' ? 2.0 : 0.0; },
-        orbitBy(dyaw) { targetYaw = Math.max(-0.48, Math.min(0.88, targetYaw + dyaw)); },
+        setSimMode(mode) {
+          simModeVal = mode === 'snow' ? 1.0 : mode === 'wind' ? 2.0 : mode === 'cloud' ? 3.0 : 0.0;
+        },
+        setSelectedZone(zoneId, flyTo = true) {
+          selectedZoneIdx = _zoneIndexOf(zoneId);
+          if (flyTo && typeof zoneYawPresets[zoneId] === 'number') {
+            targetYaw = zoneYawPresets[zoneId];
+          }
+          refreshPinBadges();
+        },
+        setTimeFrame(fr) {
+          const wp = frameCloudParams(fr);
+          tgtCloudBase = wp.baseNorm;
+          tgtCloudTop = wp.topNorm;
+          tgtCloudDensity = wp.density;
+          curCloudBaseM = wp.baseM;
+          tgtWindX = wp.wx;
+          tgtWindZ = wp.wz;
+          tgtWindSpd = wp.wSpd;
+          rebuildTrailBuffer();
+          refreshPinBadges();
+        },
+        orbitBy(dyaw) { targetYaw = Math.max(-0.55, Math.min(0.88, targetYaw + dyaw)); },
         destroy() {
           destroyed = true;
           if (rafId) cancelAnimationFrame(rafId);
@@ -3333,8 +4222,316 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     function jumpToMapSlope(zoneId) {
       if (!zoneId) return;
-      document.getElementById('sec-map')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      setTimeout(() => { selectSlope(zoneId, true); }, 260);
+      selectHubZone(zoneId, true);
+      document.getElementById('sec-hero')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function openSatMap(zoneId = null, trailId = null) {
+      const sec = document.getElementById('sec-map');
+      if (!sec) return;
+      STATE.satMapOpen = true;
+      sec.classList.add('open');
+      document.body.style.overflow = 'hidden';
+      if (hero3dApi) hero3dApi.setPaused(true);
+      if (zoneId) STATE.selectedSlope = zoneId;
+      if (!mapInstance) {
+        requestAnimationFrame(() => {
+          init3DMap();
+          setTimeout(() => {
+            if (trailId) selectTrail(trailId, true, window.innerWidth >= 960);
+            else selectSlope(zoneId || STATE.selectedSlope, true);
+            if (mapInstance) { try { mapInstance.resize(); } catch (_) {} }
+          }, 180);
+        });
+      } else {
+        requestAnimationFrame(() => {
+          try { mapInstance.resize(); } catch (_) {}
+          if (trailId) selectTrail(trailId, true, window.innerWidth >= 960);
+          else selectSlope(zoneId || STATE.selectedSlope, true);
+        });
+      }
+    }
+
+    function closeSatMap() {
+      const sec = document.getElementById('sec-map');
+      if (!sec || !STATE.satMapOpen) return;
+      stopTrailFlythrough();
+      closeLayersPop();
+      STATE.satMapOpen = false;
+      sec.classList.remove('open');
+      document.body.style.overflow = '';
+      if (hero3dApi && STATE.heroViewMode === '3d') hero3dApi.setPaused(false);
+    }
+
+    function selectHubZone(zoneId, fly = true, forcedSector = null) {
+      if (!zoneId) return;
+      selectSlope(zoneId, Boolean(mapInstance && STATE.satMapOpen), forcedSector);
+      if (hero3dApi && hero3dApi.setSelectedZone) hero3dApi.setSelectedZone(zoneId, fly);
+      renderHubZonesGrid();
+      renderHubZoneInspector();
+    }
+
+    function _zoneCloudState(fr, elevM) {
+      const cb = fr?.cloud_base_m;
+      const dens = Number(fr?.cloud_density ?? 0);
+      if (!cb || dens < 0.14) return 'clear';
+      if (elevM >= cb + 35) return 'covered';
+      if (elevM >= cb - 55) return 'partial';
+      return 'clear';
+    }
+
+    function updateHubCloudReadout(fr) {
+      const activeFr = fr || getActiveFrame() || window.__REPORT__.current?.cloud_deck || {};
+      const statusTxt = activeFr.cloud_status_ua
+        || (activeFr.cloud_base_m ? `Хмара від ${activeFr.cloud_base_m} м` : 'Хребет відкритий · хмар на схилах немає');
+      const trendTxt = activeFr.cloud_trend_ua || '';
+      const timeLbl = activeFr.label ? `${activeFr.label} · ` : '';
+
+      const stEl = document.getElementById('hubCloudStatus');
+      const trEl = document.getElementById('hubCloudTrend');
+      const stageBadge = document.getElementById('hubStageCloudBadge');
+      if (stEl) stEl.textContent = `${timeLbl}${statusTxt}`;
+      if (trEl) trEl.textContent = trendTxt;
+      if (stageBadge) {
+        const pct = Number(activeFr.cloud_coverage_pct || 0);
+        const icon = pct >= 15 ? '☁' : '☀';
+        stageBadge.innerHTML = `<span>${icon}</span><span>${esc(statusTxt)}</span>`;
+      }
+      updateAltElevatorCloud(activeFr);
+    }
+
+    function renderHubZonesGrid() {
+      const host = document.getElementById('hubZonesGrid');
+      if (!host) return;
+      const slopeMap = Object.fromEntries(getLiveSlopes().map(s => [s.id, s]));
+      const pieZones = window.__REPORT__.snow_pie?.zone_profiles || {};
+      const simZones = window.__REPORT__.terrain_sim?.zones || {};
+      const fr = getActiveFrame();
+      const statusDot = (st) => st === 'good' || st === 'ok' ? 'dot-good' : st === 'bad' ? 'dot-bad' : st === 'milk' ? 'dot-fog' : 'dot-warn';
+
+      host.innerHTML = HUB_ZONE_ORDER.map(zid => {
+        const s = slopeMap[zid];
+        if (!s) return '';
+        const zp = pieZones[zid];
+        const sz = simZones[zid];
+        const elev = Number(zp?.elev_m || sz?.elev_m || 1500);
+        const depth = Math.round(Number(zp?.total_cm || sz?.sim_depth_cm || 30));
+        const cld = _zoneCloudState(fr, elev);
+        const cldIcon = cld === 'covered' ? '☁' : cld === 'partial' ? '⛅' : '';
+        const isAct = zid === STATE.selectedSlope;
+        const shortLbl = s.landscape_short || s.short_name || zid;
+        return `
+          <button type="button" class="hz-btn ${isAct ? 'active' : ''}" data-hzone="${esc(zid)}" onclick="selectHubZone('${esc(zid)}', true)">
+            <div class="hz-top">
+              <span style="display:inline-flex;align-items:center;gap:4px;min-width:0;">
+                <span class="dot ${statusDot(s.status)}" style="width:6px;height:6px;flex-shrink:0;"></span>
+                <span class="hz-name">${esc(shortLbl)}</span>
+              </span>
+              ${cldIcon ? `<span style="font-size:10px;opacity:0.88;">${cldIcon}</span>` : ''}
+            </div>
+            <div class="hz-sub num">~${depth} см · ${elev}м</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function _snowTextureSpec(sz, zp, dispIce) {
+      const lbl = String(sz?.sim_surface_label || 'Щільний сніг');
+      const wd = Number(sz?.sim_wind_delta_cm || 0);
+      const hasCrust = Boolean(zp?.has_buried_crust);
+      if (/мокр|каш|важк/i.test(lbl)) {
+        return {
+          cls: 'tex-wet',
+          badge: '💧 Мокрий',
+          title: lbl,
+          feel: 'Вологий, повільніше котить — краще тримати швидкість на пологих ділянках',
+        };
+      }
+      if (dispIce >= 52 || /скорин|лід|тверд|здут/i.test(lbl)) {
+        return {
+          cls: 'tex-crust',
+          badge: wd <= -2 ? '〰 Заструги' : '◈ Твердо',
+          title: lbl,
+          feel: wd <= -2
+            ? 'Вітер вибив хвилі й оголив тверду підкладку — потрібні гострі канти'
+            : (hasCrust ? 'Зверху тонкий шар, під ним жорстка скоринка — кант має тримати' : 'Жорстка поверхня, високий ризик прослизання на крутяках'),
+        };
+      }
+      if (wd >= 2 || /м’як|свіж|пух|надув/i.test(lbl)) {
+        return {
+          cls: 'tex-powder',
+          badge: wd >= 2 ? '✦ Надув' : '✦ М’яко',
+          title: lbl,
+          feel: wd >= 2
+            ? `Вітер наніс +${wd.toFixed(0)} см свіжого снігу — м’який хід і комфортний кант`
+            : 'Приємний м’який верхній шар із живим зчепленням під кантом',
+        };
+      }
+      return {
+        cls: 'tex-packed',
+        badge: '▤ Щільний',
+        title: lbl,
+        feel: hasCrust
+          ? 'Рівний щільний сніг зверху, але глибше є давня скоринка'
+          : 'Передбачуваний рівний сніг — стабільно тримає дугу на будь-якій швидкості',
+      };
+    }
+
+    function renderHubZoneInspector() {
+      const host = document.getElementById('hubZoneInspector');
+      if (!host) return;
+      const slopes = getLiveSlopes();
+      const s = slopes.find(x => x.id === STATE.selectedSlope) || slopes[0];
+      if (!s) return;
+
+      const fr = getActiveFrame();
+      const timeTag = fr && STATE.frameIdx > 0 ? ` · ${fr.label}` : '';
+      const sectors = s.sectors || {};
+      const activeSecKey = (STATE.selectedSector && sectors[STATE.selectedSector])
+        ? STATE.selectedSector
+        : (s.default_sector && sectors[s.default_sector] ? s.default_sector : Object.keys(sectors)[0] || 'piste');
+      STATE.selectedSector = activeSecKey;
+      const sec = sectors[activeSecKey] || null;
+
+      const dispStatus = sec ? sec.status : s.status;
+      const dispStatusLabel = sec ? sec.status_label : s.status_label;
+      const dispSummary = sec ? sec.summary : s.plain_summary;
+      const dispSb = sec ? sec.sb_score : s.sb_score;
+      const dispSki = sec ? sec.ski_score : s.ski_score;
+      const dispIce = Number(sec ? sec.ice_score : s.ice_score);
+      const dispWind = sec ? sec.wind_kmh : s.wind_kmh;
+      const dispElev = sec ? sec.elevation : s.elevation;
+
+      const sz = (window.__REPORT__.terrain_sim?.zones || {})[s.id] || null;
+      const zp = window.__REPORT__.snow_pie?.zone_profiles?.[s.id] || null;
+      const elevMid = Number(zp?.elev_m || sz?.elev_m || 1500);
+      const cldState = _zoneCloudState(fr, elevMid);
+      const cldLabel = cldState === 'covered'
+        ? 'У хмарі ☁'
+        : cldState === 'partial'
+          ? 'На межі хмари ⛅'
+          : 'Ясно · рельєф видно';
+
+      const tex = _snowTextureSpec(sz, zp, dispIce);
+      const hasCrust = Boolean(zp?.has_buried_crust);
+      const physStripHtml = sz ? (() => {
+        const wd = Number(sz.sim_wind_delta_cm || 0);
+        const wdChip = wd >= 1.5
+          ? `<span class="zp-chip drift num">надув +${wd.toFixed(0)} см</span>`
+          : wd <= -1.5
+            ? `<span class="zp-chip scour num">здуто −${Math.abs(wd).toFixed(0)} см</span>`
+            : `<span class="zp-chip num">вітер рівно</span>`;
+        return `
+          <div class="zone-phys-strip">
+            <span class="zp-chip num">схил ${esc(sz.aspect_ua)} · ${Math.round(sz.slope_deg)}°</span>
+            <span class="zp-chip num">${sz.forest_pct}% лісу</span>
+            ${wdChip}
+            <span class="zp-chip ${cldState === 'covered' ? 'surf-warn' : ''}">${esc(cldLabel)}</span>
+          </div>
+        `;
+      })() : '';
+
+      let sectorSwitchHtml = '';
+      if (s.has_both_sectors && sectors.piste && sectors.forest) {
+        const sp = sectors.piste;
+        const sf = sectors.forest;
+        sectorSwitchHtml = `
+          <div class="sector-bar" style="margin-bottom:2px;">
+            <div class="sector-seg" role="tablist" aria-label="Сектор зони">
+              <button type="button" class="sector-btn ${activeSecKey === 'piste' ? 'active' : ''}" data-sec="piste" onclick="selectLiftSector('piste')">
+                <span class="dot" style="background:${sp.color_snow};width:6px;height:6px;"></span>Траси <span class="num">${sp.score}</span>
+              </button>
+              <button type="button" class="sector-btn ${activeSecKey === 'forest' ? 'active' : ''}" data-sec="forest" onclick="selectLiftSector('forest')">
+                <span class="dot" style="background:${sf.color_snow};width:6px;height:6px;"></span>Ліс 🌲 <span class="num">${sf.score}</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      const zoneTrails = getLiveTrails()
+        .filter(t => t.zone_id === s.id && !t.hidden && (!sec || t.sector === activeSecKey))
+        .sort((a, b) => b.length_m - a.length_m)
+        .slice(0, 4);
+      const cams = window.__REPORT__.webcams || [];
+      const cam = s.cam_slug ? cams.find(x => x.slug === s.cam_slug) : cams[0];
+
+      host.innerHTML = `
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+          <div style="min-width:0;">
+            <div style="font-weight:700;font-size:14.5px;line-height:1.2;color:var(--text);">${esc(s.landscape_name || s.name)}${esc(timeTag)}</div>
+            <div style="font-size:11px;color:var(--text-3);margin-top:2px;" class="num">${esc(dispElev)} · ${esc(s.lifts_hint || s.lifts)}</div>
+          </div>
+          <div class="sheet-status ${statusColorClass(dispStatus)}" style="flex-shrink:0;">
+            <span class="dot ${statusDotClass(dispStatus)}"></span>
+            <span>${esc(dispStatusLabel)}</span>
+          </div>
+        </div>
+
+        <div class="snow-tex-bar ${tex.cls}">
+          <div style="min-width:0;">
+            <div class="snow-tex-title">${esc(tex.title)}</div>
+            <div class="snow-tex-feel">${esc(tex.feel)}</div>
+          </div>
+          <span class="zp-chip" style="flex-shrink:0;font-weight:600;">${esc(tex.badge)}</span>
+        </div>
+
+        ${sectorSwitchHtml}
+        <div style="font-size:12px;color:var(--text-2);line-height:1.38;">${esc(dispSummary)}</div>
+        ${physStripHtml}
+
+        <div class="sheet-metrics" style="margin-top:2px;">
+          <div class="sm-item">
+            <span class="sm-k">Борд · Лижі</span>
+            <span class="sm-v num">${dispSb} · ${dispSki} /10</span>
+          </div>
+          <div class="sm-item">
+            <span class="sm-k">Ризик льоду</span>
+            <span class="sm-v num">${dispIce}%${hasCrust ? ' · скоринка' : ''}</span>
+          </div>
+          <div class="sm-item">
+            <span class="sm-k">Видимість тут</span>
+            <span class="sm-v">${esc(cldLabel)}</span>
+          </div>
+          <div class="sm-item">
+            <span class="sm-k">T° і вітер</span>
+            <span class="sm-v num">${fmtTemp(s.temp_c)} · ${dispWind} км/г</span>
+          </div>
+        </div>
+
+        ${buildInlineSnowPieHtml(s.id, null)}
+
+        ${zoneTrails.length ? `
+          <div class="trails-list" style="gap:4px;">
+            ${zoneTrails.map(t => `
+              <button type="button" class="trail-row" onclick="openSatMap('${esc(s.id)}', '${esc(t.id)}')">
+                <div class="trail-row-l">
+                  <span class="dot" style="background:${t.color_snow};"></span>
+                  <div style="min-width:0;">
+                    <div class="trail-row-name">${esc(t.name)}</div>
+                    <div class="trail-row-sub num">${esc(t.difficulty_ua)} · ${t.length_m} м</div>
+                  </div>
+                </div>
+                <div class="trail-row-r">${esc(t.snow_feel)} ↗</div>
+              </button>
+            `).join('')}
+          </div>
+        ` : ''}
+
+        ${cam ? `
+          <div class="sheet-cam" style="height:84px;" onclick="openLightboxBySlug('${esc(cam.slug)}')">
+            <img src="${esc(cam.local_path || cam.url)}" data-live-url="${esc(cam.url)}" alt="${esc(cam.name)}" />
+            <div class="sheet-cam-cap">
+              <span>${esc(cam.short_name || cam.name)}</span>
+              <span class="num">${esc(cam.captured_time)}</span>
+            </div>
+          </div>
+        ` : ''}
+
+        <button type="button" class="hub-sat-full-btn" onclick="openSatMap('${esc(s.id)}')">
+          <span>🗺 Супутникова карта трас і 3D-проліт</span>
+        </button>
+      `;
     }
 
     function _ridgeDefaultReadout(cur) {
@@ -3620,7 +4817,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function initHeroAtmoCanvas() {
       if (heroAtmoCleanup) { heroAtmoCleanup(); heroAtmoCleanup = null; }
       const canvas = document.getElementById('heroAtmoCanvas');
-      const hero = document.getElementById('sec-hero');
+      const hero = document.getElementById('hubStage') || document.getElementById('sec-hero');
       if (!canvas || !hero) return;
       if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
@@ -4068,11 +5265,21 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       });
       refreshSubzoneMarkers();
 
-      const prog = document.getElementById('tmProgress');
-      if (prog && frames.length > 1) {
-        prog.style.width = `${((STATE.frameIdx + 1) / frames.length) * 100}%`;
-      }
+      const progPct = frames.length > 1 ? `${((STATE.frameIdx + 1) / frames.length) * 100}%` : '100%';
+      ['tmProgress', 'hubTmProgress'].forEach(pid => {
+        const el = document.getElementById(pid);
+        if (el) el.style.width = progPct;
+      });
       updateWindCompass();
+
+      // Animate 3D Mountain volumetric cloud deck, wind direction & zone cards!
+      if (hero3dApi && hero3dApi.setTimeFrame) hero3dApi.setTimeFrame(fr);
+      updateHubCloudReadout(fr);
+      renderHubZonesGrid();
+      renderHubZoneInspector();
+      if (STATE.heroSimMode === 'cloud' || STATE.heroSimMode === 'wind') {
+        setHeroSimMode(STATE.heroSimMode);
+      }
 
       if (STATE.selectedTrailId) {
         const tr = getLiveTrails().find(x => x.id === STATE.selectedTrailId);
@@ -4087,19 +5294,23 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const frames = window.__REPORT__.map_frames || [];
       if (frames.length < 2) return;
       STATE.playingTime = !STATE.playingTime;
-      const btn = document.getElementById('tmPlayBtn');
-      const prog = document.getElementById('tmProgress');
-      if (btn) {
-        btn.classList.toggle('playing', STATE.playingTime);
-        btn.innerHTML = STATE.playingTime ? ICONS.pause : ICONS.play;
-      }
-      if (prog) prog.classList.toggle('on', STATE.playingTime);
+      ['tmPlayBtn', 'hubTmPlayBtn'].forEach(bid => {
+        const btn = document.getElementById(bid);
+        if (btn) {
+          btn.classList.toggle('playing', STATE.playingTime);
+          btn.innerHTML = STATE.playingTime ? ICONS.pause : ICONS.play;
+        }
+      });
+      ['tmProgress', 'hubTmProgress'].forEach(pid => {
+        const prog = document.getElementById(pid);
+        if (prog) prog.classList.toggle('on', STATE.playingTime);
+      });
       if (timePlayTimer) { clearInterval(timePlayTimer); timePlayTimer = null; }
       if (STATE.playingTime) {
         timePlayTimer = setInterval(() => {
           const next = (STATE.frameIdx + 1) % frames.length;
           selectTimeFrame(next);
-        }, 1500);
+        }, 1600);
       }
     }
 
@@ -4638,6 +5849,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       updateMapHighlights();
       renderSlopeSheet(s);
+      renderHubZonesGrid();
+      renderHubZoneInspector();
+      if (hero3dApi && hero3dApi.setSelectedZone && STATE.satMapOpen) {
+        hero3dApi.setSelectedZone(id, false);
+      }
       if (window.__REPORT__.snow_pie?.zone_profiles?.[id]) {
         STATE.pieZone = id;
         renderSnowPie();
@@ -4666,6 +5882,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       STATE.selectedTrailId = null;
       updateMapHighlights();
       renderSlopeSheet(s);
+      renderHubZonesGrid();
+      renderHubZoneInspector();
       if (window.__REPORT__.snow_pie?.zone_profiles?.[s.id]) {
         STATE.pieZone = s.id;
         renderSnowPie();
@@ -6341,147 +7559,171 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         ? `Хмара з ${c.fog.cloud_base_m} м`
         : (m.freezing_level_m >= 1220 && m.freezing_level_m <= 1920 ? `0°C · ${m.freezing_level_m} м` : 'Хребет відкритий');
 
+      const initFrame = (r.map_frames || [])[STATE.frameIdx] || (r.map_frames || [])[0] || c.cloud_deck || {};
+      const initCloudStatus = initFrame.cloud_status_ua || c.fog?.cloud_base_text || 'Хребет відкритий';
+      const initCloudTrend = initFrame.cloud_trend_ua || '';
+
       document.getElementById('app').innerHTML = `
-        <!-- SCREEN 1: FULL-BLEED INTERACTIVE 3D WEBGL DRAGOBRAT MOUNTAIN HERO (v11.0) -->
-        <section id="sec-hero" class="hero ${STATE.heroViewMode === 'photo' ? 'photo-mode' : ''} ${nightBadgeTxt ? 'has-night-row' : ''} ${fogNowOnCached ? 'fog-dim' : ''}">
-          <div class="hero-bg">
-            ${hs.src ? `<img id="heroBgImg" src="${esc(hs.src)}" ${hs.live_url ? `data-live-url="${esc(hs.live_url)}"` : ''} alt="${esc(hs.name)}" />` : ''}
-          </div>
-          <div class="hero-3d-wrap" id="hero3dWrap">
-            <canvas id="hero3dCanvas" aria-label="Інтерактивна 3D-гора Драгобрат"></canvas>
-          </div>
-          <div class="hero-scrim"></div>
-          <canvas id="heroAtmoCanvas" aria-hidden="true"></canvas>
-          <div class="hero-grain"></div>
-          <div id="hero3dPins"></div>
-
-          <div class="hero-top">
-            <div class="hero-nav">
-              <div class="loc-title">
-                <span>Драгобрат</span>
-                <span class="loc-sub num">1280–1865 м</span>
-              </div>
-              <div class="nav-right">
-                <span class="glass-chip num" id="heroFreshnessPill">
-                  <span class="dot ${heroIsVeryFresh && !isDaylightCachedHero ? 'dot-live' : 'dot-mute'}"></span>
-                  ${heroCamMatched ? `дані ${esc(heroCamMatched.age_label)}` : esc(r.updated_at_kyiv)}
-                </span>
-                <button id="themeToggleBtn" class="glass-chip theme-btn" onclick="toggleSlopeTheme()" aria-label="Режим На схилі"></button>
-                <button class="glass-chip" onclick="shareStatus()" aria-label="Поділитись з другом">
-                  ${ICONS.share}
-                  <span>Другу</span>
-                </button>
-              </div>
+        <!-- SCREEN 1: UNIFIED 3D DRAGOBRAT MOUNTAIN COMMAND CENTER (v13.0) -->
+        <section id="sec-hero" class="hero v13-hub ${STATE.heroViewMode === 'photo' ? 'photo-mode' : ''} ${nightBadgeTxt ? 'has-night-row' : ''} ${fogNowOnCached ? 'fog-dim' : ''}">
+          <div class="hub-stage" id="hubStage">
+            <div class="hero-bg">
+              ${hs.src ? `<img id="heroBgImg" src="${esc(hs.src)}" ${hs.live_url ? `data-live-url="${esc(hs.live_url)}"` : ''} alt="${esc(hs.name)}" />` : ''}
             </div>
-
-            <div class="role-switch" role="tablist">
-              <button class="role-btn ${STATE.role === 'both' ? 'active' : ''}" data-role="both" onclick="setRole('both')">Разом</button>
-              <button class="role-btn ${STATE.role === 'snowboard' ? 'active' : ''}" data-role="snowboard" onclick="setRole('snowboard')">Я · Борд</button>
-              <button class="role-btn ${STATE.role === 'ski' ? 'active' : ''}" data-role="ski" onclick="setRole('ski')">Друг · Лижі</button>
+            <div class="hero-3d-wrap" id="hero3dWrap">
+              <canvas id="hero3dCanvas" aria-label="Інтерактивна 3D-гора Драгобрат з об'ємною хмарою, трасами і снігом"></canvas>
             </div>
+            <div class="hero-scrim"></div>
+            <canvas id="heroAtmoCanvas" aria-hidden="true"></canvas>
+            <div class="hero-grain"></div>
+            <div id="hero3dPins"></div>
 
-            <div class="hero-3d-bar">
-              <div class="hero-3d-controls">
-                <div class="hero-view-seg" role="tablist" aria-label="Режим фону гори">
-                  <button class="hv-btn ${STATE.heroViewMode !== 'photo' ? 'active' : ''}" data-hview="3d" onclick="setHeroViewMode('3d')">3D Гора</button>
-                  <button class="hv-btn ${STATE.heroViewMode === 'photo' ? 'active' : ''}" data-hview="photo" onclick="setHeroViewMode('photo')">Фото</button>
+            <div class="hero-top">
+              <div class="hero-nav">
+                <div class="loc-title">
+                  <span>Драгобрат</span>
+                  <span class="loc-sub num">1280–1865 м</span>
                 </div>
-                <div class="hero-sim-seg" role="tablist" aria-label="Шар симуляції на 3D-горі">
-                  <button class="hsim-btn ${STATE.heroSimMode === 'realism' ? 'active' : ''}" data-hsim="realism" onclick="setHeroSimMode('realism')">Реалізм</button>
-                  <button class="hsim-btn ${STATE.heroSimMode === 'snow' ? 'active' : ''}" data-hsim="snow" onclick="setHeroSimMode('snow')">Сніг</button>
-                  <button class="hsim-btn ${STATE.heroSimMode === 'wind' ? 'active' : ''}" data-hsim="wind" onclick="setHeroSimMode('wind')">Вітер</button>
+                <div class="nav-right">
+                  <span class="glass-chip num" id="heroFreshnessPill">
+                    <span class="dot ${heroIsVeryFresh && !isDaylightCachedHero ? 'dot-live' : 'dot-mute'}"></span>
+                    ${heroCamMatched ? `дані ${esc(heroCamMatched.age_label)}` : esc(r.updated_at_kyiv)}
+                  </span>
+                  <button id="themeToggleBtn" class="glass-chip theme-btn" onclick="toggleSlopeTheme()" aria-label="Режим На схилі"></button>
+                  <button class="glass-chip" onclick="shareStatus()" aria-label="Поділитись з другом">
+                    ${ICONS.share}
+                    <span>Другу</span>
+                  </button>
                 </div>
-                <div id="heroSimLegend" class="hero-sim-legend"></div>
               </div>
-              <div class="hero-3d-meta num">
-                <span class="meta-mob">${esc(heroMetaMob)}</span>
-                <span class="meta-desk">${esc(heroMetaFull)}</span>
-                <span id="hero3dHint" class="hero-3d-hint">· ↔ крути</span>
+
+              <div class="hero-3d-bar">
+                <div class="hero-3d-controls">
+                  <div class="hero-view-seg" role="tablist" aria-label="Режим фону гори">
+                    <button class="hv-btn ${STATE.heroViewMode !== 'photo' ? 'active' : ''}" data-hview="3d" onclick="setHeroViewMode('3d')">3D Гора</button>
+                    <button class="hv-btn ${STATE.heroViewMode === 'photo' ? 'active' : ''}" data-hview="photo" onclick="setHeroViewMode('photo')">Фото</button>
+                  </div>
+                  <div class="hero-sim-seg" role="tablist" aria-label="Шар 3D-гори">
+                    <button class="hsim-btn ${STATE.heroSimMode === 'realism' ? 'active' : ''}" data-hsim="realism" onclick="setHeroSimMode('realism')">Реалізм</button>
+                    <button class="hsim-btn ${STATE.heroSimMode === 'snow' ? 'active' : ''}" data-hsim="snow" onclick="setHeroSimMode('snow')">Сніг</button>
+                    <button class="hsim-btn ${STATE.heroSimMode === 'cloud' ? 'active' : ''}" data-hsim="cloud" onclick="setHeroSimMode('cloud')">Хмара</button>
+                    <button class="hsim-btn ${STATE.heroSimMode === 'wind' ? 'active' : ''}" data-hsim="wind" onclick="setHeroSimMode('wind')">Вітер</button>
+                  </div>
+                  <button type="button" class="hub-sat-btn" onclick="openSatMap()" title="Відкрити супутникову карту трас">🗺 Супутник</button>
+                  <div id="heroSimLegend" class="hero-sim-legend"></div>
+                </div>
+                <div class="hero-3d-meta num">
+                  <span id="hero3dHint" class="hero-3d-hint">↔ крути · тап по схилу</span>
+                </div>
+              </div>
+              ${heroNightRowHtml}
+              <div class="offline-bar" id="offlineBar" role="status" aria-live="polite"></div>
+            </div>
+
+            ${buildAltElevatorHtml(c)}
+
+            <div class="hub-stage-foot">
+              <div class="hub-cloud-badge" id="hubStageCloudBadge">
+                <span>${(initFrame.cloud_coverage_pct || 0) >= 15 ? '☁' : '☀'}</span>
+                <span>${esc(initCloudStatus)}</span>
               </div>
             </div>
-            ${heroNightRowHtml}
-            <div class="offline-bar" id="offlineBar" role="status" aria-live="polite"></div>
           </div>
 
-          <div class="hero-3d-window"></div>
-          ${buildAltElevatorHtml(c)}
-
-          <div class="hero-bottom">
-            <div class="hero-main-col">
-              <div class="hero-eyebrow">
-                <span class="dot ${statusDotClass(overallStatus)}"></span>
-                <span class="${statusColorClass(overallStatus)} ${c.snow_type.hint ? 'term-hint-btn' : ''}" ${c.snow_type.hint ? `title="${esc(c.snow_type.hint)}" onclick="showToast('${esc(c.snow_type.hint)}')"` : ''}>${esc(c.snow_type.label)}</span>
-                <span>·</span>
-                <span class="num">${esc(c.weekday_ua)}, ${esc(c.display_date)}</span>
+          <!-- UNIFIED CLOUD & TIME-MACHINE TIMELINE BAR (animates 3D cloud deck & zones!) -->
+          <div class="hub-time-card" aria-label="Рух хмари і зміна погоди на 3D-горі">
+            <div class="hub-time-meta">
+              <strong id="hubCloudStatus">${esc(initFrame.label ? `${initFrame.label} · ` : '')}${esc(initCloudStatus)}</strong>
+              <span id="hubCloudTrend" class="hub-time-trend">${esc(initCloudTrend)}</span>
+            </div>
+            <div class="hub-time-row">
+              <button id="hubTmPlayBtn" class="tm-play" onclick="togglePlayTime()" title="Анімувати рух хмари і погоди">${ICONS.play}</button>
+              <div class="tm-slots">
+                ${(r.map_frames || []).map((f, idx) => `
+                  <button class="tm-btn ${idx === STATE.frameIdx ? 'active' : ''}" data-fidx="${idx}" onclick="selectTimeFrame(${idx})" title="${esc(f.sublabel)}">${esc(f.label)}</button>
+                `).join('')}
               </div>
-              ${p.verdict_word ? `<div class="hero-kword" id="heroKword">${esc(p.verdict_word)}</div>` : ''}
-              <h1 class="hero-verdict" id="heroVerdict">${esc(p.verdict_title)}</h1>
-              <p class="hero-reason" id="heroReason">${esc(p.verdict_summary)}</p>
-              <div class="mobile-riders-inline num">
+              <div id="hubTmProgress" class="tm-progress"></div>
+            </div>
+          </div>
+
+          <!-- LEFT COMMAND RAIL (Desktop floating over 3D / Mobile stacked directly below 3D) -->
+          <div class="hub-panel-wrap">
+            <!-- CARD 1: VERDICT + ROLE + 4 UNIFIED KPIs -->
+            <div class="hub-card">
+              <div class="hub-verdict-top">
+                <div class="hero-eyebrow" style="margin:0;">
+                  <span class="dot ${statusDotClass(overallStatus)}"></span>
+                  <span class="${statusColorClass(overallStatus)} ${c.snow_type.hint ? 'term-hint-btn' : ''}" ${c.snow_type.hint ? `title="${esc(c.snow_type.hint)}" onclick="showToast('${esc(c.snow_type.hint)}')"` : ''}>${esc(c.snow_type.label)}</span>
+                  <span>·</span>
+                  <span class="num">${esc(c.weekday_ua)}, ${esc(c.display_date)}</span>
+                </div>
+                <div class="role-switch" role="tablist" style="margin:0;">
+                  <button class="role-btn ${STATE.role === 'both' ? 'active' : ''}" data-role="both" onclick="setRole('both')">Разом</button>
+                  <button class="role-btn ${STATE.role === 'snowboard' ? 'active' : ''}" data-role="snowboard" onclick="setRole('snowboard')">Борд</button>
+                  <button class="role-btn ${STATE.role === 'ski' ? 'active' : ''}" data-role="ski" onclick="setRole('ski')">Лижі</button>
+                </div>
+              </div>
+
+              <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;">
+                ${p.verdict_word ? `<div class="hub-kword-sm" id="heroKword">${esc(p.verdict_word)}</div>` : ''}
+                <h1 class="hub-verdict-sub" id="heroVerdict" style="margin:0;">${esc(p.verdict_title)}</h1>
+              </div>
+              <p class="hub-verdict-why" id="heroReason" style="margin:0;">${esc(p.verdict_summary)}</p>
+
+              <div class="hub-scores-row num">
                 <span>Борд <strong>${c.scores.snowboard_piste}/10</strong></span>
                 <span>·</span>
                 <span>Лижі <strong>${c.scores.ski_piste}/10</strong></span>
                 <span>·</span>
                 <span>Фрірайд <strong>${c.scores.light_freeride}/10</strong></span>
               </div>
-            </div>
 
-            <div>
-              <div class="desktop-riders">
-                <div class="dr-card">
-                  <span class="dr-who">Сноуборд (ти)</span>
-                  <div class="dr-val num">${c.scores.snowboard_piste}<span class="dr-word st-mute">${esc(p.sb_word)}</span></div>
+              <div class="hub-kpi-4">
+                <div class="hub-kpi">
+                  <div class="hub-kpi-k"><span>Покрив</span>${ICONS.snow}</div>
+                  <div class="hub-kpi-v num">${esc(coverMain)}</div>
+                  <div class="hub-kpi-s num">${esc(coverSub)}</div>
                 </div>
-                <div class="dr-card">
-                  <span class="dr-who">Лижі (друг)</span>
-                  <div class="dr-val num">${c.scores.ski_piste}<span class="dr-word st-mute">${esc(p.ski_word)}</span></div>
+                <div class="hub-kpi">
+                  <div class="hub-kpi-k"><span>Лід · курорт</span><span class="dot ${iceIsPrimaryAlert ? 'dot-bad' : 'dot-mute'}"></span></div>
+                  <div class="hub-kpi-v num">${c.ice.score}%</div>
+                  <div class="hub-kpi-s ${iceIsPrimaryAlert ? 'st-bad' : ''}">${esc(heroIceSub)}</div>
+                </div>
+                <div class="hub-kpi">
+                  <div class="hub-kpi-k"><span>Видимість · 1700 м</span>${ICONS.fog}</div>
+                  <div class="hub-kpi-v num">${(c.fog.top_1700.vis_m/1000).toFixed(1)} км</div>
+                  <div class="hub-kpi-s">${esc(c.fog.cloud_base_text)}</div>
+                </div>
+                <div class="hub-kpi">
+                  <div class="hub-kpi-k"><span>Вітер · 1700 м</span>${ICONS.wind}</div>
+                  <div class="hub-kpi-v num">${m.day_max_gust_top_kmh} км/г</div>
+                  <div class="hub-kpi-s ${windIsPrimaryAlert ? 'st-bad' : ''}">${fmtTemp1(m.temp_now_top)} верх · ${fmtTemp1(m.temp_now_base)} низ</div>
                 </div>
               </div>
-
-              <div class="hud-4">
-                <div class="hud-cell">
-                  <div class="hud-k"><span>Покрив</span>${ICONS.snow}</div>
-                  <div class="hud-v num">${esc(coverMain)}</div>
-                  <div class="hud-s num">${esc(coverSub)}</div>
-                </div>
-                <div class="hud-cell">
-                  <div class="hud-k"><span>Лід · курорт</span><span class="dot ${iceIsPrimaryAlert ? 'dot-bad' : 'dot-mute'}"></span></div>
-                  <div class="hud-v num">${c.ice.score}%</div>
-                  <div class="hud-s ${iceIsPrimaryAlert ? 'st-bad' : ''}">${esc(heroIceSub)}</div>
-                </div>
-                <div class="hud-cell">
-                  <div class="hud-k"><span>Видимість · 1700 м</span>${ICONS.fog}</div>
-                  <div class="hud-v num">${(c.fog.top_1700.vis_m/1000).toFixed(1)} км</div>
-                  <div class="hud-s">${esc(c.fog.cloud_base_text)}</div>
-                </div>
-                <div class="hud-cell">
-                  <div class="hud-k"><span>Вітер · 1700 м</span>${ICONS.wind}</div>
-                  <div class="hud-v num">${m.day_max_gust_top_kmh} км/г</div>
-                  <div class="hud-s ${windIsPrimaryAlert ? 'st-bad' : ''}">${fmtTemp1(m.temp_now_top)} верх · ${fmtTemp1(m.temp_now_base)} низ</div>
-                </div>
-              </div>
+              <span id="heroCamCredit" style="display:none;" data-label-3d="${esc(hero3dFootLabel)}" data-label-photo="${esc(heroFootLabel)}">${esc(STATE.heroViewMode === 'photo' ? heroFootLabel : hero3dFootLabel)}</span>
             </div>
 
-            <div class="hero-foot" style="grid-column:1 / -1;">
-              <span class="cam-source">
-                ${ICONS.cam}
-                <span id="heroCamCredit" data-label-3d="${esc(hero3dFootLabel)}" data-label-photo="${esc(heroFootLabel)}">${esc(STATE.heroViewMode === 'photo' ? heroFootLabel : hero3dFootLabel)}</span>
-              </span>
-              <a class="scroll-cue" href="#sec-map">
-                <span>3D-карта</span>
-                ${ICONS.chevronDown}
-              </a>
+            <!-- CARD 2: UNIFIED 6-ZONE SNOW INSPECTOR (synced directly with 3D Mountain!) -->
+            <div class="hub-card">
+              <div class="hub-zones-head">
+                <span>Сніг і хмара по 6 зонах</span>
+                <span style="font-weight:400;color:var(--text-3);">тап на горі або тут</span>
+              </div>
+              <div class="hub-zones-grid" id="hubZonesGrid"></div>
+              <div id="hubZoneInspector" style="display:flex;flex-direction:column;gap:8px;padding-top:4px;border-top:1px solid var(--line);"></div>
             </div>
           </div>
         </section>
 
-        <!-- SCREEN 2: FULL-BLEED REAL 3D MAPLIBRE DRAGOBRAT MAP (TIME MACHINE + WIND) -->
-        <section id="sec-map" class="map-section">
+        <!-- ON-DEMAND SATELLITE MAP MODAL (MapLibre 3D + 41 Trails + 3D Flythrough) -->
+        <section id="sec-map" class="map-section sat-modal" role="dialog" aria-label="Супутникова карта трас Драгобрата">
           <div id="map3d"></div>
           <canvas id="windCanvas"></canvas>
 
           <div class="map-hud-tl">
             <div class="map-top-row">
+              <button type="button" class="sat-close-btn" onclick="closeSatMap()">← До 3D-гори</button>
               <div class="map-mode-bar" role="tablist" aria-label="Шар карти">
                 <button class="mm-btn active" data-mm="snow" onclick="setMapColorMode('snow')">Сніг</button>
                 <button class="mm-btn" data-mm="ice" onclick="setMapColorMode('ice')">Лід</button>
@@ -6708,6 +7950,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       initSheetSwipe();
       if (STATE.role !== 'both') updateHeroRoleText();
       updateMapLegend();
+      updateHubCloudReadout(getActiveFrame());
+      renderHubZonesGrid();
+      renderHubZoneInspector();
       renderSlopeSheet(slopes.find(x => x.id === STATE.selectedSlope) || slopes[0]);
       renderDaysSection();
       renderGearChecklist(false);
@@ -6717,13 +7962,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       initScrollSpy();
       updateOfflineBanner(false);
 
-      // Initialize 3D MapLibre right after first paint & support direct hash navigation (#sec-map)
-      if (window.location.hash) {
+      // Lazy-load MapLibre satellite modal only when explicitly opened or linked via #sec-map
+      if (window.location.hash === '#sec-map') {
+        openSatMap();
+      } else if (window.location.hash) {
         const target = document.querySelector(window.location.hash);
         if (target) target.scrollIntoView({ behavior: 'instant' });
-        init3DMap();
-      } else {
-        setTimeout(init3DMap, 120);
       }
     }
 
@@ -6777,8 +8021,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         if (STATE.layersOpen) { closeLayersPop(); return; }
+        if (document.getElementById('lightbox').classList.contains('open')) { closeLightbox(); return; }
+        if (STATE.satMapOpen) { closeSatMap(); return; }
         if (STATE.mapFullscreen) toggleMapFullscreen();
-        closeLightbox();
         return;
       }
       if (document.getElementById('lightbox').classList.contains('open')) {
@@ -6857,6 +8102,7 @@ def build_site(docs_dir: Path, report: dict[str, Any]) -> None:
 
     _copy_static_assets(docs_dir=docs_dir)
     write_sim_texture_from_report(report, docs_dir / "mountain" / "sim_now.png")
+    write_zones_mask_from_report(report, docs_dir / "mountain" / "zones_mask.png")
     (docs_dir / "manifest.json").write_text(json.dumps(PWA_MANIFEST, ensure_ascii=False, indent=2), encoding="utf-8")
 
     geo_data = json.loads(GEO_FILE.read_text(encoding="utf-8")) if GEO_FILE.exists() else {"lifts": {"type": "FeatureCollection", "features": []}, "pistes": {"type": "FeatureCollection", "features": []}, "peaks": {"type": "FeatureCollection", "features": []}}

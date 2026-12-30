@@ -38,7 +38,7 @@ from .config import (
     TREELINE_M,
     WEBCAM_FRESH_CAL_HOURS,
 )
-from .terrain_sim import LANDSCAPE_ZONES, ZONE_ORDER, run_terrain_simulation
+from .terrain_sim import LANDSCAPE_ZONES, ZONE_ORDER, compute_cloud_coverage, run_terrain_simulation
 
 # Plain-Ukrainian dictionary: code -> (human title describing how it feels underfoot, 1-line explanation)
 PLAIN_TERMS: dict[str, tuple[str, str]] = {
@@ -2010,6 +2010,7 @@ def _compact_frame(ev: dict[str, Any], frame_id: str, label: str, sublabel: str)
             "reason": f"{best['name']} ({best[key]}/10 — {best['snow_feel'].lower()}, {best['wind_effect_label'].lower()})",
         }
 
+    cloud_deck = compute_cloud_coverage(ev["fog"]["cloud_base_m"], ev["fog"]["top_1700"]["score"])
     return {
         "id": frame_id,
         "label": label,
@@ -2019,9 +2020,17 @@ def _compact_frame(ev: dict[str, Any], frame_id: str, label: str, sublabel: str)
         "gust_top_kmh": m["day_max_gust_top_kmh"],
         "wind_dir_deg": m.get("wind_dir_deg", 270),
         "wind_dir_ua": m.get("wind_dir_ua", "Зх"),
-        "cloud_base_m": ev["fog"]["cloud_base_m"],
+        "cloud_base_m": cloud_deck["cloud_base_m"],
+        "cloud_top_m": cloud_deck["cloud_top_m"],
+        "cloud_density": cloud_deck["cloud_density"],
+        "covered_zones": cloud_deck["covered_zones"],
+        "partial_zones": cloud_deck["partial_zones"],
+        "clear_zones": cloud_deck["clear_zones"],
+        "cloud_coverage_pct": cloud_deck["cloud_coverage_pct"],
+        "cloud_status_ua": cloud_deck["cloud_status_ua"],
         "cloud_base_text": ev["fog"]["cloud_base_text"],
         "fog_top_score": ev["fog"]["top_1700"]["score"],
+        "vis_top_km": round(float(ev["fog"]["top_1700"].get("vis_m", 10000)) / 1000.0, 1),
         "snow_24h_top_cm": m["snow_24h_top_cm"],
         "best_for_snowboard": _pick_best("sb_score"),
         "best_for_ski": _pick_best("ski_score"),
@@ -2141,7 +2150,45 @@ def _build_map_frames(
         if len(frames) >= 8:
             break
 
-    return frames[:8]
+    frames = frames[:8]
+    for i, fr in enumerate(frames):
+        fut = frames[i + 1 :]
+        cb = fr.get("cloud_base_m")
+        dens = float(fr.get("cloud_density") or 0.0)
+        if not fut:
+            fr["cloud_trend_ua"] = "Кінець таймлайну прогнозу"
+            continue
+        if dens > 0.05 and cb is not None:
+            clearer = next(
+                (
+                    f for f in fut
+                    if float(f.get("cloud_density") or 0.0) <= 0.12
+                    or (f.get("cloud_base_m") is not None and int(f["cloud_base_m"]) >= int(cb) + 90)
+                    or int(f.get("fog_top_score") or 0) <= 42
+                ),
+                None,
+            )
+            low_cbs = [int(f["cloud_base_m"]) for f in fut if f.get("cloud_base_m") is not None and float(f.get("cloud_density") or 0.0) > 0.15]
+            min_cb = min(low_cbs) if low_cbs else int(cb)
+            if clearer is not None:
+                if min_cb < int(cb) - 35 and fut.index(clearer) > 0:
+                    fr["cloud_trend_ua"] = f"Далі опускається до {min_cb} м · прояснення {clearer['label']}"
+                else:
+                    fr["cloud_trend_ua"] = f"Далі піднімається · прояснення {clearer['label']}"
+            elif min_cb < int(cb) - 35:
+                fr["cloud_trend_ua"] = f"Далі опускається до {min_cb} м · верх лишається в молоці"
+            else:
+                fr["cloud_trend_ua"] = "Хмара тримається на тому ж рівні найближчі слоти"
+        else:
+            next_c = next(
+                (f for f in fut if float(f.get("cloud_density") or 0.0) > 0.2 and f.get("cloud_base_m") is not None),
+                None,
+            )
+            if next_c is not None:
+                fr["cloud_trend_ua"] = f"Ясно до {next_c['label']} · далі хмара опуститься до {next_c['cloud_base_m']} м"
+            else:
+                fr["cloud_trend_ua"] = "Тримається ясно — хмар на схилах не очікується"
+    return frames
 
 
 def _build_gear_checklist(ev: dict[str, Any]) -> dict[str, Any]:
@@ -3120,6 +3167,19 @@ def score_all(collected: dict[str, Any]) -> dict[str, Any]:
         calibration=snow_calibration,
         depth_offset_d12=depth_offset_d12,
     )
+    if map_frames:
+        f0 = map_frames[0]
+        current["cloud_deck"] = {
+            "cloud_base_m": f0.get("cloud_base_m"),
+            "cloud_top_m": f0.get("cloud_top_m"),
+            "cloud_density": f0.get("cloud_density", 0.0),
+            "covered_zones": f0.get("covered_zones", []),
+            "partial_zones": f0.get("partial_zones", []),
+            "clear_zones": f0.get("clear_zones", []),
+            "cloud_coverage_pct": f0.get("cloud_coverage_pct", 0),
+            "cloud_status_ua": f0.get("cloud_status_ua", ""),
+            "cloud_trend_ua": f0.get("cloud_trend_ua", ""),
+        }
 
     return {
         "updated_at_kyiv": now_kyiv.strftime("%d.%m.%Y %H:%M"),
