@@ -1,0 +1,1286 @@
+{
+  "updated_at_utc": "2027-01-02T11:34:51+00:00",
+  "window_start_utc": "2026-12-30T11:34:51+00:00",
+  "window_end_utc": "2027-01-02T11:34:51+00:00",
+  "max_hours": 72.0,
+  "max_frames": 72,
+  "gap_label": "~1 год",
+  "next_frame_kyiv": "14:34",
+  "cams": [
+    {
+      "slug": "dragobrat_gk",
+      "short": "Стіг · ГК"
+    },
+    {
+      "slug": "oaza",
+      "short": "Оаза"
+    },
+    {
+      "slug": "chaika_base",
+      "short": "Чайка"
+    }
+  ],
+  "day_ticks": [
+    {
+      "label": "чт",
+      "pos_pct": 31.1
+    },
+    {
+      "label": "пт",
+      "pos_pct": 64.5
+    },
+    {
+      "label": "сб",
+      "pos_pct": 97.8
+    }
+  ],
+  "sun_windows": [
+    {
+      "date": "2026-12-29",
+      "sunrise_utc": "2026-12-29T06:13:00+00:00",
+      "sunset_utc": "2026-12-29T14:36:00+00:00",
+      "sunrise_kyiv": "08:13",
+      "sunset_kyiv": "16:36"
+    },
+    {
+      "date": "2026-12-30",
+      "sunrise_utc": "2026-12-30T06:13:00+00:00",
+      "sunset_utc": "2026-12-30T14:37:00+00:00",
+      "sunrise_kyiv": "08:13",
+      "sunset_kyiv": "16:37"
+    },
+    {
+      "date": "2026-12-31",
+      "sunrise_utc": "2026-12-31T06:13:00+00:00",
+      "sunset_utc": "2026-12-31T14:38:00+00:00",
+      "sunrise_kyiv": "08:13",
+      "sunset_kyiv": "16:38"
+    },
+    {
+      "date": "2027-01-01",
+      "sunrise_utc": "2027-01-01T06:13:00+00:00",
+      "sunset_utc": "2027-01-01T14:39:00+00:00",
+      "sunrise_kyiv": "08:13",
+      "sunset_kyiv": "16:39"
+    },
+    {
+      "date": "2027-01-02",
+      "sunrise_utc": "2027-01-02T06:13:00+00:00",
+      "sunset_utc": "2027-01-02T14:40:00+00:00",
+      "sunrise_kyiv": "08:13",
+      "sunset_kyiv": "16:40"
+    }
+  ],
+  "frames": {
+    "dragobrat_gk": [
+      {
+        "file": "timelapse/dragobrat_gk/20261230T1221Z.jpg",
+        "t_utc": "2026-12-30T12:21:05+00:00",
+        "t_kyiv": "ср 14:21",
+        "is_daylight": true,
+        "mean_luma": 167.2
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261230T1328Z.jpg",
+        "t_utc": "2026-12-30T13:28:04+00:00",
+        "t_kyiv": "ср 15:28",
+        "is_daylight": true,
+        "mean_luma": 166.2
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261230T1428Z.jpg",
+        "t_utc": "2026-12-30T14:28:06+00:00",
+        "t_kyiv": "ср 16:28",
+        "is_daylight": false,
+        "mean_luma": 161.6
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261230T1542Z.jpg",
+        "t_utc": "2026-12-30T15:42:05+00:00",
+        "t_kyiv": "ср 17:42",
+        "is_daylight": false,
+        "mean_luma": 121.5
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261230T1642Z.jpg",
+        "t_utc": "2026-12-30T16:42:08+00:00",
+        "t_kyiv": "ср 18:42",
+        "is_daylight": false,
+        "mean_luma": 103.1
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261230T1756Z.jpg",
+        "t_utc": "2026-12-30T17:56:07+00:00",
+        "t_kyiv": "ср 19:56",
+        "is_daylight": false,
+        "mean_luma": 98.6
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261230T1900Z.jpg",
+        "t_utc": "2026-12-30T19:00:06+00:00",
+        "t_kyiv": "ср 21:00",
+        "is_daylight": false,
+        "mean_luma": 115.4
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261230T2014Z.jpg",
+        "t_utc": "2026-12-30T20:14:07+00:00",
+        "t_kyiv": "ср 22:14",
+        "is_daylight": false,
+        "mean_luma": 64.4
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261230T2121Z.jpg",
+        "t_utc": "2026-12-30T21:21:07+00:00",
+        "t_kyiv": "ср 23:21",
+        "is_daylight": false,
+        "mean_luma": 79.6
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261230T2228Z.jpg",
+        "t_utc": "2026-12-30T22:28:04+00:00",
+        "t_kyiv": "чт 00:28",
+        "is_daylight": false,
+        "mean_luma": 64.7
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261230T2342Z.jpg",
+        "t_utc": "2026-12-30T23:42:07+00:00",
+        "t_kyiv": "чт 01:42",
+        "is_daylight": false,
+        "mean_luma": 47.3
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261231T0042Z.jpg",
+        "t_utc": "2026-12-31T00:42:05+00:00",
+        "t_kyiv": "чт 02:42",
+        "is_daylight": false,
+        "mean_luma": 53.7
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261231T0200Z.jpg",
+        "t_utc": "2026-12-31T02:00:06+00:00",
+        "t_kyiv": "чт 04:00",
+        "is_daylight": false,
+        "mean_luma": 42.1
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261231T0321Z.jpg",
+        "t_utc": "2026-12-31T03:21:07+00:00",
+        "t_kyiv": "чт 05:21",
+        "is_daylight": false,
+        "mean_luma": 40.8
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261231T0421Z.jpg",
+        "t_utc": "2026-12-31T04:21:05+00:00",
+        "t_kyiv": "чт 06:21",
+        "is_daylight": false,
+        "mean_luma": 43.8
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261231T0528Z.jpg",
+        "t_utc": "2026-12-31T05:28:05+00:00",
+        "t_kyiv": "чт 07:28",
+        "is_daylight": false,
+        "mean_luma": 109.0
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261231T0642Z.jpg",
+        "t_utc": "2026-12-31T06:42:05+00:00",
+        "t_kyiv": "чт 08:42",
+        "is_daylight": true,
+        "mean_luma": 157.2
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261231T0742Z.jpg",
+        "t_utc": "2026-12-31T07:42:05+00:00",
+        "t_kyiv": "чт 09:42",
+        "is_daylight": true,
+        "mean_luma": 156.8
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261231T0842Z.jpg",
+        "t_utc": "2026-12-31T08:42:04+00:00",
+        "t_kyiv": "чт 10:42",
+        "is_daylight": true,
+        "mean_luma": 159.1
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261231T1000Z.jpg",
+        "t_utc": "2026-12-31T10:00:10+00:00",
+        "t_kyiv": "чт 12:00",
+        "is_daylight": true,
+        "mean_luma": 157.8
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261231T1107Z.jpg",
+        "t_utc": "2026-12-31T11:07:06+00:00",
+        "t_kyiv": "чт 13:07",
+        "is_daylight": true,
+        "mean_luma": 157.9
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261231T1207Z.jpg",
+        "t_utc": "2026-12-31T12:07:05+00:00",
+        "t_kyiv": "чт 14:07",
+        "is_daylight": true,
+        "mean_luma": 160.7
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261231T1321Z.jpg",
+        "t_utc": "2026-12-31T13:21:08+00:00",
+        "t_kyiv": "чт 15:21",
+        "is_daylight": true,
+        "mean_luma": 151.5
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261231T1421Z.jpg",
+        "t_utc": "2026-12-31T14:21:04+00:00",
+        "t_kyiv": "чт 16:21",
+        "is_daylight": false,
+        "mean_luma": 160.1
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261231T1521Z.jpg",
+        "t_utc": "2026-12-31T15:21:07+00:00",
+        "t_kyiv": "чт 17:21",
+        "is_daylight": false,
+        "mean_luma": 114.0
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261231T1621Z.jpg",
+        "t_utc": "2026-12-31T16:21:05+00:00",
+        "t_kyiv": "чт 18:21",
+        "is_daylight": false,
+        "mean_luma": 107.6
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261231T1721Z.jpg",
+        "t_utc": "2026-12-31T17:21:07+00:00",
+        "t_kyiv": "чт 19:21",
+        "is_daylight": false,
+        "mean_luma": 90.6
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261231T1828Z.jpg",
+        "t_utc": "2026-12-31T18:28:07+00:00",
+        "t_kyiv": "чт 20:28",
+        "is_daylight": false,
+        "mean_luma": 89.5
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261231T1928Z.jpg",
+        "t_utc": "2026-12-31T19:28:07+00:00",
+        "t_kyiv": "чт 21:28",
+        "is_daylight": false,
+        "mean_luma": 65.8
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261231T2028Z.jpg",
+        "t_utc": "2026-12-31T20:28:06+00:00",
+        "t_kyiv": "чт 22:28",
+        "is_daylight": false,
+        "mean_luma": 71.4
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261231T2128Z.jpg",
+        "t_utc": "2026-12-31T21:28:07+00:00",
+        "t_kyiv": "чт 23:28",
+        "is_daylight": false,
+        "mean_luma": 73.4
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20261231T2328Z.jpg",
+        "t_utc": "2026-12-31T23:28:04+00:00",
+        "t_kyiv": "пт 01:28",
+        "is_daylight": false,
+        "mean_luma": 71.3
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20270101T0042Z.jpg",
+        "t_utc": "2027-01-01T00:42:05+00:00",
+        "t_kyiv": "пт 02:42",
+        "is_daylight": false,
+        "mean_luma": 62.7
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20270101T0200Z.jpg",
+        "t_utc": "2027-01-01T02:00:06+00:00",
+        "t_kyiv": "пт 04:00",
+        "is_daylight": false,
+        "mean_luma": 65.4
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20270101T0321Z.jpg",
+        "t_utc": "2027-01-01T03:21:07+00:00",
+        "t_kyiv": "пт 05:21",
+        "is_daylight": false,
+        "mean_luma": 66.5
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20270101T0428Z.jpg",
+        "t_utc": "2027-01-01T04:28:06+00:00",
+        "t_kyiv": "пт 06:28",
+        "is_daylight": false,
+        "mean_luma": 47.2
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20270101T0528Z.jpg",
+        "t_utc": "2027-01-01T05:28:07+00:00",
+        "t_kyiv": "пт 07:28",
+        "is_daylight": false,
+        "mean_luma": 71.3
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20270101T0628Z.jpg",
+        "t_utc": "2027-01-01T06:28:05+00:00",
+        "t_kyiv": "пт 08:28",
+        "is_daylight": false,
+        "mean_luma": 157.4
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20270101T0728Z.jpg",
+        "t_utc": "2027-01-01T07:28:05+00:00",
+        "t_kyiv": "пт 09:28",
+        "is_daylight": true,
+        "mean_luma": 157.7
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20270101T0828Z.jpg",
+        "t_utc": "2027-01-01T08:28:05+00:00",
+        "t_kyiv": "пт 10:28",
+        "is_daylight": true,
+        "mean_luma": 159.7
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20270101T0928Z.jpg",
+        "t_utc": "2027-01-01T09:28:06+00:00",
+        "t_kyiv": "пт 11:28",
+        "is_daylight": true,
+        "mean_luma": 159.3
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20270101T1028Z.jpg",
+        "t_utc": "2027-01-01T10:28:06+00:00",
+        "t_kyiv": "пт 12:28",
+        "is_daylight": true,
+        "mean_luma": 164.6
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20270101T1128Z.jpg",
+        "t_utc": "2027-01-01T11:28:05+00:00",
+        "t_kyiv": "пт 13:28",
+        "is_daylight": true,
+        "mean_luma": 170.0
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20270101T1242Z.jpg",
+        "t_utc": "2027-01-01T12:42:05+00:00",
+        "t_kyiv": "пт 14:42",
+        "is_daylight": true,
+        "mean_luma": 167.7
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20270101T1342Z.jpg",
+        "t_utc": "2027-01-01T13:42:08+00:00",
+        "t_kyiv": "пт 15:42",
+        "is_daylight": false,
+        "mean_luma": 161.2
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20270101T1528Z.jpg",
+        "t_utc": "2027-01-01T15:28:05+00:00",
+        "t_kyiv": "пт 17:28",
+        "is_daylight": false,
+        "mean_luma": 114.4
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20270101T1628Z.jpg",
+        "t_utc": "2027-01-01T16:28:05+00:00",
+        "t_kyiv": "пт 18:28",
+        "is_daylight": false,
+        "mean_luma": 98.7
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20270101T1728Z.jpg",
+        "t_utc": "2027-01-01T17:28:05+00:00",
+        "t_kyiv": "пт 19:28",
+        "is_daylight": false,
+        "mean_luma": 67.3
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20270101T1842Z.jpg",
+        "t_utc": "2027-01-01T18:42:05+00:00",
+        "t_kyiv": "пт 20:42",
+        "is_daylight": false,
+        "mean_luma": 65.5
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20270101T1942Z.jpg",
+        "t_utc": "2027-01-01T19:42:05+00:00",
+        "t_kyiv": "пт 21:42",
+        "is_daylight": false,
+        "mean_luma": 77.7
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20270101T2042Z.jpg",
+        "t_utc": "2027-01-01T20:42:07+00:00",
+        "t_kyiv": "пт 22:42",
+        "is_daylight": false,
+        "mean_luma": 70.3
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20270101T2221Z.jpg",
+        "t_utc": "2027-01-01T22:21:05+00:00",
+        "t_kyiv": "сб 00:21",
+        "is_daylight": false,
+        "mean_luma": 48.7
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20270101T2328Z.jpg",
+        "t_utc": "2027-01-01T23:28:06+00:00",
+        "t_kyiv": "сб 01:28",
+        "is_daylight": false,
+        "mean_luma": 41.1
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20270102T0028Z.jpg",
+        "t_utc": "2027-01-02T00:28:05+00:00",
+        "t_kyiv": "сб 02:28",
+        "is_daylight": false,
+        "mean_luma": 30.8
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20270102T0142Z.jpg",
+        "t_utc": "2027-01-02T01:42:04+00:00",
+        "t_kyiv": "сб 03:42",
+        "is_daylight": false,
+        "mean_luma": 32.7
+      },
+      {
+        "file": "timelapse/dragobrat_gk/20270102T0300Z.jpg",
+        "t_utc": "2027-01-02T03:00:09+00:00",
+        "t_kyiv": "сб 05:00",
+        "is_daylight": false,
+        "mean_luma": 30.2
+      }
+    ],
+    "oaza": [
+      {
+        "file": "timelapse/oaza/20261230T1142Z.jpg",
+        "t_utc": "2026-12-30T11:42:05+00:00",
+        "t_kyiv": "ср 13:42",
+        "is_daylight": true,
+        "mean_luma": 154.7
+      },
+      {
+        "file": "timelapse/oaza/20261230T1314Z.jpg",
+        "t_utc": "2026-12-30T13:14:04+00:00",
+        "t_kyiv": "ср 15:14",
+        "is_daylight": true,
+        "mean_luma": 152.6
+      },
+      {
+        "file": "timelapse/oaza/20261230T1428Z.jpg",
+        "t_utc": "2026-12-30T14:28:04+00:00",
+        "t_kyiv": "ср 16:28",
+        "is_daylight": false,
+        "mean_luma": 150.9
+      },
+      {
+        "file": "timelapse/oaza/20261230T1542Z.jpg",
+        "t_utc": "2026-12-30T15:42:05+00:00",
+        "t_kyiv": "ср 17:42",
+        "is_daylight": false,
+        "mean_luma": 120.8
+      },
+      {
+        "file": "timelapse/oaza/20261230T1642Z.jpg",
+        "t_utc": "2026-12-30T16:42:05+00:00",
+        "t_kyiv": "ср 18:42",
+        "is_daylight": false,
+        "mean_luma": 107.9
+      },
+      {
+        "file": "timelapse/oaza/20261230T1828Z.jpg",
+        "t_utc": "2026-12-30T18:28:07+00:00",
+        "t_kyiv": "ср 20:28",
+        "is_daylight": false,
+        "mean_luma": 119.5
+      },
+      {
+        "file": "timelapse/oaza/20261230T1942Z.jpg",
+        "t_utc": "2026-12-30T19:42:05+00:00",
+        "t_kyiv": "ср 21:42",
+        "is_daylight": false,
+        "mean_luma": 111.7
+      },
+      {
+        "file": "timelapse/oaza/20261230T2128Z.jpg",
+        "t_utc": "2026-12-30T21:28:05+00:00",
+        "t_kyiv": "ср 23:28",
+        "is_daylight": false,
+        "mean_luma": 112.5
+      },
+      {
+        "file": "timelapse/oaza/20261230T2242Z.jpg",
+        "t_utc": "2026-12-30T22:42:05+00:00",
+        "t_kyiv": "чт 00:42",
+        "is_daylight": false,
+        "mean_luma": 140.1
+      },
+      {
+        "file": "timelapse/oaza/20261230T2342Z.jpg",
+        "t_utc": "2026-12-30T23:42:05+00:00",
+        "t_kyiv": "чт 01:42",
+        "is_daylight": false,
+        "mean_luma": 126.3
+      },
+      {
+        "file": "timelapse/oaza/20261231T0128Z.jpg",
+        "t_utc": "2026-12-31T01:28:05+00:00",
+        "t_kyiv": "чт 03:28",
+        "is_daylight": false,
+        "mean_luma": 141.3
+      },
+      {
+        "file": "timelapse/oaza/20261231T0228Z.jpg",
+        "t_utc": "2026-12-31T02:28:05+00:00",
+        "t_kyiv": "чт 04:28",
+        "is_daylight": false,
+        "mean_luma": 137.1
+      },
+      {
+        "file": "timelapse/oaza/20261231T0328Z.jpg",
+        "t_utc": "2026-12-31T03:28:04+00:00",
+        "t_kyiv": "чт 05:28",
+        "is_daylight": false,
+        "mean_luma": 137.9
+      },
+      {
+        "file": "timelapse/oaza/20261231T0428Z.jpg",
+        "t_utc": "2026-12-31T04:28:04+00:00",
+        "t_kyiv": "чт 06:28",
+        "is_daylight": false,
+        "mean_luma": 134.6
+      },
+      {
+        "file": "timelapse/oaza/20261231T0528Z.jpg",
+        "t_utc": "2026-12-31T05:28:05+00:00",
+        "t_kyiv": "чт 07:28",
+        "is_daylight": false,
+        "mean_luma": 123.5
+      },
+      {
+        "file": "timelapse/oaza/20261231T0642Z.jpg",
+        "t_utc": "2026-12-31T06:42:05+00:00",
+        "t_kyiv": "чт 08:42",
+        "is_daylight": true,
+        "mean_luma": 149.8
+      },
+      {
+        "file": "timelapse/oaza/20261231T0742Z.jpg",
+        "t_utc": "2026-12-31T07:42:05+00:00",
+        "t_kyiv": "чт 09:42",
+        "is_daylight": true,
+        "mean_luma": 149.7
+      },
+      {
+        "file": "timelapse/oaza/20261231T0842Z.jpg",
+        "t_utc": "2026-12-31T08:42:06+00:00",
+        "t_kyiv": "чт 10:42",
+        "is_daylight": true,
+        "mean_luma": 147.8
+      },
+      {
+        "file": "timelapse/oaza/20261231T1028Z.jpg",
+        "t_utc": "2026-12-31T10:28:07+00:00",
+        "t_kyiv": "чт 12:28",
+        "is_daylight": true,
+        "mean_luma": 148.2
+      },
+      {
+        "file": "timelapse/oaza/20261231T1128Z.jpg",
+        "t_utc": "2026-12-31T11:28:04+00:00",
+        "t_kyiv": "чт 13:28",
+        "is_daylight": true,
+        "mean_luma": 148.4
+      },
+      {
+        "file": "timelapse/oaza/20261231T1242Z.jpg",
+        "t_utc": "2026-12-31T12:42:05+00:00",
+        "t_kyiv": "чт 14:42",
+        "is_daylight": true,
+        "mean_luma": 148.5
+      },
+      {
+        "file": "timelapse/oaza/20261231T1428Z.jpg",
+        "t_utc": "2026-12-31T14:28:07+00:00",
+        "t_kyiv": "чт 16:28",
+        "is_daylight": false,
+        "mean_luma": 149.0
+      },
+      {
+        "file": "timelapse/oaza/20261231T1542Z.jpg",
+        "t_utc": "2026-12-31T15:42:05+00:00",
+        "t_kyiv": "чт 17:42",
+        "is_daylight": false,
+        "mean_luma": 108.4
+      },
+      {
+        "file": "timelapse/oaza/20261231T1642Z.jpg",
+        "t_utc": "2026-12-31T16:42:05+00:00",
+        "t_kyiv": "чт 18:42",
+        "is_daylight": false,
+        "mean_luma": 106.5
+      },
+      {
+        "file": "timelapse/oaza/20261231T1828Z.jpg",
+        "t_utc": "2026-12-31T18:28:07+00:00",
+        "t_kyiv": "чт 20:28",
+        "is_daylight": false,
+        "mean_luma": 109.5
+      },
+      {
+        "file": "timelapse/oaza/20261231T1928Z.jpg",
+        "t_utc": "2026-12-31T19:28:05+00:00",
+        "t_kyiv": "чт 21:28",
+        "is_daylight": false,
+        "mean_luma": 111.2
+      },
+      {
+        "file": "timelapse/oaza/20261231T2028Z.jpg",
+        "t_utc": "2026-12-31T20:28:05+00:00",
+        "t_kyiv": "чт 22:28",
+        "is_daylight": false,
+        "mean_luma": 105.0
+      },
+      {
+        "file": "timelapse/oaza/20261231T2128Z.jpg",
+        "t_utc": "2026-12-31T21:28:05+00:00",
+        "t_kyiv": "чт 23:28",
+        "is_daylight": false,
+        "mean_luma": 105.2
+      },
+      {
+        "file": "timelapse/oaza/20261231T2242Z.jpg",
+        "t_utc": "2026-12-31T22:42:05+00:00",
+        "t_kyiv": "пт 00:42",
+        "is_daylight": false,
+        "mean_luma": 105.5
+      },
+      {
+        "file": "timelapse/oaza/20261231T2342Z.jpg",
+        "t_utc": "2026-12-31T23:42:04+00:00",
+        "t_kyiv": "пт 01:42",
+        "is_daylight": false,
+        "mean_luma": 105.5
+      },
+      {
+        "file": "timelapse/oaza/20270101T0042Z.jpg",
+        "t_utc": "2027-01-01T00:42:07+00:00",
+        "t_kyiv": "пт 02:42",
+        "is_daylight": false,
+        "mean_luma": 147.8
+      },
+      {
+        "file": "timelapse/oaza/20270101T0228Z.jpg",
+        "t_utc": "2027-01-01T02:28:05+00:00",
+        "t_kyiv": "пт 04:28",
+        "is_daylight": false,
+        "mean_luma": 151.0
+      },
+      {
+        "file": "timelapse/oaza/20270101T0342Z.jpg",
+        "t_utc": "2027-01-01T03:42:07+00:00",
+        "t_kyiv": "пт 05:42",
+        "is_daylight": false,
+        "mean_luma": 142.2
+      },
+      {
+        "file": "timelapse/oaza/20270101T0442Z.jpg",
+        "t_utc": "2027-01-01T04:42:05+00:00",
+        "t_kyiv": "пт 06:42",
+        "is_daylight": false,
+        "mean_luma": 136.8
+      },
+      {
+        "file": "timelapse/oaza/20270101T0535Z.jpg",
+        "t_utc": "2027-01-01T05:35:04+00:00",
+        "t_kyiv": "пт 07:35",
+        "is_daylight": false,
+        "mean_luma": 135.5
+      },
+      {
+        "file": "timelapse/oaza/20270101T0828Z.jpg",
+        "t_utc": "2027-01-01T08:28:07+00:00",
+        "t_kyiv": "пт 10:28",
+        "is_daylight": true,
+        "mean_luma": 151.5
+      },
+      {
+        "file": "timelapse/oaza/20270101T0928Z.jpg",
+        "t_utc": "2027-01-01T09:28:04+00:00",
+        "t_kyiv": "пт 11:28",
+        "is_daylight": true,
+        "mean_luma": 149.2
+      },
+      {
+        "file": "timelapse/oaza/20270101T1028Z.jpg",
+        "t_utc": "2027-01-01T10:28:04+00:00",
+        "t_kyiv": "пт 12:28",
+        "is_daylight": true,
+        "mean_luma": 152.2
+      },
+      {
+        "file": "timelapse/oaza/20270101T1142Z.jpg",
+        "t_utc": "2027-01-01T11:42:08+00:00",
+        "t_kyiv": "пт 13:42",
+        "is_daylight": true,
+        "mean_luma": 151.9
+      },
+      {
+        "file": "timelapse/oaza/20270101T1235Z.jpg",
+        "t_utc": "2027-01-01T12:35:08+00:00",
+        "t_kyiv": "пт 14:35",
+        "is_daylight": true,
+        "mean_luma": 150.5
+      },
+      {
+        "file": "timelapse/oaza/20270101T1342Z.jpg",
+        "t_utc": "2027-01-01T13:42:06+00:00",
+        "t_kyiv": "пт 15:42",
+        "is_daylight": false,
+        "mean_luma": 148.9
+      },
+      {
+        "file": "timelapse/oaza/20270101T1528Z.jpg",
+        "t_utc": "2027-01-01T15:28:07+00:00",
+        "t_kyiv": "пт 17:28",
+        "is_daylight": false,
+        "mean_luma": 118.2
+      },
+      {
+        "file": "timelapse/oaza/20270101T1628Z.jpg",
+        "t_utc": "2027-01-01T16:28:05+00:00",
+        "t_kyiv": "пт 18:28",
+        "is_daylight": false,
+        "mean_luma": 104.7
+      },
+      {
+        "file": "timelapse/oaza/20270101T1728Z.jpg",
+        "t_utc": "2027-01-01T17:28:05+00:00",
+        "t_kyiv": "пт 19:28",
+        "is_daylight": false,
+        "mean_luma": 104.2
+      },
+      {
+        "file": "timelapse/oaza/20270101T1842Z.jpg",
+        "t_utc": "2027-01-01T18:42:06+00:00",
+        "t_kyiv": "пт 20:42",
+        "is_daylight": false,
+        "mean_luma": 102.5
+      },
+      {
+        "file": "timelapse/oaza/20270101T1942Z.jpg",
+        "t_utc": "2027-01-01T19:42:05+00:00",
+        "t_kyiv": "пт 21:42",
+        "is_daylight": false,
+        "mean_luma": 103.8
+      },
+      {
+        "file": "timelapse/oaza/20270101T2042Z.jpg",
+        "t_utc": "2027-01-01T20:42:05+00:00",
+        "t_kyiv": "пт 22:42",
+        "is_daylight": false,
+        "mean_luma": 109.6
+      },
+      {
+        "file": "timelapse/oaza/20270101T2228Z.jpg",
+        "t_utc": "2027-01-01T22:28:05+00:00",
+        "t_kyiv": "сб 00:28",
+        "is_daylight": false,
+        "mean_luma": 94.2
+      },
+      {
+        "file": "timelapse/oaza/20270101T2328Z.jpg",
+        "t_utc": "2027-01-01T23:28:04+00:00",
+        "t_kyiv": "сб 01:28",
+        "is_daylight": false,
+        "mean_luma": 99.4
+      },
+      {
+        "file": "timelapse/oaza/20270102T0028Z.jpg",
+        "t_utc": "2027-01-02T00:28:05+00:00",
+        "t_kyiv": "сб 02:28",
+        "is_daylight": false,
+        "mean_luma": 104.1
+      },
+      {
+        "file": "timelapse/oaza/20270102T0142Z.jpg",
+        "t_utc": "2027-01-02T01:42:04+00:00",
+        "t_kyiv": "сб 03:42",
+        "is_daylight": false,
+        "mean_luma": 112.0
+      },
+      {
+        "file": "timelapse/oaza/20270102T0328Z.jpg",
+        "t_utc": "2027-01-02T03:28:07+00:00",
+        "t_kyiv": "сб 05:28",
+        "is_daylight": false,
+        "mean_luma": 123.5
+      },
+      {
+        "file": "timelapse/oaza/20270102T0442Z.jpg",
+        "t_utc": "2027-01-02T04:42:08+00:00",
+        "t_kyiv": "сб 06:42",
+        "is_daylight": false,
+        "mean_luma": 109.8
+      },
+      {
+        "file": "timelapse/oaza/20270102T0542Z.jpg",
+        "t_utc": "2027-01-02T05:42:04+00:00",
+        "t_kyiv": "сб 07:42",
+        "is_daylight": false,
+        "mean_luma": 140.6
+      },
+      {
+        "file": "timelapse/oaza/20270102T0642Z.jpg",
+        "t_utc": "2027-01-02T06:42:05+00:00",
+        "t_kyiv": "сб 08:42",
+        "is_daylight": true,
+        "mean_luma": 156.1
+      },
+      {
+        "file": "timelapse/oaza/20270102T0828Z.jpg",
+        "t_utc": "2027-01-02T08:28:05+00:00",
+        "t_kyiv": "сб 10:28",
+        "is_daylight": true,
+        "mean_luma": 151.5
+      },
+      {
+        "file": "timelapse/oaza/20270102T0928Z.jpg",
+        "t_utc": "2027-01-02T09:28:05+00:00",
+        "t_kyiv": "сб 11:28",
+        "is_daylight": true,
+        "mean_luma": 157.2
+      },
+      {
+        "file": "timelapse/oaza/20270102T1028Z.jpg",
+        "t_utc": "2027-01-02T10:28:05+00:00",
+        "t_kyiv": "сб 12:28",
+        "is_daylight": true,
+        "mean_luma": 150.4
+      },
+      {
+        "file": "timelapse/oaza/20270102T1128Z.jpg",
+        "t_utc": "2027-01-02T11:28:08+00:00",
+        "t_kyiv": "сб 13:28",
+        "is_daylight": true,
+        "mean_luma": 151.0
+      }
+    ],
+    "chaika_base": [
+      {
+        "file": "timelapse/chaika_base/20261230T1221Z.jpg",
+        "t_utc": "2026-12-30T12:21:07+00:00",
+        "t_kyiv": "ср 14:21",
+        "is_daylight": true,
+        "mean_luma": 177.3
+      },
+      {
+        "file": "timelapse/chaika_base/20261230T1328Z.jpg",
+        "t_utc": "2026-12-30T13:28:04+00:00",
+        "t_kyiv": "ср 15:28",
+        "is_daylight": true,
+        "mean_luma": 181.5
+      },
+      {
+        "file": "timelapse/chaika_base/20261230T1428Z.jpg",
+        "t_utc": "2026-12-30T14:28:06+00:00",
+        "t_kyiv": "ср 16:28",
+        "is_daylight": false,
+        "mean_luma": 178.4
+      },
+      {
+        "file": "timelapse/chaika_base/20261230T1528Z.jpg",
+        "t_utc": "2026-12-30T15:28:06+00:00",
+        "t_kyiv": "ср 17:28",
+        "is_daylight": false,
+        "mean_luma": 106.4
+      },
+      {
+        "file": "timelapse/chaika_base/20261230T1642Z.jpg",
+        "t_utc": "2026-12-30T16:42:04+00:00",
+        "t_kyiv": "ср 18:42",
+        "is_daylight": false,
+        "mean_luma": 100.2
+      },
+      {
+        "file": "timelapse/chaika_base/20261230T1756Z.jpg",
+        "t_utc": "2026-12-30T17:56:07+00:00",
+        "t_kyiv": "ср 19:56",
+        "is_daylight": false,
+        "mean_luma": 96.0
+      },
+      {
+        "file": "timelapse/chaika_base/20261230T1900Z.jpg",
+        "t_utc": "2026-12-30T19:00:06+00:00",
+        "t_kyiv": "ср 21:00",
+        "is_daylight": false,
+        "mean_luma": 97.7
+      },
+      {
+        "file": "timelapse/chaika_base/20261230T2014Z.jpg",
+        "t_utc": "2026-12-30T20:14:05+00:00",
+        "t_kyiv": "ср 22:14",
+        "is_daylight": false,
+        "mean_luma": 99.4
+      },
+      {
+        "file": "timelapse/chaika_base/20261230T2121Z.jpg",
+        "t_utc": "2026-12-30T21:21:05+00:00",
+        "t_kyiv": "ср 23:21",
+        "is_daylight": false,
+        "mean_luma": 91.8
+      },
+      {
+        "file": "timelapse/chaika_base/20261230T2228Z.jpg",
+        "t_utc": "2026-12-30T22:28:06+00:00",
+        "t_kyiv": "чт 00:28",
+        "is_daylight": false,
+        "mean_luma": 91.9
+      },
+      {
+        "file": "timelapse/chaika_base/20261230T2342Z.jpg",
+        "t_utc": "2026-12-30T23:42:07+00:00",
+        "t_kyiv": "чт 01:42",
+        "is_daylight": false,
+        "mean_luma": 95.6
+      },
+      {
+        "file": "timelapse/chaika_base/20261231T0042Z.jpg",
+        "t_utc": "2026-12-31T00:42:08+00:00",
+        "t_kyiv": "чт 02:42",
+        "is_daylight": false,
+        "mean_luma": 90.4
+      },
+      {
+        "file": "timelapse/chaika_base/20261231T0200Z.jpg",
+        "t_utc": "2026-12-31T02:00:10+00:00",
+        "t_kyiv": "чт 04:00",
+        "is_daylight": false,
+        "mean_luma": 94.4
+      },
+      {
+        "file": "timelapse/chaika_base/20261231T0321Z.jpg",
+        "t_utc": "2026-12-31T03:21:07+00:00",
+        "t_kyiv": "чт 05:21",
+        "is_daylight": false,
+        "mean_luma": 96.5
+      },
+      {
+        "file": "timelapse/chaika_base/20261231T0421Z.jpg",
+        "t_utc": "2026-12-31T04:21:05+00:00",
+        "t_kyiv": "чт 06:21",
+        "is_daylight": false,
+        "mean_luma": 98.3
+      },
+      {
+        "file": "timelapse/chaika_base/20261231T0528Z.jpg",
+        "t_utc": "2026-12-31T05:28:05+00:00",
+        "t_kyiv": "чт 07:28",
+        "is_daylight": false,
+        "mean_luma": 103.4
+      },
+      {
+        "file": "timelapse/chaika_base/20261231T0642Z.jpg",
+        "t_utc": "2026-12-31T06:42:07+00:00",
+        "t_kyiv": "чт 08:42",
+        "is_daylight": true,
+        "mean_luma": 181.9
+      },
+      {
+        "file": "timelapse/chaika_base/20261231T0742Z.jpg",
+        "t_utc": "2026-12-31T07:42:07+00:00",
+        "t_kyiv": "чт 09:42",
+        "is_daylight": true,
+        "mean_luma": 182.6
+      },
+      {
+        "file": "timelapse/chaika_base/20261231T0842Z.jpg",
+        "t_utc": "2026-12-31T08:42:06+00:00",
+        "t_kyiv": "чт 10:42",
+        "is_daylight": true,
+        "mean_luma": 177.3
+      },
+      {
+        "file": "timelapse/chaika_base/20261231T0942Z.jpg",
+        "t_utc": "2026-12-31T09:42:08+00:00",
+        "t_kyiv": "чт 11:42",
+        "is_daylight": true,
+        "mean_luma": 170.6
+      },
+      {
+        "file": "timelapse/chaika_base/20261231T1042Z.jpg",
+        "t_utc": "2026-12-31T10:42:07+00:00",
+        "t_kyiv": "чт 12:42",
+        "is_daylight": true,
+        "mean_luma": 168.6
+      },
+      {
+        "file": "timelapse/chaika_base/20261231T1207Z.jpg",
+        "t_utc": "2026-12-31T12:07:07+00:00",
+        "t_kyiv": "чт 14:07",
+        "is_daylight": true,
+        "mean_luma": 180.4
+      },
+      {
+        "file": "timelapse/chaika_base/20261231T1321Z.jpg",
+        "t_utc": "2026-12-31T13:21:08+00:00",
+        "t_kyiv": "чт 15:21",
+        "is_daylight": true,
+        "mean_luma": 175.3
+      },
+      {
+        "file": "timelapse/chaika_base/20261231T1421Z.jpg",
+        "t_utc": "2026-12-31T14:21:04+00:00",
+        "t_kyiv": "чт 16:21",
+        "is_daylight": false,
+        "mean_luma": 172.6
+      },
+      {
+        "file": "timelapse/chaika_base/20261231T1521Z.jpg",
+        "t_utc": "2026-12-31T15:21:07+00:00",
+        "t_kyiv": "чт 17:21",
+        "is_daylight": false,
+        "mean_luma": 101.4
+      },
+      {
+        "file": "timelapse/chaika_base/20261231T1621Z.jpg",
+        "t_utc": "2026-12-31T16:21:05+00:00",
+        "t_kyiv": "чт 18:21",
+        "is_daylight": false,
+        "mean_luma": 98.8
+      },
+      {
+        "file": "timelapse/chaika_base/20261231T1721Z.jpg",
+        "t_utc": "2026-12-31T17:21:05+00:00",
+        "t_kyiv": "чт 19:21",
+        "is_daylight": false,
+        "mean_luma": 94.2
+      },
+      {
+        "file": "timelapse/chaika_base/20261231T1828Z.jpg",
+        "t_utc": "2026-12-31T18:28:04+00:00",
+        "t_kyiv": "чт 20:28",
+        "is_daylight": false,
+        "mean_luma": 96.7
+      },
+      {
+        "file": "timelapse/chaika_base/20261231T1928Z.jpg",
+        "t_utc": "2026-12-31T19:28:05+00:00",
+        "t_kyiv": "чт 21:28",
+        "is_daylight": false,
+        "mean_luma": 98.3
+      },
+      {
+        "file": "timelapse/chaika_base/20261231T2028Z.jpg",
+        "t_utc": "2026-12-31T20:28:05+00:00",
+        "t_kyiv": "чт 22:28",
+        "is_daylight": false,
+        "mean_luma": 96.4
+      },
+      {
+        "file": "timelapse/chaika_base/20261231T2128Z.jpg",
+        "t_utc": "2026-12-31T21:28:07+00:00",
+        "t_kyiv": "чт 23:28",
+        "is_daylight": false,
+        "mean_luma": 92.0
+      },
+      {
+        "file": "timelapse/chaika_base/20261231T2242Z.jpg",
+        "t_utc": "2026-12-31T22:42:07+00:00",
+        "t_kyiv": "пт 00:42",
+        "is_daylight": false,
+        "mean_luma": 93.1
+      },
+      {
+        "file": "timelapse/chaika_base/20261231T2342Z.jpg",
+        "t_utc": "2026-12-31T23:42:04+00:00",
+        "t_kyiv": "пт 01:42",
+        "is_daylight": false,
+        "mean_luma": 94.4
+      },
+      {
+        "file": "timelapse/chaika_base/20270101T0042Z.jpg",
+        "t_utc": "2027-01-01T00:42:07+00:00",
+        "t_kyiv": "пт 02:42",
+        "is_daylight": false,
+        "mean_luma": 97.3
+      },
+      {
+        "file": "timelapse/chaika_base/20270101T0142Z.jpg",
+        "t_utc": "2027-01-01T01:42:05+00:00",
+        "t_kyiv": "пт 03:42",
+        "is_daylight": false,
+        "mean_luma": 94.3
+      },
+      {
+        "file": "timelapse/chaika_base/20270101T0321Z.jpg",
+        "t_utc": "2027-01-01T03:21:07+00:00",
+        "t_kyiv": "пт 05:21",
+        "is_daylight": false,
+        "mean_luma": 98.3
+      },
+      {
+        "file": "timelapse/chaika_base/20270101T0428Z.jpg",
+        "t_utc": "2027-01-01T04:28:04+00:00",
+        "t_kyiv": "пт 06:28",
+        "is_daylight": false,
+        "mean_luma": 90.0
+      },
+      {
+        "file": "timelapse/chaika_base/20270101T0528Z.jpg",
+        "t_utc": "2027-01-01T05:28:05+00:00",
+        "t_kyiv": "пт 07:28",
+        "is_daylight": false,
+        "mean_luma": 95.2
+      },
+      {
+        "file": "timelapse/chaika_base/20270101T0628Z.jpg",
+        "t_utc": "2027-01-01T06:28:08+00:00",
+        "t_kyiv": "пт 08:28",
+        "is_daylight": false,
+        "mean_luma": 182.6
+      },
+      {
+        "file": "timelapse/chaika_base/20270101T0728Z.jpg",
+        "t_utc": "2027-01-01T07:28:04+00:00",
+        "t_kyiv": "пт 09:28",
+        "is_daylight": true,
+        "mean_luma": 181.6
+      },
+      {
+        "file": "timelapse/chaika_base/20270101T0828Z.jpg",
+        "t_utc": "2027-01-01T08:28:04+00:00",
+        "t_kyiv": "пт 10:28",
+        "is_daylight": true,
+        "mean_luma": 184.0
+      },
+      {
+        "file": "timelapse/chaika_base/20270101T0928Z.jpg",
+        "t_utc": "2027-01-01T09:28:04+00:00",
+        "t_kyiv": "пт 11:28",
+        "is_daylight": true,
+        "mean_luma": 177.9
+      },
+      {
+        "file": "timelapse/chaika_base/20270101T1028Z.jpg",
+        "t_utc": "2027-01-01T10:28:07+00:00",
+        "t_kyiv": "пт 12:28",
+        "is_daylight": true,
+        "mean_luma": 177.2
+      },
+      {
+        "file": "timelapse/chaika_base/20270101T1121Z.jpg",
+        "t_utc": "2027-01-01T11:21:07+00:00",
+        "t_kyiv": "пт 13:21",
+        "is_daylight": true,
+        "mean_luma": 174.3
+      },
+      {
+        "file": "timelapse/chaika_base/20270101T1235Z.jpg",
+        "t_utc": "2027-01-01T12:35:06+00:00",
+        "t_kyiv": "пт 14:35",
+        "is_daylight": true,
+        "mean_luma": 178.6
+      },
+      {
+        "file": "timelapse/chaika_base/20270101T1342Z.jpg",
+        "t_utc": "2027-01-01T13:42:06+00:00",
+        "t_kyiv": "пт 15:42",
+        "is_daylight": false,
+        "mean_luma": 178.7
+      },
+      {
+        "file": "timelapse/chaika_base/20270101T1528Z.jpg",
+        "t_utc": "2027-01-01T15:28:07+00:00",
+        "t_kyiv": "пт 17:28",
+        "is_daylight": false,
+        "mean_luma": 105.8
+      },
+      {
+        "file": "timelapse/chaika_base/20270101T1628Z.jpg",
+        "t_utc": "2027-01-01T16:28:05+00:00",
+        "t_kyiv": "пт 18:28",
+        "is_daylight": false,
+        "mean_luma": 102.8
+      },
+      {
+        "file": "timelapse/chaika_base/20270101T1728Z.jpg",
+        "t_utc": "2027-01-01T17:28:07+00:00",
+        "t_kyiv": "пт 19:28",
+        "is_daylight": false,
+        "mean_luma": 99.2
+      },
+      {
+        "file": "timelapse/chaika_base/20270101T1828Z.jpg",
+        "t_utc": "2027-01-01T18:28:05+00:00",
+        "t_kyiv": "пт 20:28",
+        "is_daylight": false,
+        "mean_luma": 104.5
+      },
+      {
+        "file": "timelapse/chaika_base/20270101T1942Z.jpg",
+        "t_utc": "2027-01-01T19:42:07+00:00",
+        "t_kyiv": "пт 21:42",
+        "is_daylight": false,
+        "mean_luma": 104.9
+      },
+      {
+        "file": "timelapse/chaika_base/20270101T2042Z.jpg",
+        "t_utc": "2027-01-01T20:42:05+00:00",
+        "t_kyiv": "пт 22:42",
+        "is_daylight": false,
+        "mean_luma": 98.8
+      },
+      {
+        "file": "timelapse/chaika_base/20270101T2221Z.jpg",
+        "t_utc": "2027-01-01T22:21:05+00:00",
+        "t_kyiv": "сб 00:21",
+        "is_daylight": false,
+        "mean_luma": 100.4
+      },
+      {
+        "file": "timelapse/chaika_base/20270101T2328Z.jpg",
+        "t_utc": "2027-01-01T23:28:06+00:00",
+        "t_kyiv": "сб 01:28",
+        "is_daylight": false,
+        "mean_luma": 97.9
+      },
+      {
+        "file": "timelapse/chaika_base/20270102T0028Z.jpg",
+        "t_utc": "2027-01-02T00:28:05+00:00",
+        "t_kyiv": "сб 02:28",
+        "is_daylight": false,
+        "mean_luma": 100.9
+      },
+      {
+        "file": "timelapse/chaika_base/20270102T0142Z.jpg",
+        "t_utc": "2027-01-02T01:42:06+00:00",
+        "t_kyiv": "сб 03:42",
+        "is_daylight": false,
+        "mean_luma": 94.6
+      },
+      {
+        "file": "timelapse/chaika_base/20270102T0300Z.jpg",
+        "t_utc": "2027-01-02T03:00:06+00:00",
+        "t_kyiv": "сб 05:00",
+        "is_daylight": false,
+        "mean_luma": 96.3
+      }
+    ]
+  }
+}

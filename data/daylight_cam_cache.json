@@ -1,0 +1,28 @@
+{
+  "cam_snow_cover_pct": 88.0,
+  "per_cam": {
+    "dragobrat_gk": 86.6,
+    "chaika_base": 89.5,
+    "dragobrat_center": 80.3,
+    "oaza": 95.6,
+    "zhuravel": 97.3,
+    "zhandarm": 86.2
+  },
+  "cam_slugs": [
+    "dragobrat_gk",
+    "chaika_base",
+    "dragobrat_center",
+    "oaza",
+    "zhuravel",
+    "zhandarm"
+  ],
+  "snow_confirmed": true,
+  "captured_at_utc": "2027-01-01T13:33:28+00:00",
+  "captured_at_kyiv": "15:33",
+  "captured_date_kyiv": "01.01",
+  "hero_slug": "dragobrat_gk",
+  "hero_name": "ГК «Драгобрат» (Стіг)",
+  "hero_short_name": "Стіг · ГК",
+  "hero_path": "cams/daylight_hero.jpg",
+  "invalidated": null
+}
